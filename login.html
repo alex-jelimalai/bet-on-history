@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign In</title>
+  <meta name="description" content="Sign in or create an account for the Bet on History simulator. Demo accounts, synthetic data.">
+  <link rel="stylesheet" href="css/simulator.css">
+  <link rel="stylesheet" href="css/login.css">
+</head>
+<body class="auth-body">
+  <div class="auth">
+    <aside class="auth-brand">
+      <div class="auth-brand-top">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 6.5l3.3 2.4-1.3 3.9h-4l-1.3-3.9z" fill="currentColor"/><path d="M12 2.5v4M20.8 9l-5.5-.1M17.6 19.7l-3.6-6.9M6.4 19.7l3.6-6.9M3.2 9l5.5-.1" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>
+          </span>
+          <div>
+            <strong>Bet on History</strong>
+            <span>Simulator</span>
+          </div>
+        </div>
+        <span class="badge" title="Every fixture, score and price here is generated from a fixed seed. Club names are real only so the screens read naturally.">
+          <span class="badge-dot" aria-hidden="true"></span>Synthetic data
+        </span>
+      </div>
+
+      <div class="auth-pitch">
+        <h2>Try a betting idea on past seasons before you trust it</h2>
+        <p>Call games yourself, let patterns bet for you, or get told when a live pattern fires. Every result shows the thin samples and bad runs as well as the good ones.</p>
+        <ul class="auth-features">
+          <li><span class="af-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span><div><strong>Manual play</strong><span>Read the form, pick a market, stake or skip.</span></div></li>
+          <li><span class="af-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M13 3L5 13.5h6L10 21l8-10.5h-6z" fill="currentColor"/></svg></span><div><strong>Auto patterns</strong><span>"After 2 wins in a row, back the team."</span></div></li>
+          <li><span class="af-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="3" fill="currentColor"/><path d="M7.1 7.1a7 7 0 0 0 0 9.8M16.9 7.1a7 7 0 0 1 0 9.8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span><div><strong>Live alerts</strong><span>A heads-up before any game a pattern picks.</span></div></li>
+        </ul>
+      </div>
+
+      <svg class="auth-art" viewBox="0 0 400 120" preserveAspectRatio="none" aria-hidden="true">
+        <path d="M0 92 L40 80 L80 86 L120 64 L160 72 L200 50 L240 58 L280 36 L320 46 L360 24 L400 30 L400 120 L0 120 Z" fill="rgba(255,255,255,0.08)"/>
+        <path d="M0 92 L40 80 L80 86 L120 64 L160 72 L200 50 L240 58 L280 36 L320 46 L360 24 L400 30" fill="none" stroke="rgba(255,255,255,0.55)" stroke-width="2" vector-effect="non-scaling-stroke"/>
+      </svg>
+    </aside>
+
+    <main class="auth-main">
+      <div class="auth-tools">
+        <button class="icon-btn auth-theme" id="theme" type="button" aria-label="Toggle dark mode">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+      <div class="auth-card" id="auth-card"></div>
+      <p class="auth-foot">Demo sign-in: accounts are kept only in this browser and are not a secure store. Please do not reuse a real password here.</p>
+    </main>
+  </div>
+
+  <script src="js/auth.js"></script>
+  <script src="js/data.js"></script>
+  <script src="js/login-app.js"></script>
+</body>
+</html>

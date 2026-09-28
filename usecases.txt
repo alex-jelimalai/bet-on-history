@@ -1,0 +1,7 @@
+1. manual simulation:as i user i should be able to pick up one or more leagues, a season and a one ore more teams and run bet simmulationi: every game for the selected team should be displayed up to the user, so user is be able to bet on the team: 1, x,2, 1x, 12,x2, over or under, or skip the game. The last 5 games performance for both teams should be visible for the user, so user relies on that in order to bet. At the end of simulation user should be see how much money potentially he did. User should be able to choose how much money he bet on each game
+
+2. automatic simulation: as i user i should be able to pick up one or more leagues, a season and a one ore more teams and run bet simmulation. I want to be able to select patterns of betting: like bet on 1 after each 2 win games, bet on loose after 1 win and so on. these paterns should be easy to be configured for the user.User must say the amount of money for each game. After that the simulation is run, so at the end of simulation user should see the the money he won or lost potentially.
+
+3. if a strategy from automatic simulation, can be marked as live, however, user should be able to change the leagues or teams for live simulation. Once marked as live, user should be notified that a potential game is comming so he might need to bet based on the strategy he marked as live
+
+4. as i user i want to see a very intuitive and flexible UI.  

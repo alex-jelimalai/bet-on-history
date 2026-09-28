@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en-AU">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Bet Simulator</title>
+  <meta name="description" content="Play through a season game by game, run betting patterns automatically, and get alerts when a live pattern fires. Synthetic data.">
+  <link rel="stylesheet" href="css/simulator.css">
+  <script src="js/auth.js" data-guard></script>
+</head>
+<body>
+  <header class="hero">
+    <div class="hero-row">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 6.5l3.3 2.4-1.3 3.9h-4l-1.3-3.9z" fill="currentColor"/><path d="M12 2.5v4M20.8 9l-5.5-.1M17.6 19.7l-3.6-6.9M6.4 19.7l3.6-6.9M3.2 9l5.5-.1" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>
+        </span>
+        <div>
+          <strong>Bet on History</strong>
+          <span>Simulator</span>
+        </div>
+      </div>
+      <span class="badge" title="Every fixture, score and price here is generated from a fixed seed. Club names are real only so the screens read naturally.">
+        <span class="badge-dot" aria-hidden="true"></span>Synthetic data
+      </span>
+      <div class="hero-actions">
+        <button class="icon-btn" id="bell" type="button" aria-label="Notifications" aria-haspopup="true" aria-expanded="false">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z M10 20.5a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+          <span class="bell-count" id="bell-count" hidden>0</span>
+        </button>
+        <div class="user-menu">
+          <button class="user-btn" id="user-btn" type="button" aria-haspopup="true" aria-expanded="false" aria-label="Account">
+            <span class="user-avatar" id="user-avatar" aria-hidden="true">?</span><span class="user-name" id="user-name">Guest</span>
+          </button>
+          <div class="user-panel" id="user-panel" hidden></div>
+        </div>
+        <button class="icon-btn" id="theme" type="button" aria-label="Toggle dark mode">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+    </div>
+
+    <nav class="modes" role="tablist" aria-label="Simulation mode">
+      <button class="mode" role="tab" id="tab-manual" data-tab="manual" aria-selected="true" aria-controls="panel-manual">
+        <span class="mode-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span>
+        <span class="mode-text"><strong>Manual play</strong><small>Call every game yourself</small></span>
+      </button>
+      <button class="mode" role="tab" id="tab-auto" data-tab="auto" aria-selected="false" aria-controls="panel-auto">
+        <span class="mode-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M13 3L5 13.5h6L10 21l8-10.5h-6z" fill="currentColor"/></svg></span>
+        <span class="mode-text"><strong>Auto patterns</strong><small>Let rules place the bets</small></span>
+      </button>
+      <button class="mode" role="tab" id="tab-live" data-tab="live" aria-selected="false" aria-controls="panel-live">
+        <span class="mode-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><circle cx="12" cy="12" r="3" fill="currentColor"/><path d="M7.1 7.1a7 7 0 0 0 0 9.8M16.9 7.1a7 7 0 0 1 0 9.8M4.2 4.2a11 11 0 0 0 0 15.6M19.8 4.2a11 11 0 0 1 0 15.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg></span>
+        <span class="mode-text"><strong>Live alerts</strong><small>Get told when a pattern fires</small></span>
+        <span class="mode-count" id="live-count" hidden>0</span>
+      </button>
+    </nav>
+  </header>
+
+  <main class="main">
+    <section class="panel" id="panel-manual" role="tabpanel" aria-labelledby="tab-manual"></section>
+    <section class="panel" id="panel-auto" role="tabpanel" aria-labelledby="tab-auto" hidden></section>
+    <section class="panel" id="panel-live" role="tabpanel" aria-labelledby="tab-live" hidden></section>
+  </main>
+
+  <aside class="notif-panel" id="notif-panel" hidden aria-label="Notifications"></aside>
+  <div class="modal-root" id="modal-root" hidden></div>
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/sim-engine.js"></script>
+  <script src="js/sim-app.js"></script>
+</body>
+</html>
