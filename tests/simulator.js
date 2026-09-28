@@ -1,9 +1,10 @@
 /* Checks over the simulator engine: `node tests/simulator.js`.
 
    Loads js/data.js and js/sim-engine.js into a bare vm context, then checks
-   settlement, the pattern language, the no-lookahead
-   rule in both the backtest and the live season, and that the page markup
-   carries every id the UI script asks for. */
+   settlement, the pattern language, competition scoping (history from every
+   competition, bets only in the chosen ones), the no-lookahead rule in both
+   the backtest and the live season, and that the page markup carries every id
+   the UI script asks for. */
 'use strict';
 
 const fs = require('fs');
@@ -27,6 +28,7 @@ for (const f of ['js/data.js', 'js/sim-engine.js']) {
   vm.runInContext(fs.readFileSync(path.join(ROOT, f), 'utf8'), ctx, { filename: f });
 }
 const E = window.BOH.sim;
+const D = window.BOH.data;
 const HOUR = E.HOUR, DAY = E.DAY;
 
 section('markets');
@@ -66,6 +68,46 @@ section('team views');
   check('teams outside the chosen leagues are ignored', E.scopeFixtures(outOfScope).length === 0);
 }
 
+section('competitions');
+{
+  const season = '2023/24';
+  const ucl = D.participants('UCL', season);
+  const club = ucl.find((t) => D.teamLeague(t) === 'EPL');
+  const league = D.teamLeague(club);
+  const size = D.competition(league).teams.length;
+  const inUcl = E.ALL.filter((f) => f.league === 'UCL' && f.season === season && (f.home === club || f.away === club)).length;
+  check('a European entrant is in scope for Europe and its league', E.inScope(club, ['UCL'], season) && E.inScope(club, [league], season));
+  const inEurope = D.participants('UCL', season).concat(D.participants('UEL', season));
+  const stayAtHome = D.competition(league).teams.find((t) => !inEurope.includes(t));
+  check('a club outside Europe is not in scope for it', !E.inScope(stayAtHome, ['UCL', 'UEL'], season) &&
+    E.scopeFixtures({ leagues: ['UCL', 'UEL'], season, teams: [stayAtHome] }).length === 0);
+  check('a Europe-only scope returns only European games', E.scopeFixtures({ leagues: ['UCL'], season, teams: [club] }).every((f) => f.league === 'UCL'));
+  const both = E.scopeFixtures({ leagues: [league, 'UCL'], season, teams: [club] });
+  check('league plus Europe gives both, in date order', both.length === 2 * (size - 1) + inUcl && both.every((f, i) => !i || both[i - 1].ts <= f.ts),
+    both.length + ' vs ' + (2 * (size - 1) + inUcl));
+  check('group-stage entrants play at least six European games', inUcl >= 6, String(inUcl));
+
+  /* The form guide is cross-competition: some league game of this club is
+     preceded by a European one in its last five. */
+  const leagueGames = E.BY_TEAM[club].filter((f) => f.season === season && f.league === league);
+  check('lastN mixes competitions', leagueGames.some((f) => E.lastN(club, f.ts, 5).some((o) => D.isEurope(o.f.league))));
+
+  const scope = { leagues: [league], season, teams: ucl.filter((t) => D.teamLeague(t) === league) };
+  const patterns = E.PRESETS.map((pr, i) => Object.assign({ id: 'p' + i, on: true, stake: 10 }, pr.p));
+  const bets = E.runPatterns(scope, patterns);
+  check('league-only scope places league bets only', bets.length > 0 && bets.every((b) => b.f.league === league));
+  check('a league bet can be triggered by a European result', bets.some((b) => {
+    const prev = E.BY_TEAM[b.team].filter((f) => f.season === season && f.ts < b.ts);
+    return prev.length && D.isEurope(prev[prev.length - 1].league);
+  }));
+
+  const finals = E.ALL.filter((f) => f.stage === 'F');
+  const finalists = [...new Set(finals.flatMap((f) => [f.home, f.away]))];
+  const venueOnly = patterns.map((p) => Object.assign({}, p, { venue: 'home' }));
+  const finalBets = D.SEASONS.flatMap((se) => E.runPatterns({ leagues: ['UCL', 'UEL'], season: se, teams: finalists }, venueOnly));
+  check('a home-only pattern never bets a neutral final', finalBets.every((b) => !b.f.neutral));
+}
+
 section('patterns');
 {
   const scope = { leagues: ['EPL', 'LIGA'], season: '2022/23', teams: ['Arsenal', 'Chelsea', 'Real Madrid', 'Getafe'] };
@@ -77,7 +119,7 @@ section('patterns');
   for (const b of bets) {
     const p = patterns[b.pattern];
     const hist = (E.BY_TEAM[b.team] || []).filter((f) => f.season === scope.season && f.ts < b.ts).map((f) => E.outcome(f, b.team));
-    if (!E.patternFires(p, hist, b.home)) noLookahead = false;
+    if (!E.patternFires(p, hist, b.home, b.f.neutral)) noLookahead = false;
     if (E.find(E.BETS, p.bet).market(b.home) !== b.market) mapping = false;
   }
   check('every bet is justified by games strictly before it', noLookahead);
@@ -134,6 +176,28 @@ section('live season');
   const rows = E.radar(strat, season, now);
   check('radar has a row per followed team', rows.length === strat.teams.length);
   check('radar next games are all in the future of the clock', rows.every((r) => !r.next || r.next.finish > now));
+
+  /* A league-only strategy on European clubs: alerts stay in the league,
+     and the radar says when a European game has to finish first. */
+  const euro = D.participants('UCL', E.LIVE_SOURCE).concat(D.participants('UEL', E.LIVE_SOURCE)).filter((t) => D.teamLeague(t) === 'EPL');
+  const leagueOnly = Object.assign({}, strat, { teams: euro });
+  let inLeague = true, waited = false, waitsOk = true;
+  for (let clock = now; clock < now + 60 * DAY; clock += 13 * HOUR) {
+    for (const s of E.liveSignals(leagueOnly, season, clock, 3 * HOUR)) if (s.g.league !== 'EPL') inLeague = false;
+    for (const r of E.radar(leagueOnly, season, clock)) {
+      if (!r.waits) continue;
+      waited = true;
+      if (r.waits.league === 'EPL' || r.waits.kickoff >= r.next.kickoff || r.fires.length) waitsOk = false;
+    }
+  }
+  check('live alerts only come from the followed competitions', inLeague);
+  check('the radar waits on a game in another competition', waited && waitsOk);
+  const withEurope = Object.assign({}, leagueOnly, { leagues: ['EPL', 'UCL', 'UEL'] });
+  let euroSignal = false;
+  for (let clock = now; clock < now + 90 * DAY && !euroSignal; clock += DAY) {
+    euroSignal = E.liveSignals(withEurope, season, clock, 3 * HOUR).some((s) => D.isEurope(s.g.league));
+  }
+  check('following Europe raises European alerts', euroSignal);
 }
 
 section('page wiring');

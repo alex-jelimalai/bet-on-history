@@ -42,7 +42,7 @@ Scripts attach namespaces to a shared `window.BOH` global. Each is a self-invoki
 function taking `BOH`. There is no module system.
 
 ```
-js/data.js        BOH.data     synthetic fixtures and the price model
+js/data.js        BOH.data     synthetic fixtures, European competitions, the price model
 js/sim-engine.js  BOH.sim      headless: markets including double chance,
                                team-relative patterns, the backtest loop, the live season
 js/sim-app.js     BOH.simApp   all simulator UI
@@ -58,10 +58,20 @@ js/login-app.js                sign-in page UI
 Patterns are relative to the team, so "the team to win" settles as 1 at home and
 2 away.
 
+A scope's `leagues` are competition ids, domestic (`D.LEAGUES`) or European
+(`D.EUROPE`, currently `UCL` and `UEL`). They limit where bets go and nothing
+else: a team's history, form guide and pattern triggers always read every game
+it played in any competition. Use `E.inScope` / `E.scopeTeams` to decide whether
+a team plays in a scope (European entrants change every season), not
+`TEAM_LEAGUE`, which only knows a club's domestic league. A neutral-venue final
+is only picked by a pattern whose venue is "home or away".
+
 The live mode borrows the last synthetic season and shifts it forward in whole
 weeks so that today falls a few matchweeks in; nothing there is a real fixture.
 A live signal is only produced once all of that team's earlier games have
-finished, which is the live form of the no-lookahead rule and is tested.
+finished, in every competition, which is the live form of the no-lookahead rule
+and is tested. The radar reports `waits` when a game outside the strategy's
+competitions has to finish first.
 
 ### Sign-in
 
@@ -125,5 +135,15 @@ them on purpose.
 Pre-match features (form, table position, rest days, each side's last ten results
 and the first meeting this season) are computed only from earlier fixtures in the
 same season. Preserve that: it is what stops a pattern reading the result it is
-betting on, and it is tested. `f.pre.homeLast` / `awayLast` run from the most recent
-game backwards, so every streak is 0 on matchweek 1.
+betting on, and it is tested. Form, rest days, the last-ten list and the first
+meeting count every competition; games played, points per game and table
+position belong to the fixture's own competition (null in a knockout tie).
+`f.pre.homeLast` / `awayLast` run oldest first and are empty on matchweek 1, so
+every streak is 0 there.
+
+European entrants come from the previous season's final tables, so seasons are
+built in order. Domestic rounds are spread over the same weeks whatever the
+league's size, always on a Saturday or Sunday; European games are midweek.
+The pricing distortions apply to European games too. The early-versus-late
+check reads domestic fixtures only, since a European matchday is not a season
+stage.

@@ -38,14 +38,38 @@ patterns have something genuine to find:
 Rolling form, table position and rest days are computed only from earlier fixtures
 in the same season, so no pattern can read the result it is betting on.
 
-Scope: six European leagues, five seasons, 10,290 fixtures. Club lists are held
+Scope: ten domestic leagues (England, Spain, Italy, Germany, France, the
+Netherlands, Portugal, Belgium, Turkey and Scotland) plus a Champions League and a
+Europa League each season, over five seasons: 16,830 fixtures. Club lists are held
 constant across seasons, with no promotion or relegation.
+
+## Leagues and European competitions
+
+Each season, 32 clubs enter each European competition, placed by the previous
+season's final domestic table (the first season uses each league's listed
+order). They play a group stage of eight groups of four, with no two clubs from
+the same league in a group, then two-legged knockouts and a single final at a
+neutral venue. League games fall on weekends and European games midweek, so no
+club plays twice within two days.
+
+A team's stats always span every competition. The form guide, streaks, pattern
+triggers and rest days count every game a club has played, whichever competition
+it was in. Only the placing of bets is limited to the competitions you choose, so
+a midweek European win can trigger a bet on the weekend league game. Games played,
+points per game and table position stay specific to each competition: the league
+table, the European group, or none in a knockout tie.
+
+To add a league, give it an entry in `LEAGUES` in `js/data.js` with an even
+number of clubs, a `level` for European matches and its `ucl` and `uel` places,
+then adjust the other leagues' places so each competition still totals 32.
+`tests/data.js` checks that total.
 
 ## The three modes
 
-- **Manual play.** Pick leagues, a season and one or more teams, then call each
+- **Manual play.** Pick competitions, a season and one or more teams, then call each
   of their games in date order: 1, X, 2, 1X, 12, X2, over or under 2.5, or skip.
-  Both sides' last five results are shown, the stake can change on every game,
+  Both sides' last five results in any competition are shown, the stake can
+  change on every game,
   and a season summary shows where you ended.
 - **Auto patterns.** Build rules as sentences, such as "after 2 wins in a row,
   bet $10 on the team to win", run them over a season and read back the balance
@@ -110,6 +134,11 @@ cannot see layout, so a browser pass is still needed for anything visual.
 - One price per market per fixture. No line movement, no closing price, no
   commission, and no bet sizing limits. Double chance is priced by combining the
   two 1X2 prices, since the dataset carries no such market.
-- Streaks and form count league games earlier in the same season only, so every
-  team reads as having no form on matchweek 1.
-- No promotion or relegation, and no cup or European fixtures competing for rest days.
+- Streaks and pattern triggers count games earlier in the same season only, so
+  every team reads as having no streak on matchweek 1. The form guide on screen
+  does reach back into the previous season.
+- No promotion or relegation, no domestic cups, and no European qualifying rounds.
+- The European format is simplified: a 32-club group stage in every season, top
+  two through, no third-placed clubs dropping into the Europa League, no away
+  goals rule and no extra time. A level tie goes straight to penalties. Every
+  market settles on 90 minutes, as real ones do.

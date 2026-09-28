@@ -4,7 +4,11 @@
    things the simulator needs: team-relative views of results, a small pattern
    language ("after 2 wins in a row, back the team"), and a synthetic "current
    season" for the live alerts. Nothing here touches the DOM, so tests can load
-   it in plain Node next to js/data.js. */
+   it in plain Node next to js/data.js.
+
+   A scope names the competitions to bet on. A team's history is never cut
+   down to those: form, streaks and triggers read every game it played, in any
+   competition, and only the placing of bets is limited to the scope. */
 (function (BOH) {
   'use strict';
 
@@ -17,9 +21,27 @@
     l.teams.forEach(function (t) { TEAM_LEAGUE[t] = l.id; });
   });
 
-  /* team -> every fixture it played, oldest first. ALL is already sorted by
-     date, so pushing in order keeps each list sorted. */
+  /* team -> every fixture it played in any competition, oldest first. ALL is
+     already sorted by date, so pushing in order keeps each list sorted. */
   var BY_TEAM = indexByTeam(ALL);
+
+  /* 'comp|season' -> its fixtures in date order, so a scope reads only the
+     competitions it names rather than filtering the whole dataset. */
+  var BY_COMP = {};
+  ALL.forEach(function (f) {
+    (BY_COMP[f.league + '|' + f.season] = BY_COMP[f.league + '|' + f.season] || []).push(f);
+  });
+
+  /* 'comp|season' -> { team: true } for everyone taking part. */
+  var ENTRY = {};
+  function entry(comp, season) {
+    var k = comp + '|' + season;
+    if (!ENTRY[k]) {
+      ENTRY[k] = {};
+      D.participants(comp, season).forEach(function (t) { ENTRY[k][t] = true; });
+    }
+    return ENTRY[k];
+  }
 
   function indexByTeam(list) {
     var out = {};
@@ -88,8 +110,9 @@
       res: gf > ga ? 'W' : gf === ga ? 'D' : 'L', goals: gf + ga };
   }
 
-  /* Most recent first. Crosses season boundaries on purpose: club lists are
-     constant across seasons, so a matchweek 1 fixture still has a form guide. */
+  /* Most recent first, across every competition. Crosses season boundaries on
+     purpose: club lists are constant across seasons, so a matchweek 1 fixture
+     still has a form guide. */
   function lastN(team, beforeTs, n, index) {
     var list = (index || BY_TEAM)[team] || [], out = [];
     for (var i = list.length - 1; i >= 0 && out.length < n; i--) {
@@ -107,14 +130,26 @@
     return s;
   }
 
+  /* Does the team play in any of these competitions that season? */
+  function inScope(team, leagues, season) {
+    for (var i = 0; i < leagues.length; i++) if (entry(leagues[i], season)[team]) return true;
+    return false;
+  }
+  function scopeTeams(scope) {
+    return scope.teams.filter(function (t) { return inScope(t, scope.leagues, scope.season); });
+  }
+
+  /* Every game in the chosen competitions that involves a chosen team, in date
+     order. A meeting of two chosen teams appears once. */
   function scopeFixtures(scope) {
-    var teams = {};
-    scope.teams.forEach(function (t) {
-      if (scope.leagues.indexOf(TEAM_LEAGUE[t]) >= 0) teams[t] = true;
+    var teams = {}, out = [];
+    scope.teams.forEach(function (t) { teams[t] = true; });
+    scope.leagues.forEach(function (c) {
+      (BY_COMP[c + '|' + scope.season] || []).forEach(function (f) {
+        if (teams[f.home] || teams[f.away]) out.push(f);
+      });
     });
-    return ALL.filter(function (f) {
-      return f.season === scope.season && (teams[f.home] || teams[f.away]);
-    });
+    return out.sort(function (a, b) { return a.id - b.id; });
   }
 
   /* -------------------------------------------------------------- patterns */
@@ -163,8 +198,10 @@
     return list[0];
   }
 
-  /* `hist` is oldest first and holds only games already finished. */
-  function patternFires(p, hist, home) {
+  /* `hist` is oldest first and holds only games already finished. A final is
+     at a neutral ground, so only a pattern for either venue can pick it. */
+  function patternFires(p, hist, home, neutral) {
+    if (neutral && p.venue !== 'any') return false;
     if (p.venue === 'home' && !home) return false;
     if (p.venue === 'away' && home) return false;
     if (hist.length < p.n) return false;
@@ -190,16 +227,18 @@
 
   /* ------------------------------------------------------------- backtest */
 
+  /* The history a trigger reads is every game the team played this season in
+     any competition; a bet is only placed when the next game is in scope. */
   function runPatterns(scope, patterns) {
-    var bets = [];
-    scope.teams.forEach(function (team) {
-      if (scope.leagues.indexOf(TEAM_LEAGUE[team]) < 0) return;
+    var bets = [], betOn = {};
+    scope.leagues.forEach(function (c) { betOn[c] = true; });
+    scopeTeams(scope).forEach(function (team) {
       var hist = [];
       (BY_TEAM[team] || []).forEach(function (f) {
         if (f.season !== scope.season) return;
         var home = f.home === team;
-        patterns.forEach(function (p, pi) {
-          if (!p.on || !patternFires(p, hist, home)) return;
+        if (betOn[f.league]) patterns.forEach(function (p, pi) {
+          if (!p.on || !patternFires(p, hist, home, f.neutral)) return;
           var bet = settle(f, find(BETS, p.bet).market(home), p.stake);
           bet.f = f; bet.ts = f.ts; bet.team = team; bet.home = home;
           bet.pattern = pi; bet.patternId = p.id;
@@ -267,6 +306,7 @@
      full time. */
   var LIVE_SOURCE = D.SEASONS[D.SEASONS.length - 1];
   var KICKOFFS = [[12, 30], [15, 0], [17, 30], [20, 0], [15, 0], [19, 45]];
+  var EURO_KICKOFFS = [[18, 45], [21, 0]];
   var MATCH_LENGTH = 2 * HOUR;
 
   function buildLiveSeason(now) {
@@ -277,10 +317,12 @@
     var shift = Math.round((target - start) / (7 * DAY)) * 7 * DAY;
     var fixtures = src.map(function (f) {
       var d = new Date(f.ts + shift);
-      var ko = KICKOFFS[f.id % KICKOFFS.length];
+      var times = f.stage === 'league' ? KICKOFFS : EURO_KICKOFFS;
+      var ko = times[f.id % times.length];
       var kickoff = new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), ko[0], ko[1]).getTime();
       return {
-        id: 'L' + f.id, src: f, league: f.league, matchweek: f.matchweek,
+        id: 'L' + f.id, src: f, league: f.league, stage: f.stage, matchweek: f.matchweek,
+        group: f.group, leg: f.leg, neutral: f.neutral, firstLeg: f.firstLeg, tie: f.tie,
         home: f.home, away: f.away, homeGoals: f.homeGoals, awayGoals: f.awayGoals,
         odds: f.odds, ts: kickoff, kickoff: kickoff, finish: kickoff + MATCH_LENGTH
       };
@@ -296,20 +338,19 @@
 
   /* Every signal a live strategy has produced up to `clock`, plus the next one
      per team once its previous game has finished. A signal for a game is only
-     knowable when all of that team's earlier games are over, which is the
-     live-mode version of the no-lookahead rule. */
+     knowable when all of that team's earlier games are over, in every
+     competition, which is the live-mode version of the no-lookahead rule. */
   function liveSignals(strat, season, clock, lead) {
     var out = [];
     if (!strat.active) return out;
-    strat.teams.forEach(function (team) {
-      if (strat.leagues.indexOf(TEAM_LEAGUE[team]) < 0) return;
+    liveTeams(strat).forEach(function (team) {
       var hist = [];
       var games = season.byTeam[team] || [];
       for (var i = 0; i < games.length; i++) {
         var g = games[i], home = g.home === team;
-        if (g.kickoff > strat.since) {
+        if (g.kickoff > strat.since && strat.leagues.indexOf(g.league) >= 0) {
           strat.patterns.forEach(function (p) {
-            if (!p.on || !patternFires(p, hist, home)) return;
+            if (!p.on || !patternFires(p, hist, home, g.neutral)) return;
             var mk = find(BETS, p.bet).market(home);
             var state = clock >= g.finish ? 'settled' : clock >= g.kickoff ? 'inplay'
               : clock >= g.kickoff - lead ? 'due' : 'upcoming';
@@ -334,23 +375,31 @@
     return out;
   }
 
-  /* Per team: the next game and how close each pattern is to firing. */
+  /* The live season is the shifted LIVE_SOURCE, so its entrants decide who a
+     strategy can follow. */
+  function liveTeams(strat) {
+    return strat.teams.filter(function (t) { return inScope(t, strat.leagues, LIVE_SOURCE); });
+  }
+
+  /* Per team: the next game in the strategy's competitions and how close each
+     pattern is to firing. When a game in another competition comes first, the
+     trigger cannot be read until it finishes, so the row names it as `waits`. */
   function radar(strat, season, clock) {
-    return strat.teams.filter(function (t) {
-      return strat.leagues.indexOf(TEAM_LEAGUE[t]) >= 0;
-    }).map(function (team) {
-      var games = season.byTeam[team] || [], hist = [], next = null;
+    return liveTeams(strat).map(function (team) {
+      var games = season.byTeam[team] || [], hist = [], next = null, waits = null;
       for (var i = 0; i < games.length; i++) {
-        if (clock < games[i].finish) { next = games[i]; break; }
-        hist.push(outcome(games[i], team));
+        if (clock < games[i].finish) {
+          if (strat.leagues.indexOf(games[i].league) >= 0) { next = games[i]; break; }
+          if (!waits) waits = games[i];
+        } else if (!waits) hist.push(outcome(games[i], team));
       }
-      var row = { team: team, next: next, fires: [], closest: null, form: hist.slice(-5).reverse() };
-      if (!next) return row;
+      var row = { team: team, next: next, waits: next && waits, fires: [], closest: null, form: hist.slice(-5).reverse() };
+      if (!next || row.waits) return row;
       var home = next.home === team;
       strat.patterns.forEach(function (p) {
         if (!p.on) return;
-        if (patternFires(p, hist, home)) { row.fires.push(p); return; }
-        if ((p.venue === 'home' && !home) || (p.venue === 'away' && home)) return;
+        if (patternFires(p, hist, home, next.neutral)) { row.fires.push(p); return; }
+        if (next.neutral || (p.venue === 'home' && !home) || (p.venue === 'away' && home)) return;
         var need = p.n - Math.min(p.n, streak(p, hist));
         if (!row.closest || need < row.closest.need) row.closest = { p: p, need: need };
       });
@@ -360,11 +409,12 @@
 
   BOH.sim = {
     HOUR: HOUR, DAY: DAY,
-    ALL: ALL, BY_TEAM: BY_TEAM, TEAM_LEAGUE: TEAM_LEAGUE,
+    ALL: ALL, BY_TEAM: BY_TEAM, BY_COMP: BY_COMP, TEAM_LEAGUE: TEAM_LEAGUE, LIVE_SOURCE: LIVE_SOURCE,
     MARKETS: MARKETS, MARKET_GROUPS: MARKET_GROUPS,
     TRIGGERS: TRIGGERS, BETS: BETS, VENUES: VENUES, PRESETS: PRESETS,
     find: find, settle: settle, outcome: outcome, lastN: lastN, formSummary: formSummary,
-    scopeFixtures: scopeFixtures, patternFires: patternFires, streak: streak,
+    inScope: inScope, scopeTeams: scopeTeams, scopeFixtures: scopeFixtures, liveTeams: liveTeams,
+    patternFires: patternFires, streak: streak,
     describePattern: describePattern, runPatterns: runPatterns, summarise: summarise,
     groupBy: groupBy, buildLiveSeason: buildLiveSeason, liveSignals: liveSignals, radar: radar
   };

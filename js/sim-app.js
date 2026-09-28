@@ -76,6 +76,9 @@
     return words.slice(0, 3).map(function (w) { return w[0]; }).join('').toUpperCase();
   }
   function leagueName(id) { return D.leagueName(id); }
+  function compTag(id) {
+    return '<span class="ctag" title="' + esc(leagueName(id)) + '">' + esc(D.compShort(id)) + '</span>';
+  }
 
   var ICON = {
     check: '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -203,13 +206,20 @@
     else if (S.modal) S.modal.query = q;
   }
 
+  /* The modal picks clubs for the live season, which is the last synthetic
+     season shifted forward, so it reads under the live label. */
+  function seasonLabel(mode, scope) { return mode === 'modal' ? S.live.season.label : scope.season; }
+
   function leaguesHTML(mode, scope) {
-    return '<div class="chips">' + D.LEAGUES.map(function (l) {
-      var on = scope.leagues.indexOf(l.id) >= 0;
-      return '<button type="button" class="chip" data-action="league" data-mode="' + mode + '" data-id="' + l.id +
-        '" aria-pressed="' + on + '"><span class="code">' + esc(l.country.slice(0, 3).toUpperCase()) + '</span>' +
-        esc(l.name) + '</button>';
-    }).join('') + '</div>';
+    function chips(list) {
+      return '<div class="chips">' + list.map(function (l) {
+        var on = scope.leagues.indexOf(l.id) >= 0;
+        return '<button type="button" class="chip" data-action="league" data-mode="' + mode + '" data-id="' + l.id +
+          '" aria-pressed="' + on + '"><span class="code">' + esc(l.code) + '</span>' + esc(l.name) + '</button>';
+      }).join('') + '</div>';
+    }
+    return '<div class="comp-groups"><div><div class="comp-label">Domestic leagues</div>' + chips(D.LEAGUES) + '</div>' +
+      '<div><div class="comp-label">European competitions</div>' + chips(D.EUROPE) + '</div></div>';
   }
 
   function seasonsHTML(mode, scope) {
@@ -220,11 +230,15 @@
   }
 
   function teamsHTML(mode, scope) {
+    var idle = 0;
     var picked = scope.teams.length ? scope.teams.map(function (t) {
-      return '<span class="tag">' + esc(t) + '<button type="button" data-action="team" data-mode="' + mode +
-        '" data-id="' + esc(t) + '" aria-label="Remove ' + esc(t) + '">&times;</button></span>';
+      var on = E.inScope(t, scope.leagues, scope.season);
+      if (!on) idle++;
+      return '<span class="tag' + (on ? '' : ' off') + '"' + (on ? '' : ' title="Not in the chosen competitions in ' + esc(seasonLabel(mode, scope)) + '"') + '>' + esc(t) +
+        '<button type="button" data-action="team" data-mode="' + mode + '" data-id="' + esc(t) + '" aria-label="Remove ' + esc(t) + '">&times;</button></span>';
     }).join('') + (scope.teams.length > 1 ? '<button type="button" class="btn btn-ghost btn-sm" data-action="clear-teams" data-mode="' + mode + '">Clear all</button>' : '')
       : '<span class="muted">No teams picked yet. Tick one or more below.</span>';
+    if (idle) picked += '<span class="muted idle-note">' + (idle === 1 ? 'The greyed club is' : 'Greyed clubs are') + ' not in these competitions in ' + esc(seasonLabel(mode, scope)) + ', so ' + (idle === 1 ? 'it is' : 'they are') + ' left out.</span>';
     return '<div class="team-picked">' + picked + '</div>' +
       '<div class="team-box"><label class="team-search"><span class="muted">' + ICON.search + '</span>' +
       '<input type="search" placeholder="Search clubs" autocomplete="off" data-role="team-query" data-mode="' + mode +
@@ -232,28 +246,31 @@
       '<div class="team-list" id="teams-' + mode + '">' + teamListHTML(mode, scope) + '</div></div>';
   }
 
+  /* One group per chosen competition. A club in both a league and Europe is
+     listed under each, and ticking it in either picks the same club. */
   function teamListHTML(mode, scope) {
     var q = queryOf(mode).trim().toLowerCase();
-    if (!scope.leagues.length) return '<div class="empty-note">Pick at least one league to see its clubs.</div>';
+    if (!scope.leagues.length) return '<div class="empty-note">Pick at least one competition to see its clubs.</div>';
     var out = '';
-    D.LEAGUES.forEach(function (l) {
-      if (scope.leagues.indexOf(l.id) < 0) return;
-      var teams = l.teams.filter(function (t) { return !q || t.toLowerCase().indexOf(q) >= 0; });
+    D.COMPETITIONS.forEach(function (c) {
+      if (scope.leagues.indexOf(c.id) < 0) return;
+      var europe = D.isEurope(c.id);
+      var all = D.participants(c.id, scope.season);
+      var teams = all.filter(function (t) { return !q || t.toLowerCase().indexOf(q) >= 0; });
       if (!teams.length) return;
-      var allOn = l.teams.every(function (t) { return scope.teams.indexOf(t) >= 0; });
-      out += '<div class="team-group">' + esc(l.name) + '<button type="button" data-action="league-all" data-mode="' + mode +
-        '" data-id="' + l.id + '">' + (allOn ? 'Clear league' : 'Select all') + '</button></div><div class="team-grid">' +
+      var n = all.filter(function (t) { return scope.teams.indexOf(t) >= 0; }).length;
+      out += '<div class="team-group">' + esc(c.name) + (europe ? ' ' + esc(seasonLabel(mode, scope)) : '') + '<span class="count">' + n + ' of ' + all.length + '</span>' +
+        '<button type="button" data-action="league-all" data-mode="' + mode + '" data-id="' + c.id + '">' + (n === all.length ? 'Clear all' : 'Select all') + '</button></div><div class="team-grid">' +
         teams.map(function (t) {
           return '<button type="button" class="team-opt" data-action="team" data-mode="' + mode + '" data-id="' + esc(t) +
-            '" aria-pressed="' + (scope.teams.indexOf(t) >= 0) + '"><span class="box"></span>' + esc(t) + '</button>';
+            '" aria-pressed="' + (scope.teams.indexOf(t) >= 0) + '"><span class="box"></span><span class="tn">' + esc(t) + '</span>' +
+            (europe ? '<span class="cc">' + esc(D.competition(D.teamLeague(t)).code) + '</span>' : '') + '</button>';
         }).join('') + '</div>';
     });
     return out || '<div class="empty-note">No clubs match "' + esc(q) + '".</div>';
   }
 
-  function scopeTeams(scope) {
-    return scope.teams.filter(function (t) { return scope.leagues.indexOf(E.TEAM_LEAGUE[t]) >= 0; });
-  }
+  function scopeTeams(scope) { return E.scopeTeams(scope); }
   function teamsSummary(teams) {
     if (!teams.length) return 'no teams';
     if (teams.length <= 3) return teams.join(', ');
@@ -462,6 +479,32 @@
     return team + (p.n === 1 ? ': last game a ' + t.one : ': ' + p.n + ' ' + t.many + ' in a row');
   }
 
+  /* How a knockout tie ended. Only ever shown once the game is over. */
+  function tieText(f) {
+    var t = f.tie;
+    if (!t) return '';
+    var w = t.winner, wi = t.teams.indexOf(w);
+    var score = t.agg[wi] + '-' + t.agg[1 - wi];
+    if (f.stage === 'F') {
+      return t.via === 'penalties' ? 'Level at full time, ' + w + ' win the final on penalties.' : w + ' win the final.';
+    }
+    return t.via === 'penalties' ? 'Level ' + score + ' on aggregate, ' + w + ' go through on penalties.'
+      : w + ' go through ' + score + ' on aggregate.';
+  }
+  function firstLegText(f) {
+    var l = f.firstLeg;
+    return l ? 'First leg: ' + l.home + ' ' + l.homeGoals + '-' + l.awayGoals + ' ' + l.away : '';
+  }
+  function fixtureCell(f) { return esc(f.home + ' v ' + f.away) + ' ' + compTag(f.league); }
+
+  /* Money by competition, shown only when a run spans more than one. */
+  function compBarsHTML(bets) {
+    var groups = E.groupBy(bets, function (b) { return b.f.league; });
+    if (groups.length < 2) return '';
+    return '<div class="card"><div class="card-head"><h3>By competition</h3></div>' +
+      barsHTML(groups.sort(function (a, b) { return b.pl - a.pl; }), function (g) { return leagueName(g.key); }) + '</div>';
+  }
+
   /* ============================================================ MANUAL */
 
   function renderManual() {
@@ -477,9 +520,9 @@
     var games = E.scopeFixtures(sc);
     var ok = games.length > 0 && M.bankroll > 0 && M.stake > 0;
     return '<div class="intro"><div><div class="eyebrow">Manual play</div><h2>Bet a season, one game at a time</h2>' +
-      '<p>Pick the clubs to follow. Each of their games appears in date order with both sides\' recent form and the prices on offer. Choose a market and a stake, or skip the game. The result shows once you commit.</p></div></div>' +
+      '<p>Pick the competitions and clubs to follow. Each of their games appears in date order with both sides\' recent form and the prices on offer. Form counts every competition a club plays in, so a midweek European game shows up before the weekend league game. Choose a market and a stake, or skip the game. The result shows once you commit.</p></div></div>' +
       '<div class="setup-wrap"><div class="card">' +
-      step(1, sc.leagues.length, 'Leagues', 'pick one or more', leaguesHTML('manual', sc)) +
+      step(1, sc.leagues.length, 'Competitions', 'pick one or more to bet on', leaguesHTML('manual', sc)) +
       step(2, true, 'Season', '', seasonsHTML('manual', sc)) +
       step(3, teams.length, 'Teams', teams.length ? plural(teams.length, 'club', 'clubs') + ' picked' : 'pick one or more', teamsHTML('manual', sc)) +
       step(4, ok, 'Money', 'your starting bankroll and usual stake',
@@ -498,7 +541,7 @@
       '<span>' + (teams.length ? esc(teamsSummary(teams)) + ', ' + sc.season : 'Pick at least one team to build a fixture list') + '</span></div>' +
       '<button type="button" class="btn btn-primary btn-lg" data-action="m-start"' + (ok ? '' : ' disabled') + '>' + ICON.play + 'Start simulation</button></div>' +
       '</div><div class="card"><h3 style="margin-bottom:14px">How it works</h3><div class="howto">' +
-      howto(ICON.form, 'Read the form', 'The last five results for both sides, with scores, venue and league position.') +
+      howto(ICON.form, 'Read the form', 'The last five results for both sides in every competition, with scores, venue and table position.') +
       howto(ICON.coin, 'Pick a market', '1, X or 2 for the result, 1X, 12 or X2 for double chance, or over and under 2.5 goals.') +
       howto(ICON.check, 'Stake or skip', 'Set any stake up to your balance, or skip games you have no view on.') +
       howto(ICON.chart, 'See where you ended', 'A season summary with your balance curve and every call you made.') +
@@ -529,11 +572,11 @@
     var pills = '';
     for (var i = 0; i < 5; i++) {
       var o = games[i];
-      pills += o ? '<span class="fp ' + o.res + '" title="' + o.res + ' ' + o.gf + '-' + o.ga + ' v ' + esc(o.opp) + '">' + o.res + '</span>' : '<span class="fp none" title="No earlier game"></span>';
+      pills += o ? '<span class="fp ' + o.res + '" title="' + o.res + ' ' + o.gf + '-' + o.ga + ' v ' + esc(o.opp) + ', ' + esc(leagueName(o.f.league)) + '">' + o.res + '</span>' : '<span class="fp none" title="No earlier game"></span>';
     }
     var rows = games.map(function (o) {
-      return '<div class="fl" title="' + dayUTC(o.f.ts) + '"><span class="fp ' + o.res + '">' + o.res + '</span><span class="ha">' + (o.home ? 'HOME' : 'AWAY') +
-        '</span><span class="opp">v ' + esc(o.opp) + '</span><span class="sc">' + o.gf + '-' + o.ga + '</span></div>';
+      return '<div class="fl" title="' + dayUTC(o.f.ts) + ', ' + esc(leagueName(o.f.league) + ', ' + D.roundLabel(o.f)) + '"><span class="fp ' + o.res + '">' + o.res + '</span><span class="ha">' + (o.f.neutral ? 'NEUT' : o.home ? 'HOME' : 'AWAY') +
+        '</span>' + compTag(o.f.league) + '<span class="opp">v ' + esc(o.opp) + '</span><span class="sc">' + o.gf + '-' + o.ga + '</span></div>';
     }).join('') || '<div class="muted" style="font-size:12.5px">No earlier games on record.</div>';
     return '<div class="form-col"><div class="form-head"><strong>' + esc(team) + '</strong>' + (isYours ? '<span class="yours tag" style="height:20px;font-size:11px;padding:0 8px">Following</span>' : '') +
       '<span class="spacer"></span><span class="pills" aria-label="Last five, most recent first">' + pills + '</span></div>' +
@@ -542,15 +585,21 @@
       '</div>';
   }
 
+  /* Table position and points per game belong to this fixture's competition:
+     the league table, the European group, or none once a tie is a knockout. */
   function sideHTML(f, which) {
     var team = f[which], home = which === 'home';
     var played = home ? f.pre.homePlayed : f.pre.awayPlayed;
     var pos = home ? f.pre.homePos : f.pre.awayPos;
     var ppg = home ? f.pre.homePpg : f.pre.awayPpg;
     var yours = S.manual.scope.teams.indexOf(team) >= 0;
-    var meta = played ? ordinal(pos) + ' in table, ' + num(ppg, 2) + ' pts per game' : 'First game of the season';
+    var meta;
+    if (f.stage === 'league') meta = played ? ordinal(pos) + ' in table, ' + num(ppg, 2) + ' pts per game' : 'First game of the season';
+    else if (f.stage === 'group') meta = played ? ordinal(pos) + ' in Group ' + f.group + ', ' + num(ppg, 2) + ' pts per game' : 'First group game';
+    else meta = num(ppg, 2) + ' pts per game in this competition';
+    var venue = f.neutral ? 'Neutral venue' : home ? 'Home' : 'Away';
     return '<div class="side ' + which + '"><div class="crest" aria-hidden="true">' + initials(team) + '</div>' +
-      '<div class="name">' + esc(team) + '</div><div class="meta">' + (home ? 'Home' : 'Away') + ', ' + meta + '</div>' +
+      '<div class="name">' + esc(team) + '</div><div class="meta">' + venue + ', ' + meta + '</div>' +
       (yours ? '<span class="yours">Following</span>' : '') + '</div>';
   }
   function ordinal(n) {
@@ -562,13 +611,14 @@
     var M = S.manual, f = M.games[M.idx], rv = M.reveal;
     var total = M.games.length;
     var h = '<div class="split"><div class="stack"><div class="card match">';
-    h += '<div class="match-top"><span class="pill">' + esc(leagueName(f.league)) + '</span><span>Matchweek ' + f.matchweek + '</span><span>' + dayUTC(f.ts) + '</span>' +
+    h += '<div class="match-top"><span class="pill">' + esc(leagueName(f.league)) + '</span><span>' + esc(D.roundLabel(f)) + '</span><span>' + dayUTC(f.ts) + '</span>' +
+      (f.firstLeg ? '<span>' + esc(firstLegText(f)) + '</span>' : '') +
       '<span class="spacer"></span><span class="num"><b>Game ' + (M.idx + 1) + '</b> of ' + total + '</span></div>' +
       '<div class="progress"><span style="width:' + ((M.idx + (rv ? 1 : 0)) / total * 100).toFixed(1) + '%"></span></div>';
     h += '<div class="fixture">' + sideHTML(f, 'home') + '<div class="vs">' +
       (rv ? '<div class="score">' + f.homeGoals + ' : ' + f.awayGoals + '</div><div class="ft">FULL TIME</div>' : '<div class="v">VS</div>') +
       '</div>' + sideHTML(f, 'away') + '</div>';
-    h += '<div class="form-grid">' + formColHTML(f.home, f.ts, M.scope.teams.indexOf(f.home) >= 0) + formColHTML(f.away, f.ts, M.scope.teams.indexOf(f.away) >= 0) + '</div>';
+    h += '<div class="form-grid"><div class="form-note">Last five games in any competition, most recent first</div>' + formColHTML(f.home, f.ts, M.scope.teams.indexOf(f.home) >= 0) + formColHTML(f.away, f.ts, M.scope.teams.indexOf(f.away) >= 0) + '</div>';
 
     h += '<div class="markets">' + E.MARKET_GROUPS.map(function (g) {
       return '<div><div class="mgroup-title">' + g.title + '</div><div class="mgrid' + (g.ids.length === 2 ? ' two' : '') + '">' + g.ids.map(function (id) {
@@ -605,6 +655,7 @@
         title = 'Lost ' + signed(rv.pl);
         text = 'Your ' + E.MARKETS[rv.market].label + ' at ' + odds(rv.odds) + ' did not land.';
       }
+      if (f.tie) text += ' ' + esc(tieText(f));
       if (M.balance <= 0) text += ' Your bankroll is empty.';
       h += '<div class="reveal ' + cls + '"><span class="icon" aria-hidden="true">' + (cls === 'win' ? ICON.check : cls === 'lose' ? ICON.x : '&raquo;') + '</span>' +
         '<div class="txt"><strong>' + title + '</strong><span>' + text + '</span></div>' +
@@ -628,9 +679,9 @@
   function slipHTML(e) {
     var f = e.f;
     if (e.type === 'skip') {
-      return '<div class="slip"><span class="bar"></span><div class="t"><strong>' + esc(f.home + ' v ' + f.away) + '</strong><span>Skipped, ended ' + f.homeGoals + '-' + f.awayGoals + '</span></div><div class="v muted">$0.00</div></div>';
+      return '<div class="slip"><span class="bar"></span><div class="t"><strong>' + fixtureCell(f) + '</strong><span>Skipped, ended ' + f.homeGoals + '-' + f.awayGoals + '</span></div><div class="v muted">$0.00</div></div>';
     }
-    return '<div class="slip ' + (e.won ? 'win' : 'lose') + '"><span class="bar"></span><div class="t"><strong>' + esc(f.home + ' v ' + f.away) + '</strong><span>' +
+    return '<div class="slip ' + (e.won ? 'win' : 'lose') + '"><span class="bar"></span><div class="t"><strong>' + fixtureCell(f) + '</strong><span>' +
       E.MARKETS[e.market].label + ' at ' + odds(e.odds) + ', ' + money(e.stake) + ' staked, ' + (e.won ? 'won' : 'lost') + '</span></div><div class="v ' + plClass(e.pl) + '">' + signed(e.pl) + '</div></div>';
   }
 
@@ -702,14 +753,15 @@
       '<div class="caption">From ' + money(M.bankroll) + ' to <b>' + money(r.final) + '</b></div></div>' + tilesHTML(r, { skipped: skipped }) + '</div>';
     if (r.n) {
       h += '<div class="card"><div class="card-head"><h3>Your balance, bet by bet</h3><span class="spacer"></span><a class="btn btn-ghost btn-sm" href="#m-ledger">Table view</a></div>' +
-        chartSlot('m-chart', equityCfg(r, M.bankroll, function (b) { return b.f.home + ' v ' + b.f.away; }, function (b) { return E.MARKETS[b.market].label; })) + '</div>';
+        chartSlot('m-chart', equityCfg(r, M.bankroll, function (b) { return b.f.home + ' v ' + b.f.away + ', ' + leagueName(b.f.league); }, function (b) { return E.MARKETS[b.market].label; })) + '</div>';
       h += '<div class="card"><div class="card-head"><h3>Where the money came from</h3><span class="spacer"></span><span class="muted" style="font-size:12.5px">by market you backed</span></div>' +
         barsHTML(E.groupBy(M.bets, function (b) { return b.market; }).sort(function (a, b) { return b.pl - a.pl; }), function (g) { return E.MARKETS[g.key].label + ', ' + E.MARKETS[g.key].name; }) + '</div>';
+      h += compBarsHTML(M.bets);
     }
     h += '<div class="card" id="m-ledger"><div class="card-head"><h3>Every game</h3></div><div class="table-wrap"><table><thead><tr><th>#</th><th>Date</th><th>Fixture</th><th>Score</th><th>Your call</th><th class="r">Odds</th><th class="r">Stake</th><th>Result</th><th class="r">Profit</th><th class="r">Balance</th></tr></thead><tbody>' +
       M.log.map(function (e, i) {
         var f = e.f, bet = e.type === 'bet';
-        return '<tr><td class="muted">' + (i + 1) + '</td><td>' + dateUTC(f.ts) + '</td><td>' + esc(f.home + ' v ' + f.away) + '</td><td class="num">' + f.homeGoals + '-' + f.awayGoals + '</td>' +
+        return '<tr><td class="muted">' + (i + 1) + '</td><td>' + dateUTC(f.ts) + '</td><td>' + fixtureCell(f) + '</td><td class="num">' + f.homeGoals + '-' + f.awayGoals + '</td>' +
           '<td>' + (bet ? E.MARKETS[e.market].label + ' <span class="muted">' + esc(pickText(f, e.market)) + '</span>' : '<span class="muted">Skipped</span>') + '</td>' +
           '<td class="r">' + (bet ? odds(e.odds) : '') + '</td><td class="r">' + (bet ? money(e.stake) : '') + '</td>' +
           '<td>' + (bet ? '<span class="res ' + (e.won ? 'win' : 'lose') + '">' + (e.won ? 'Won' : 'Lost') + '</span>' : '<span class="res">Skipped</span>') + '</td>' +
@@ -767,10 +819,10 @@
     var A = S.auto, sc = A.scope, teams = scopeTeams(sc);
     var active = A.patterns.filter(function (p) { return p.on; });
     var h = '<div class="intro"><div><div class="eyebrow">Auto patterns</div><h2>Describe a pattern, let it bet the season</h2>' +
-      '<p>Each pattern reads like a sentence: after a run of results, bet on something for the next game. Patterns are relative to each team, so "the team to win" is a 1 at home and a 2 away.</p></div></div>';
+      '<p>Each pattern reads like a sentence: after a run of results, bet on something for the next game. Patterns are relative to each team, so "the team to win" is a 1 at home and a 2 away. A run counts every game the team plays, in any competition, but bets only go on the competitions you pick.</p></div></div>';
     h += '<div class="split-wide"><div class="stack">';
     h += '<div class="card"><div class="card-head"><h3>Where to look</h3></div>' +
-      step(1, sc.leagues.length, 'Leagues', '', leaguesHTML('auto', sc)) +
+      step(1, sc.leagues.length, 'Competitions', 'bets go only on these', leaguesHTML('auto', sc)) +
       step(2, true, 'Season', '', seasonsHTML('auto', sc)) +
       step(3, teams.length, 'Teams', teams.length ? plural(teams.length, 'club', 'clubs') + ' picked' : 'pick one or more', teamsHTML('auto', sc)) +
       step(4, A.bankroll > 0, 'Starting bankroll', '', '<div class="money" style="max-width:200px"><span>$</span><input class="input num" type="number" min="10" step="10" data-role="a-bankroll" value="' + A.bankroll + '" aria-label="Starting bankroll"></div>') +
@@ -821,9 +873,10 @@
       '<div class="row" style="margin-top:12px"><button type="button" class="btn" data-action="a-save">Save strategy</button>' +
       '<button type="button" class="btn btn-primary" data-action="a-live">' + ICON.radio + 'Go live</button></div></div>' + tilesHTML(r) + '</div>';
     h += '<div class="card"><div class="card-head"><h3>Balance over the season</h3><span class="spacer"></span><a class="btn btn-ghost btn-sm" href="#a-ledger">Table view</a></div>' +
-      chartSlot('a-chart', equityCfg(r, r.bankroll, function (b) { return b.f.home + ' v ' + b.f.away + ' (' + b.team + ')'; }, function (b) { return teamPick(b.team, run.patterns[b.pattern].bet); })) + '</div>';
+      chartSlot('a-chart', equityCfg(r, r.bankroll, function (b) { return b.f.home + ' v ' + b.f.away + ' (' + b.team + '), ' + leagueName(b.f.league); }, function (b) { return teamPick(b.team, run.patterns[b.pattern].bet); })) + '</div>';
     h += '<div class="card"><div class="card-head"><h3>By pattern</h3></div>' +
       barsHTML(E.groupBy(r.bets, function (b) { return b.pattern; }), function (g) { return 'Pattern ' + (g.key + 1) + ': ' + E.describePattern(run.patterns[g.key]); }) + '</div>';
+    h += compBarsHTML(r.bets);
     h += '<div class="card"><div class="card-head"><h3>By team</h3></div>' +
       barsHTML(E.groupBy(r.bets, function (b) { return b.team; }).sort(function (a, b) { return b.pl - a.pl; }), function (g) { return g.key; }) + '</div>';
     h += ledgerHTML(r, run);
@@ -843,7 +896,7 @@
       '<div class="table-wrap"><table><thead><tr><th>Date</th><th>Fixture</th><th>Score</th><th>Why</th><th>Pick</th><th class="r">Odds</th><th class="r">Stake</th><th>Result</th><th class="r">Profit</th><th class="r">Balance</th></tr></thead><tbody>' +
       slice.map(function (b) {
         var p = run.patterns[b.pattern];
-        return '<tr><td>' + dateUTC(b.ts) + '</td><td>' + esc(b.f.home + ' v ' + b.f.away) + '</td><td class="num">' + b.f.homeGoals + '-' + b.f.awayGoals + '</td>' +
+        return '<tr><td>' + dateUTC(b.ts) + '</td><td>' + fixtureCell(b.f) + '</td><td class="num">' + b.f.homeGoals + '-' + b.f.awayGoals + '</td>' +
           '<td><span class="muted">P' + (b.pattern + 1) + '</span> ' + esc(triggerText(b.team, p)) + '</td>' +
           '<td>' + esc(teamPick(b.team, p.bet)) + ' <span class="muted">(' + E.MARKETS[b.market].label + ')</span></td>' +
           '<td class="r">' + odds(b.odds) + '</td><td class="r">' + money(b.stake) + '</td>' +
@@ -924,17 +977,18 @@
     try { new Notification(title, { body: body }); } catch (e) { /* some browsers only allow this from a service worker */ }
   }
 
-  function currentMatchweek() {
-    var mw = 0, f = S.live.season.fixtures;
-    for (var i = 0; i < f.length && f[i].kickoff <= S.live.clock; i++) mw = f[i].matchweek;
-    return mw;
+  /* Leagues of different sizes reach different matchweeks on the same day,
+     so the clock counts weeks of the season instead. */
+  function seasonWeek() {
+    var first = S.live.season.fixtures[0].kickoff;
+    return Math.max(0, Math.floor((S.live.clock - first) / (7 * DAY)) + 1);
   }
 
   function scopedLiveTeams() {
     var seen = {}, out = [];
     S.live.strategies.forEach(function (st) {
       if (!st.active) return;
-      st.teams.forEach(function (t) { if (!seen[t] && st.leagues.indexOf(E.TEAM_LEAGUE[t]) >= 0) { seen[t] = true; out.push(t); } });
+      E.liveTeams(st).forEach(function (t) { if (!seen[t]) { seen[t] = true; out.push(t); } });
     });
     return out;
   }
@@ -974,7 +1028,7 @@
     goLive({
       name: 'Big six streaks',
       patterns: [makePattern(E.PRESETS[0].p), makePattern(E.PRESETS[2].p), makePattern(E.PRESETS[5].p)],
-      leagues: ['EPL'], teams: ['Man City', 'Arsenal', 'Liverpool', 'Man United', 'Newcastle', 'Tottenham', 'Chelsea', 'Aston Villa'], season: ''
+      leagues: ['EPL', 'UCL', 'UEL'], teams: ['Man City', 'Arsenal', 'Liverpool', 'Man United', 'Newcastle', 'Tottenham', 'Chelsea', 'Aston Villa'], season: E.LIVE_SOURCE
     });
   }
 
@@ -987,11 +1041,11 @@
   function renderLive() {
     var L = S.live;
     var h = '<div class="intro"><div><div class="eyebrow">Live alerts</div><h2>Your patterns, watching the ' + L.season.label + ' season</h2>' +
-      '<p>A live strategy checks every upcoming game for the teams it follows and alerts you before kick-off when a pattern fires. The ' + L.season.label +
+      '<p>A live strategy checks every upcoming game for the teams it follows and alerts you before kick-off when a pattern fires. Runs count every competition, so a result in Europe can set up an alert for the weekend. The ' + L.season.label +
       ' fixture list here is synthetic. Move the demo clock forward to watch alerts arrive.</p></div></div>';
     var canDesk = typeof Notification !== 'undefined';
     h += '<div class="clock"><span class="ico">' + ICON.clock + '</span><div class="when"><strong>' + dayLocal(L.clock) + ', ' + timeLocal(L.clock) + '</strong>' +
-      '<span>Demo clock, matchweek ' + currentMatchweek() + ' of ' + L.season.label + '</span></div><span class="spacer"></span>' +
+      '<span>Demo clock, week ' + seasonWeek() + ' of the ' + L.season.label + ' season</span></div><span class="spacer"></span>' +
       '<label>Alert me<select class="select" data-role="l-lead">' + LEADS.map(function (o) {
         return '<option value="' + o[0] + '"' + (o[0] === L.lead ? ' selected' : '') + '>' + o[1] + ' before</option>';
       }).join('') + '</select></label>' +
@@ -1071,7 +1125,7 @@
         '<button type="button" class="btn btn-sm btn-primary" data-action="sig-place" data-id="' + esc(s.id) + '">' + ICON.check + 'I placed it</button>';
     }
     return '<div class="signal ' + (s.state === 'due' && mark !== 'placed' ? 'due' : '') + '" id="sig-' + domId(s.id) + '"><div class="when-box">' + when + '</div>' +
-      '<div class="sig-main"><div class="fx">' + fx + '</div><div class="why">' + esc((st ? st.name + ': ' : '') + triggerText(s.team, s.pattern)) + ', ' + esc(leagueName(g.league)) + '</div>' +
+      '<div class="sig-main"><div class="fx">' + fx + '</div><div class="why">' + esc((st ? st.name + ': ' : '') + triggerText(s.team, s.pattern)) + ', ' + esc(leagueName(g.league) + (g.stage === 'league' ? '' : ', ' + D.roundLabel(g))) + '</div>' +
       '<div class="rec">' + rec + '</div></div><div class="sig-acts">' + acts + '</div></div>';
   }
 
@@ -1085,13 +1139,14 @@
     var rows = E.radar(st, L.season, L.clock).map(function (r) {
       var status;
       if (!r.next) status = '<span class="status muted">Season over</span>';
+      else if (r.waits) status = '<span class="status muted" title="The pattern reads this result first">Waits on ' + esc(D.compShort(r.waits.league)) + ' game, ' + shortDay(r.waits.kickoff) + '</span>';
       else if (r.fires.length) status = '<span class="status fire">' + ICON.bolt + ' Pattern fires</span>';
       else if (r.closest) {
         var t = E.find(E.TRIGGERS, r.closest.p.trigger), meter = '';
         for (var i = 0; i < r.closest.p.n; i++) meter += '<i class="' + (i < r.closest.p.n - r.closest.need ? 'on' : '') + '"></i>';
         status = '<span class="status muted"><span class="meter" aria-hidden="true">' + meter + '</span>needs ' + r.closest.need + ' more ' + (r.closest.need === 1 ? t.one : t.many) + '</span>';
       } else status = '<span class="status muted">No match</span>';
-      var nx = r.next ? (r.next.home === r.team ? 'v ' + r.next.away + ' (H)' : 'v ' + r.next.home + ' (A)') + ', ' + shortDay(r.next.kickoff) : '';
+      var nx = r.next ? (r.next.home === r.team ? 'v ' + r.next.away + ' (H)' : 'v ' + r.next.home + ' (A)') + ', ' + D.compShort(r.next.league) + ', ' + shortDay(r.next.kickoff) : '';
       return '<div class="radar-row"><div style="min-width:0"><strong>' + esc(r.team) + '</strong><div class="nx">' + esc(nx) + '</div></div>' + status + '</div>';
     }).join('');
     return '<div class="card strat"><div class="strat-top"><span class="live-dot' + (st.active ? '' : ' paused') + '"></span><h3>' + esc(st.name) + '</h3>' +
@@ -1112,14 +1167,14 @@
   function openGoLive(src) {
     S.modal = {
       kind: 'golive', query: '',
-      draft: { name: src.name, leagues: src.scope.leagues.slice(), teams: src.scope.teams.slice(), season: src.scope.season,
+      draft: { name: src.name, leagues: src.scope.leagues.slice(), teams: src.scope.teams.slice(), season: E.LIVE_SOURCE,
         patterns: clonePatterns(src.patterns), savedId: src.savedId || null }
     };
     render();
   }
   function openEditLive(st) {
     S.modal = { kind: 'edit', stratId: st.id, query: '',
-      draft: { name: st.name, leagues: st.leagues.slice(), teams: st.teams.slice(), season: '', patterns: st.patterns } };
+      draft: { name: st.name, leagues: st.leagues.slice(), teams: st.teams.slice(), season: E.LIVE_SOURCE, patterns: st.patterns } };
     render();
   }
 
@@ -1130,11 +1185,11 @@
     var golive = md.kind === 'golive';
     var h = '<div class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title"><div class="modal-head"><div><h2 id="modal-title">' +
       (golive ? 'Take this strategy live' : 'Edit what this strategy follows') + '</h2><p>' +
-      (golive ? 'Your patterns will watch upcoming games in the ' + S.live.season.label + ' season (synthetic). Keep the backtest teams or pick different ones to follow live.'
+      (golive ? 'Your patterns will watch upcoming games in the ' + S.live.season.label + ' season (synthetic). Keep the backtest teams or pick different ones to follow live. European entrants are the ones drawn for that season.'
         : 'Alerts already sent stay in your history. New alerts follow the leagues and teams below.') +
       '</p></div><button type="button" class="icon-sm" data-action="modal-close" aria-label="Close">' + ICON.x + '</button></div><div class="modal-body">' +
       '<div class="field" style="margin-bottom:6px"><label for="md-name">Name</label><input class="input" id="md-name" data-role="md-name" maxlength="60" value="' + esc(d.name) + '"></div>' +
-      step(1, d.leagues.length, 'Leagues to follow', '', leaguesHTML('modal', d)) +
+      step(1, d.leagues.length, 'Competitions to follow', 'alerts only for games in these', leaguesHTML('modal', d)) +
       step(2, teams.length, 'Teams to follow', teams.length ? plural(teams.length, 'club', 'clubs') : 'pick one or more', teamsHTML('modal', d)) +
       step(3, true, 'Patterns', 'unchanged from the backtest', '<div class="strat-rules">' + d.patterns.filter(function (p) { return p.on; }).map(function (p) {
         return '<div>' + esc(E.describePattern(p)) + ', ' + money(p.stake) + '</div>';
@@ -1220,15 +1275,16 @@
     if (!sc) return;
     if (action === 'league') {
       toggleIn(sc.leagues, id);
-      if (sc.leagues.indexOf(id) < 0) sc.teams = sc.teams.filter(function (t) { return E.TEAM_LEAGUE[t] !== id; });
+      /* Dropping a competition drops the clubs that were only there for it. */
+      if (sc.leagues.indexOf(id) < 0) sc.teams = sc.teams.filter(function (t) { return E.inScope(t, sc.leagues, sc.season); });
     } else if (action === 'season') sc.season = id;
     else if (action === 'team') toggleIn(sc.teams, id);
     else if (action === 'clear-teams') sc.teams = [];
     else if (action === 'league-all') {
-      var league = D.LEAGUES.filter(function (l) { return l.id === id; })[0];
-      var allOn = league.teams.every(function (t) { return sc.teams.indexOf(t) >= 0; });
-      sc.teams = sc.teams.filter(function (t) { return E.TEAM_LEAGUE[t] !== id; });
-      if (!allOn) sc.teams = sc.teams.concat(league.teams);
+      var list = D.participants(id, sc.season);
+      var allOn = list.every(function (t) { return sc.teams.indexOf(t) >= 0; });
+      sc.teams = sc.teams.filter(function (t) { return list.indexOf(t) < 0; });
+      if (!allOn) sc.teams = sc.teams.concat(list);
     }
     if (mode === 'auto') touchAuto();
     render();
