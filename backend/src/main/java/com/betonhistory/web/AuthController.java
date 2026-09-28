@@ -1,0 +1,123 @@
+package com.betonhistory.web;
+
+import com.betonhistory.account.AccountService;
+import com.betonhistory.account.SessionUser;
+import com.betonhistory.account.UserAccount;
+import com.betonhistory.config.BohProperties;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import jakarta.servlet.http.HttpSession;
+import java.time.Duration;
+import java.util.List;
+import java.util.Map;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContext;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.context.SecurityContextRepository;
+import org.springframework.security.web.csrf.CsrfToken;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/auth")
+public class AuthController {
+
+  public record User(long id, String name, String email, String favCompetition, String favTeam, boolean demo) {
+    static User of(UserAccount u) {
+      return new User(u.id(), u.name(), u.email(), u.favCompetition(), u.favTeam(), u.demo());
+    }
+  }
+
+  public record Me(User user, boolean demoEnabled) {}
+
+  public record Login(String email, String password, boolean remember) {}
+
+  public record Register(String name, String email, String password, boolean adult, boolean terms,
+                         String favCompetition, String favTeam) {}
+
+  public record Reset(String email) {}
+
+  private final AccountService accounts;
+  private final SecurityContextRepository contexts;
+  private final BohProperties props;
+
+  public AuthController(AccountService accounts, SecurityContextRepository contexts, BohProperties props) {
+    this.accounts = accounts;
+    this.contexts = contexts;
+    this.props = props;
+  }
+
+  /** Touching the token makes the CSRF filter write the XSRF-TOKEN cookie. */
+  @GetMapping("/csrf")
+  ResponseEntity<Void> csrf(CsrfToken token) {
+    token.getToken();
+    return ResponseEntity.noContent().build();
+  }
+
+  @GetMapping("/me")
+  Me me(@AuthenticationPrincipal SessionUser me) {
+    User user = me == null ? null : accounts.byId(me.id()).map(User::of).orElse(null);
+    return new Me(user, props.demo().enabled());
+  }
+
+  @PostMapping("/login")
+  User login(@RequestBody Login body, HttpServletRequest req, HttpServletResponse res) {
+    UserAccount u = accounts.authenticate(body.email(), body.password());
+    signIn(u, body.remember(), req, res);
+    return User.of(u);
+  }
+
+  @PostMapping("/register")
+  ResponseEntity<User> register(@RequestBody Register body, HttpServletRequest req, HttpServletResponse res) {
+    UserAccount u = accounts.register(new AccountService.Registration(body.name(), body.email(), body.password(),
+        body.adult(), body.terms(), body.favCompetition(), body.favTeam()));
+    signIn(u, false, req, res);
+    return ResponseEntity.status(HttpStatus.CREATED).body(User.of(u));
+  }
+
+  /** The same answer whether or not the email has an account. No email is sent yet. */
+  @PostMapping("/reset")
+  ResponseEntity<Map<String, String>> reset(@RequestBody Reset body) {
+    if (!AccountService.validEmail(body.email())) throw ApiException.invalid(Map.of("email", "Enter a valid email address."));
+    String e = AccountService.normalise(body.email());
+    return ResponseEntity.accepted().body(Map.of("message",
+        "If an account exists for " + e + ", a reset link would be on its way. Email is not switched on yet."));
+  }
+
+  @PostMapping("/demo")
+  User demo(HttpServletRequest req, HttpServletResponse res) {
+    UserAccount u = accounts.demo();
+    signIn(u, false, req, res);
+    return User.of(u);
+  }
+
+  @PostMapping("/logout")
+  ResponseEntity<Void> logout(HttpServletRequest req) {
+    HttpSession session = req.getSession(false);
+    if (session != null) session.invalidate();
+    SecurityContextHolder.clearContext();
+    return ResponseEntity.noContent().build();
+  }
+
+  private void signIn(UserAccount u, boolean remember, HttpServletRequest req, HttpServletResponse res) {
+    /* A fresh session id on every sign-in, so a session id planted before
+       sign-in is worthless after it. */
+    if (req.getSession(false) != null) req.changeSessionId();
+    HttpSession session = req.getSession(true);
+    Duration life = remember ? props.auth().rememberedSession() : props.auth().session();
+    session.setMaxInactiveInterval((int) life.toSeconds());
+    var auth = new UsernamePasswordAuthenticationToken(new SessionUser(u.id(), u.email()), null,
+        List.of(new SimpleGrantedAuthority("ROLE_USER")));
+    SecurityContext ctx = SecurityContextHolder.createEmptyContext();
+    ctx.setAuthentication(auth);
+    SecurityContextHolder.setContext(ctx);
+    contexts.saveContext(ctx, req, res);
+  }
+}

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Schema changesets carry no context and always run. The synthetic dataset
+     runs only under the `mock` context, and the app always names its contexts
+     explicitly (spring.liquibase.contexts), so a deployment that leaves `mock`
+     out never loads it. -->
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+  <include file="db/changelog/001-reference-data.xml"/>
+  <include file="db/changelog/002-accounts.xml"/>
+  <include file="db/changelog/003-strategies.xml"/>
+  <include file="db/changelog/100-synthetic-dataset.xml"/>
+</databaseChangeLog>

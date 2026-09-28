@@ -1,144 +1,208 @@
 # Bet on History
 
-An interaction mockup for a soccer betting simulator over historical seasons. You
-can call each game yourself, let simple patterns place the bets, or take a
-pattern live and get told when it fires.
+A soccer betting simulator over historical seasons. You can call games yourself
+(manual play), let team-relative patterns place the bets (auto patterns), or take a
+pattern strategy live and get alerts when it fires (live alerts). Stats and
+pattern triggers count every competition a club plays in, domestic and European.
 
-The point of this build is the interaction, not the analytics. It exists so the
-flow can be judged before any real data pipeline is written.
+- **Backend:** Java 21, Spring Boot 4.1, Spring Security, Spring Session JDBC,
+  Liquibase, PostgreSQL, Maven.
+- **Frontend:** React 19, TypeScript, Vite, TanStack Query and React Router.
+  There is no component library: the mockup's stylesheet is reused as is, which
+  keeps its look.
+- **One deployable:** the Maven build packages the React app inside the Spring
+  Boot jar.
+
+The original interaction mockup is kept, working, under `mockup/`. It is the design
+reference, and its generator is the source of the synthetic dataset.
 
 ## Running it
 
-There is no build step and no dependencies. Open the simulator in a browser:
+You need Java 21 and Docker. Node is not needed: the build downloads its own.
 
 ```
-open simulator.html
+cp .env.example .env            # then set your own BOH_DB_PASSWORD in .env
+docker compose up -d --wait     # PostgreSQL on localhost:5432
+./mvnw -DskipTests package      # builds the React app and the Spring Boot jar
+set -a; . ./.env; set +a
+java -jar backend/target/boh-backend-0.1.0-SNAPSHOT.jar --spring.profiles.active=local
+open http://localhost:8080
 ```
 
-Plain `<script>` tags, so opening the file directly off disk works. No server needed.
-A signed-out visitor is sent to `login.html` first.
+The `local` profile loads the synthetic dataset, turns on the passwordless demo
+account and allows the session cookie over plain http. The first start runs the
+Liquibase migrations and seeds about 17,000 fixtures, which takes a few seconds.
+If port 5432 is already taken, set `BOH_DB_PORT` in `.env` and point the app at it
+with `BOH_DB_URL=jdbc:postgresql://localhost:<port>/boh`.
 
-## The data is synthetic
+### Working on the frontend
 
-Every fixture, scoreline and price in this mockup is generated from a fixed seed.
-Nothing here is a real match or a real price. Club names are real only so the
-screens are readable. The numbers are identical on every reload, which makes the
-screens stable to design against.
-
-The generator deliberately builds three distortions into its market, so that
-patterns have something genuine to find:
-
-1. Longer prices are shaded worse than short ones, the classic favourite/longshot
-   skew.
-2. The market is modelled as sharper late in a season than early, so the same
-   pattern does better early than late. The effect is real but small.
-3. The goals markets carry a thumb on the overs and both-to-score sides, which
-   leaves unders and no-both-to-score as the value sides.
-
-Rolling form, table position and rest days are computed only from earlier fixtures
-in the same season, so no pattern can read the result it is betting on.
-
-Scope: ten domestic leagues (England, Spain, Italy, Germany, France, the
-Netherlands, Portugal, Belgium, Turkey and Scotland) plus a Champions League and a
-Europa League each season, over five seasons: 16,830 fixtures. Club lists are held
-constant across seasons, with no promotion or relegation.
-
-## Leagues and European competitions
-
-Each season, 32 clubs enter each European competition, placed by the previous
-season's final domestic table (the first season uses each league's listed
-order). They play a group stage of eight groups of four, with no two clubs from
-the same league in a group, then two-legged knockouts and a single final at a
-neutral venue. League games fall on weekends and European games midweek, so no
-club plays twice within two days.
-
-A team's stats always span every competition. The form guide, streaks, pattern
-triggers and rest days count every game a club has played, whichever competition
-it was in. Only the placing of bets is limited to the competitions you choose, so
-a midweek European win can trigger a bet on the weekend league game. Games played,
-points per game and table position stay specific to each competition: the league
-table, the European group, or none in a knockout tie.
-
-To add a league, give it an entry in `LEAGUES` in `js/data.js` with an even
-number of clubs, a `level` for European matches and its `ucl` and `uel` places,
-then adjust the other leagues' places so each competition still totals 32.
-`tests/data.js` checks that total.
-
-## The three modes
-
-- **Manual play.** Pick competitions, a season and one or more teams, then call each
-  of their games in date order: 1, X, 2, 1X, 12, X2, over or under 2.5, or skip.
-  Both sides' last five results in any competition are shown, the stake can
-  change on every game,
-  and a season summary shows where you ended.
-- **Auto patterns.** Build rules as sentences, such as "after 2 wins in a row,
-  bet $10 on the team to win", run them over a season and read back the balance
-  curve, per-pattern and per-team breakdowns, and every bet.
-- **Live alerts.** Take a pattern strategy live, optionally following different
-  leagues or teams, and get an alert before any game where a pattern fires. The
-  current season shown there is synthetic and a demo clock moves time forward.
-
-Results carry a "Skill or luck?" tile with the t-statistic of the return per bet.
-Below about 2 the result cannot be told apart from chance at that sample size, and
-the tile says so. That tile should survive into any real version.
-
-## Signing in
-
-The simulator opens behind a sign-in page, `login.html`, with three views: sign
-in, create account and a password reset request. Registration asks for a name,
-email and password (at least 12 characters, not a common one), confirms the
-person is 18 or older and understands the data is synthetic, and optionally takes
-a favourite league and club so the simulator opens on that club. "Explore with
-the demo account" signs straight in without a password.
-
-This is mock authentication for judging the flow. Accounts are kept in the
-browser's own storage, so anyone with access to that browser can read them.
-Passwords are stored only as salted PBKDF2 hashes, failed sign-ins lock an email
-out for 30 seconds after five tries, and sessions expire after eight hours (or
-14 days with "keep me signed in"). A real version needs server-side accounts,
-HTTPS, secure session cookies and a working reset email. Please do not reuse a
-real password in the demo.
-
-## Layout
+Run the API as above (or `./mvnw -pl backend -DskipFrontend spring-boot:run
+-Dspring-boot.run.profiles=local`), then start the Vite dev server, which proxies
+`/api` to port 8080:
 
 ```
-index.html         forwards the site root to simulator.html
-simulator.html     the simulator page: manual play, auto patterns, live alerts
-css/simulator.css  its blue theme, light and dark
-js/data.js         the synthetic fixture generator and its price model
-js/sim-engine.js   simulator markets, patterns, backtest loop and live season
-js/sim-app.js      simulator state, rendering and event wiring
-login.html         sign in, create account and reset request
-css/login.css      the sign-in page layout, on top of css/simulator.css
-js/auth.js         mock accounts, password hashing, sessions and the page guard
-js/login-app.js    sign-in page rendering and form handling
-tests/data.js      checks over the fixture generator, pre-match features and pricing
-tests/simulator.js checks over the simulator engine and page wiring
-tests/auth.js      checks over the mock sign-in and its page wiring
-usecases.txt       the original use cases the simulator was built from
+cd frontend
+PATH=$PWD/.node/node:$PATH npm run dev     # http://localhost:5173
 ```
+
+`frontend/.node` is created by any Maven build of the frontend module.
 
 ## Tests
 
 ```
-node tests/data.js      # fixtures, no-lookahead features, the three distortions
-node tests/simulator.js # simulator engine, no-lookahead in patterns and live mode
-node tests/auth.js      # mock sign-in: hashing, lockout, sessions, safe redirects
+./mvnw verify                          # everything: frontend, engine, integration
+./mvnw -pl frontend verify             # typecheck, build and vitest only
+./mvnw -pl backend -DskipFrontend test # engine tests only, no Docker needed
+./mvnw verify -DskipITs                # skip the PostgreSQL integration tests
 ```
 
-All three are plain Node, no dependencies, and exit non-zero on failure. They
-cannot see layout, so a browser pass is still needed for anything visual.
+- **Engine tests** (`backend/src/test/.../engine`) run the Java engine on the seed
+  CSVs directly. `ReferenceParityTest` compares its form, streaks, table positions
+  and backtests with numbers the mockup's JavaScript engine computed on the same
+  data.
+- **Integration tests** (`*IT`) start PostgreSQL in Docker through Testcontainers
+  and exercise the real application. They cover the migrations, the seed load,
+  sign-in and its protections, CSRF, per-user isolation, the live board and
+  clearing the synthetic data.
+- **Mockup tests** still run, with plain Node: `cd mockup && node tests/data.js`.
+
+## The data, and replacing it with real data
+
+Everything shown is read from PostgreSQL. The schema keeps two kinds of table apart:
+
+- **Reference data:** `dataset`, `competition`, `season`, `team`,
+  `competition_entry`, `fixture` and `fixture_odds`. Every row belongs to a
+  dataset, and every foreign key cascades down from `dataset`.
+- **User data:** `app_user`, `strategy`, `live_strategy`, `live_mark` and the
+  session tables. None of it references a dataset.
+
+Only raw facts are stored: who played whom, when, the score and the prices. Form,
+tables, streaks and every other pre-match feature are computed by the application.
+Real data therefore needs no extra columns.
+
+### The synthetic dataset
+
+The synthetic dataset loads through Liquibase changesets marked with the `mock`
+context (`db/changelog/100-synthetic-dataset.xml`), under the dataset code
+`synthetic`. The application always passes its contexts explicitly (`main` by
+default, `main,mock` under the `local` profile), so a deployment without `mock`
+never loads it.
+
+The seed files in `backend/src/main/resources/db/mock/` are generated. Regenerate
+them with `node tools/export-mock-data.js` rather than editing them.
+
+### Clearing the synthetic data
+
+Any one of these works:
+
+- **At start-up:** start the app with `BOH_PURGE_SYNTHETIC=true` (or
+  `--boh.data.purge-synthetic=true`). This deletes every synthetic dataset in
+  one transaction and logs how many fixtures went.
+- **In SQL:** run `DELETE FROM dataset WHERE synthetic;` by hand.
+
+Either way, the cascades remove the dataset's competitions, seasons, clubs,
+entries, fixtures and prices. Accounts and saved strategies stay. Liquibase keeps
+its record that the seed ran, so it does not come back on the next start.
+
+### Loading real data
+
+1. Insert a `dataset` row with `synthetic = false`.
+2. Fill the reference tables under that dataset id.
+3. Restart the app. It serves the newest non-synthetic dataset automatically, or
+   the one named in `BOH_ACTIVE_DATASET`.
+
+A few rules for the reference tables:
+
+- **Codes:** strategies name competitions and clubs by `code`, not by id. Reusing
+  the synthetic codes (`EPL`, `UCL`, `man-city` and so on) keeps existing saved
+  strategies meaningful.
+- **Entries:** `competition_entry` says who plays in what each season, so
+  promotion and relegation are just different rows.
+- **Knockouts:** leave `home_goals` and `away_goals` null until a game is played.
+  On a knockout second leg or a final, set `first_leg_fixture_id`,
+  `tie_winner_team_id` and `decided_by`. Penalties cannot be read off a
+  90-minute score.
+- **Prices:** `fixture_odds` holds one row per fixture per price source. The app
+  reads the source named in `BOH_ODDS_SOURCE`.
+
+Once the data is real, live alerts watch the latest stored season as it happens.
+The demo clock switches off and the server's own clock is used.
+
+## Configuration
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `BOH_DB_URL` | `jdbc:postgresql://localhost:5432/boh` | Database URL |
+| `BOH_DB_USER` | `boh` | Database user |
+| `BOH_DB_PASSWORD` | none, required | Database password. Never commit it. |
+| `BOH_LIQUIBASE_CONTEXTS` | `main` | `main,mock` also loads the synthetic dataset |
+| `BOH_ACTIVE_DATASET` | blank | Dataset code to serve. Blank means newest real, else synthetic |
+| `BOH_ODDS_SOURCE` | `synthetic` | Which `fixture_odds.source` to price from |
+| `BOH_PURGE_SYNTHETIC` | `false` | Delete synthetic datasets at start-up |
+| `BOH_DEMO_ENABLED` | `false` | Offer the passwordless shared demo account |
+| `BOH_COOKIE_SECURE` | `true` | Session cookie only over HTTPS |
+
+## Accounts and security
+
+Sign-in uses real server-side accounts. Protections are governed by these choices,
+each covered by the integration tests:
+
+- **Passwords:** stored only as salted PBKDF2-SHA256 hashes at 310,000
+  iterations, with an algorithm prefix so the scheme can change later.
+  Passwords must be 12 to 128 characters and not on the common-password list.
+- **Sign-in messages:** one message for a wrong password and for an unknown
+  email, with comparable timing. Five failures lock that email for 15 minutes,
+  whether or not an account exists.
+- **Sessions:** kept server-side in PostgreSQL behind an HttpOnly, SameSite=Lax
+  cookie, with a fresh session id on every sign-in. They last 8 hours, or 14
+  days with "keep me signed in".
+- **CSRF:** a double-submit cookie on every state-changing request.
+- **Headers:** a strict Content-Security-Policy with no inline scripts, and
+  frame denial.
+- **Per-user data:** every strategy query is scoped to the signed-in user.
+- **Input:** the API validates and bounds every request itself.
+
+Before any public deployment, the following are still needed:
+
+- HTTPS in front of the app.
+- A real password-reset email. Reset requests are accepted, but no email is sent
+  yet.
+- Rate limiting at the edge.
+- A breached-password check in place of the short common-password list.
+- `BOH_DEMO_ENABLED` left off.
+- A decision on whether registration should stop confirming that an email
+  already has an account. It does today, as the mockup did, which lets someone
+  test whether an address is registered.
+
+## Layout
+
+```
+backend/              Spring Boot API: engine, data access, security, Liquibase changelogs
+  src/main/java/com/betonhistory/
+    engine/           the simulator engine in plain Java: markets, features, patterns, backtest, live
+    data/             loads the active dataset into memory, clears synthetic data
+    account/          accounts, password policy, sign-in throttling
+    strategy/         saved and live strategies
+    web/              REST controllers and wire types
+    config/           security, properties, clock
+  src/main/resources/db/changelog/   Liquibase changelogs
+  src/main/resources/db/mock/        generated synthetic seed files
+frontend/             React app, packaged into the backend jar
+docs/api.md           the HTTP contract between the two
+mockup/               the original vanilla-JS mockup and its tests
+tools/export-mock-data.js   regenerates the seed files from the mockup's generator
+docker-compose.yml    local PostgreSQL
+usecases.txt          the original use cases
+```
 
 ## Known simplifications
 
-- One price per market per fixture. No line movement, no closing price, no
-  commission, and no bet sizing limits. Double chance is priced by combining the
-  two 1X2 prices, since the dataset carries no such market.
-- Streaks and pattern triggers count games earlier in the same season only, so
-  every team reads as having no streak on matchweek 1. The form guide on screen
-  does reach back into the previous season.
-- No promotion or relegation, no domestic cups, and no European qualifying rounds.
-- The European format is simplified: a 32-club group stage in every season, top
-  two through, no third-placed clubs dropping into the Europa League, no away
-  goals rule and no extra time. A level tie goes straight to penalties. Every
-  market settles on 90 minutes, as real ones do.
+- One price per market per fixture, with no line movement or closing price.
+  Double chance is priced by combining the two 1X2 prices.
+- The synthetic European format is simplified: groups of four, no qualifying
+  rounds, no away goals rule and no extra time. A level tie goes to penalties.
+- Streaks and triggers count games earlier in the same season only. The on-screen
+  form guide reaches back into the previous season.
+- The whole active dataset is held in memory. That is fine at this scale; much
+  larger real data would want loading per season.

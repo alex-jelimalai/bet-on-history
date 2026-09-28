@@ -1,0 +1,170 @@
+package com.betonhistory.web;
+
+import com.betonhistory.account.SessionUser;
+import com.betonhistory.data.Catalogue;
+import com.betonhistory.data.CatalogueService;
+import com.betonhistory.engine.LiveEngine;
+import com.betonhistory.engine.LiveSeason;
+import com.betonhistory.engine.Pattern;
+import com.betonhistory.strategy.LiveStrategyRecord;
+import com.betonhistory.strategy.LiveStrategyRepository;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+/**
+ * Live alerts. With synthetic data the client's demo clock is honoured, since
+ * the calendar is a replay; with real data the server's own time is the only
+ * clock, so no request can see a result before it happens.
+ */
+@RestController
+@RequestMapping("/api/live")
+public class LiveController {
+
+  private static final int MAX_LIVE = 50;
+  private static final Duration MAX_LEAD = Duration.ofDays(7);
+
+  private final CatalogueService catalogue;
+  private final LiveStrategyRepository live;
+  private final Clock clock;
+
+  public LiveController(CatalogueService catalogue, LiveStrategyRepository live, Clock clock) {
+    this.catalogue = catalogue;
+    this.live = live;
+    this.clock = clock;
+  }
+
+  @GetMapping("/season")
+  Dto.LiveSeasonDto season() {
+    LiveSeason s = season(Validate.loaded(catalogue.current()));
+    return new Dto.LiveSeasonDto(s.label(), s.first(), s.last(), s.synthetic(), s.synthetic(), clock.instant());
+  }
+
+  @GetMapping("/strategies")
+  List<LiveStrategyRecord> list(@AuthenticationPrincipal SessionUser me) { return live.list(me.id()); }
+
+  @PostMapping("/strategies")
+  ResponseEntity<LiveStrategyRecord> create(@AuthenticationPrincipal SessionUser me, @RequestBody Dto.LiveStrategyInput body) {
+    Catalogue c = Validate.loaded(catalogue.current());
+    if (live.list(me.id()).size() >= MAX_LIVE) throw ApiException.badRequest("You have reached " + MAX_LIVE + " live strategies.");
+    List<String> comps = competitions(c, body.competitions());
+    List<String> teams = teams(body.teams());
+    List<Pattern> patterns = Validate.patterns(body.patterns());
+    long id = live.create(me.id(), body.savedStrategyId(), Validate.name(body.name()), comps, teams, patterns,
+        clockFor(season(c), body.clock()));
+    return ResponseEntity.status(HttpStatus.CREATED).body(live.find(me.id(), id).orElseThrow());
+  }
+
+  @PatchMapping("/strategies/{id}")
+  LiveStrategyRecord patch(@AuthenticationPrincipal SessionUser me, @PathVariable long id, @RequestBody Dto.LiveStrategyPatch body) {
+    Catalogue c = Validate.loaded(catalogue.current());
+    LiveStrategyRecord r = live.find(me.id(), id).orElseThrow(() -> ApiException.notFound("No such live strategy."));
+    LiveStrategyRecord next = new LiveStrategyRecord(r.id(), r.savedStrategyId(),
+        body.name() == null ? r.name() : Validate.name(body.name()),
+        body.competitions() == null ? r.competitions() : competitions(c, body.competitions()),
+        body.teams() == null ? r.teams() : teams(body.teams()),
+        r.patterns(), body.active() == null ? r.active() : body.active(), r.since());
+    live.update(me.id(), next);
+    return next;
+  }
+
+  @DeleteMapping("/strategies/{id}")
+  ResponseEntity<Void> delete(@AuthenticationPrincipal SessionUser me, @PathVariable long id) {
+    if (!live.delete(me.id(), id)) throw ApiException.notFound("No such live strategy.");
+    return ResponseEntity.noContent().build();
+  }
+
+  @GetMapping("/board")
+  Dto.LiveBoard board(@AuthenticationPrincipal SessionUser me, @RequestParam(required = false) Instant clock,
+                      @RequestParam(defaultValue = "10800000") long lead) {
+    Catalogue c = Validate.loaded(catalogue.current());
+    LiveSeason season = season(c);
+    Instant at = clockFor(season, clock);
+    Duration ahead = lead(lead);
+    List<Dto.SignalDto> signals = new ArrayList<>();
+    Map<String, List<Dto.RadarRowDto>> radar = new LinkedHashMap<>();
+    for (LiveStrategyRecord r : live.list(me.id())) {
+      LiveEngine.Strategy st = r.engine();
+      LiveEngine.signals(c.book(), season, st, at, ahead).forEach(s -> signals.add(Views.signal(s, at)));
+      radar.put(String.valueOf(r.id()), LiveEngine.radar(c.book(), season, st, at).stream().map(x -> Views.radar(x, at)).toList());
+    }
+    signals.sort((a, b) -> a.game().kickoff().compareTo(b.game().kickoff()));
+    return new Dto.LiveBoard(at, season.week(at), signals, radar, live.marks(me.id()));
+  }
+
+  @PutMapping("/marks/{signalId}")
+  ResponseEntity<Void> mark(@AuthenticationPrincipal SessionUser me, @PathVariable String signalId, @RequestBody Dto.MarkRequest body) {
+    if (body == null || !("PLACED".equals(body.mark()) || "DISMISSED".equals(body.mark()))) throw ApiException.badRequest("A mark is PLACED or DISMISSED.");
+    if (!live.mark(me.id(), strategyOf(signalId), signalId, body.mark())) throw ApiException.notFound("No such live strategy.");
+    return ResponseEntity.noContent().build();
+  }
+
+  @DeleteMapping("/marks/{signalId}")
+  ResponseEntity<Void> unmark(@AuthenticationPrincipal SessionUser me, @PathVariable String signalId) {
+    live.unmark(me.id(), strategyOf(signalId), signalId);
+    return ResponseEntity.noContent().build();
+  }
+
+  @PostMapping("/next-alert")
+  Dto.NextAlert nextAlert(@AuthenticationPrincipal SessionUser me, @RequestBody Dto.NextAlertRequest body) {
+    Catalogue c = Validate.loaded(catalogue.current());
+    LiveSeason season = season(c);
+    List<LiveEngine.Strategy> strategies = live.list(me.id()).stream().map(LiveStrategyRecord::engine).toList();
+    return new Dto.NextAlert(LiveEngine.nextAlert(c.book(), season, strategies, clockFor(season, body.clock()),
+        lead(body.lead())).orElse(null));
+  }
+
+  private static LiveSeason season(Catalogue c) {
+    if (c.liveSeason() == null) throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "No live season is available.");
+    return c.liveSeason();
+  }
+
+  private Instant clockFor(LiveSeason season, Instant requested) {
+    return season.synthetic() && requested != null ? requested : clock.instant();
+  }
+
+  private static Duration lead(long ms) {
+    if (ms < 0 || ms > MAX_LEAD.toMillis()) throw ApiException.badRequest("Alert lead is 0 to 7 days.");
+    return Duration.ofMillis(ms);
+  }
+
+  private static List<String> competitions(Catalogue c, List<String> codes) {
+    if (codes == null || codes.isEmpty() || codes.size() > Validate.MAX_COMPETITIONS) throw ApiException.badRequest("Pick at least one competition.");
+    for (String code : codes) if (c.competition(code).isEmpty()) throw ApiException.badRequest("Unknown competition " + code + ".");
+    return List.copyOf(new LinkedHashSet<>(codes));
+  }
+
+  private static List<String> teams(List<String> codes) {
+    if (codes == null || codes.isEmpty() || codes.size() > Validate.MAX_TEAMS) throw ApiException.badRequest("Pick at least one team.");
+    for (String code : codes) if (code == null || code.isBlank() || code.length() > 60) throw ApiException.badRequest("Unknown team.");
+    return List.copyOf(new LinkedHashSet<>(codes));
+  }
+
+  /** Signal ids start with the strategy id; the repository checks it is the caller's. */
+  private static long strategyOf(String signalId) {
+    int bar = signalId.indexOf('|');
+    try {
+      return Long.parseLong(bar < 0 ? signalId : signalId.substring(0, bar));
+    } catch (NumberFormatException e) {
+      throw ApiException.badRequest("Unknown alert.");
+    }
+  }
+}

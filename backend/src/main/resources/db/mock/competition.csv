@@ -1,0 +1,13 @@
+id,dataset_id,code,name,kind,country,country_code,short_name,sort_order
+1,1,EPL,Premier League,LEAGUE,England,ENG,EPL,1
+2,1,LIGA,La Liga,LEAGUE,Spain,ESP,LIGA,2
+3,1,SERIEA,Serie A,LEAGUE,Italy,ITA,SA,3
+4,1,BUNDES,Bundesliga,LEAGUE,Germany,GER,BUN,4
+5,1,LIGUE1,Ligue 1,LEAGUE,France,FRA,L1,5
+6,1,ERE,Eredivisie,LEAGUE,Netherlands,NED,ERE,6
+7,1,POR,Primeira Liga,LEAGUE,Portugal,POR,PRI,7
+8,1,BEL,Pro League,LEAGUE,Belgium,BEL,JPL,8
+9,1,TUR,Super Lig,LEAGUE,Turkey,TUR,TSL,9
+10,1,SCO,Premiership,LEAGUE,Scotland,SCO,SPL,10
+11,1,UCL,Champions League,EUROPE,NULL,EUR,UCL,11
+12,1,UEL,Europa League,EUROPE,NULL,EUR,UEL,12

@@ -1,0 +1,181 @@
+id,dataset_id,code,name,country_code
+1,1,man-city,Man City,ENG
+2,1,arsenal,Arsenal,ENG
+3,1,liverpool,Liverpool,ENG
+4,1,man-united,Man United,ENG
+5,1,newcastle,Newcastle,ENG
+6,1,tottenham,Tottenham,ENG
+7,1,chelsea,Chelsea,ENG
+8,1,aston-villa,Aston Villa,ENG
+9,1,brighton,Brighton,ENG
+10,1,west-ham,West Ham,ENG
+11,1,brentford,Brentford,ENG
+12,1,crystal-palace,Crystal Palace,ENG
+13,1,wolves,Wolves,ENG
+14,1,fulham,Fulham,ENG
+15,1,bournemouth,Bournemouth,ENG
+16,1,everton,Everton,ENG
+17,1,nott-m-forest,Nott'm Forest,ENG
+18,1,burnley,Burnley,ENG
+19,1,sheffield-united,Sheffield United,ENG
+20,1,luton-town,Luton Town,ENG
+21,1,real-madrid,Real Madrid,ESP
+22,1,barcelona,Barcelona,ESP
+23,1,atletico-madrid,Atletico Madrid,ESP
+24,1,real-sociedad,Real Sociedad,ESP
+25,1,villarreal,Villarreal,ESP
+26,1,real-betis,Real Betis,ESP
+27,1,athletic-club,Athletic Club,ESP
+28,1,sevilla,Sevilla,ESP
+29,1,girona,Girona,ESP
+30,1,valencia,Valencia,ESP
+31,1,osasuna,Osasuna,ESP
+32,1,rayo-vallecano,Rayo Vallecano,ESP
+33,1,celta-vigo,Celta Vigo,ESP
+34,1,mallorca,Mallorca,ESP
+35,1,getafe,Getafe,ESP
+36,1,alaves,Alaves,ESP
+37,1,las-palmas,Las Palmas,ESP
+38,1,cadiz,Cadiz,ESP
+39,1,granada,Granada,ESP
+40,1,almeria,Almeria,ESP
+41,1,inter,Inter,ITA
+42,1,napoli,Napoli,ITA
+43,1,milan,Milan,ITA
+44,1,juventus,Juventus,ITA
+45,1,roma,Roma,ITA
+46,1,lazio,Lazio,ITA
+47,1,atalanta,Atalanta,ITA
+48,1,fiorentina,Fiorentina,ITA
+49,1,torino,Torino,ITA
+50,1,bologna,Bologna,ITA
+51,1,monza,Monza,ITA
+52,1,udinese,Udinese,ITA
+53,1,sassuolo,Sassuolo,ITA
+54,1,empoli,Empoli,ITA
+55,1,lecce,Lecce,ITA
+56,1,genoa,Genoa,ITA
+57,1,hellas-verona,Hellas Verona,ITA
+58,1,cagliari,Cagliari,ITA
+59,1,salernitana,Salernitana,ITA
+60,1,frosinone,Frosinone,ITA
+61,1,bayern-munchen,Bayern Munchen,GER
+62,1,borussia-dortmund,Borussia Dortmund,GER
+63,1,rb-leipzig,RB Leipzig,GER
+64,1,bayer-leverkusen,Bayer Leverkusen,GER
+65,1,union-berlin,Union Berlin,GER
+66,1,freiburg,Freiburg,GER
+67,1,eintracht-frankfurt,Eintracht Frankfurt,GER
+68,1,wolfsburg,Wolfsburg,GER
+69,1,mainz,Mainz,GER
+70,1,m-gladbach,M'gladbach,GER
+71,1,koln,Koln,GER
+72,1,hoffenheim,Hoffenheim,GER
+73,1,werder-bremen,Werder Bremen,GER
+74,1,augsburg,Augsburg,GER
+75,1,stuttgart,Stuttgart,GER
+76,1,bochum,Bochum,GER
+77,1,heidenheim,Heidenheim,GER
+78,1,darmstadt,Darmstadt,GER
+79,1,paris-sg,Paris SG,FRA
+80,1,marseille,Marseille,FRA
+81,1,monaco,Monaco,FRA
+82,1,lille,Lille,FRA
+83,1,lyon,Lyon,FRA
+84,1,rennes,Rennes,FRA
+85,1,nice,Nice,FRA
+86,1,lens,Lens,FRA
+87,1,reims,Reims,FRA
+88,1,montpellier,Montpellier,FRA
+89,1,nantes,Nantes,FRA
+90,1,strasbourg,Strasbourg,FRA
+91,1,toulouse,Toulouse,FRA
+92,1,brest,Brest,FRA
+93,1,lorient,Lorient,FRA
+94,1,metz,Metz,FRA
+95,1,clermont,Clermont,FRA
+96,1,le-havre,Le Havre,FRA
+97,1,ajax,Ajax,NED
+98,1,psv,PSV,NED
+99,1,feyenoord,Feyenoord,NED
+100,1,az-alkmaar,AZ Alkmaar,NED
+101,1,twente,Twente,NED
+102,1,utrecht,Utrecht,NED
+103,1,vitesse,Vitesse,NED
+104,1,sparta-rotterdam,Sparta Rotterdam,NED
+105,1,go-ahead-eagles,Go Ahead Eagles,NED
+106,1,nec,NEC,NED
+107,1,heerenveen,Heerenveen,NED
+108,1,fortuna-sittard,Fortuna Sittard,NED
+109,1,rkc-waalwijk,RKC Waalwijk,NED
+110,1,heracles,Heracles,NED
+111,1,pec-zwolle,PEC Zwolle,NED
+112,1,almere-city,Almere City,NED
+113,1,excelsior,Excelsior,NED
+114,1,volendam,Volendam,NED
+115,1,benfica,Benfica,POR
+116,1,porto,Porto,POR
+117,1,sporting-cp,Sporting CP,POR
+118,1,braga,Braga,POR
+119,1,vitoria-guimaraes,Vitoria Guimaraes,POR
+120,1,moreirense,Moreirense,POR
+121,1,arouca,Arouca,POR
+122,1,famalicao,Famalicao,POR
+123,1,casa-pia,Casa Pia,POR
+124,1,farense,Farense,POR
+125,1,rio-ave,Rio Ave,POR
+126,1,gil-vicente,Gil Vicente,POR
+127,1,estoril,Estoril,POR
+128,1,boavista,Boavista,POR
+129,1,estrela-amadora,Estrela Amadora,POR
+130,1,portimonense,Portimonense,POR
+131,1,vizela,Vizela,POR
+132,1,chaves,Chaves,POR
+133,1,club-brugge,Club Brugge,BEL
+134,1,union-sg,Union SG,BEL
+135,1,anderlecht,Anderlecht,BEL
+136,1,genk,Genk,BEL
+137,1,antwerp,Antwerp,BEL
+138,1,gent,Gent,BEL
+139,1,cercle-brugge,Cercle Brugge,BEL
+140,1,standard-liege,Standard Liege,BEL
+141,1,mechelen,Mechelen,BEL
+142,1,westerlo,Westerlo,BEL
+143,1,oh-leuven,OH Leuven,BEL
+144,1,charleroi,Charleroi,BEL
+145,1,sint-truiden,Sint-Truiden,BEL
+146,1,kortrijk,Kortrijk,BEL
+147,1,eupen,Eupen,BEL
+148,1,rwd-molenbeek,RWD Molenbeek,BEL
+149,1,galatasaray,Galatasaray,TUR
+150,1,fenerbahce,Fenerbahce,TUR
+151,1,besiktas,Besiktas,TUR
+152,1,trabzonspor,Trabzonspor,TUR
+153,1,basaksehir,Basaksehir,TUR
+154,1,kasimpasa,Kasimpasa,TUR
+155,1,sivasspor,Sivasspor,TUR
+156,1,alanyaspor,Alanyaspor,TUR
+157,1,rizespor,Rizespor,TUR
+158,1,antalyaspor,Antalyaspor,TUR
+159,1,kayserispor,Kayserispor,TUR
+160,1,samsunspor,Samsunspor,TUR
+161,1,konyaspor,Konyaspor,TUR
+162,1,hatayspor,Hatayspor,TUR
+163,1,gaziantep,Gaziantep,TUR
+164,1,adana-demirspor,Adana Demirspor,TUR
+165,1,ankaragucu,Ankaragucu,TUR
+166,1,karagumruk,Karagumruk,TUR
+167,1,pendikspor,Pendikspor,TUR
+168,1,istanbulspor,Istanbulspor,TUR
+169,1,celtic,Celtic,SCO
+170,1,rangers,Rangers,SCO
+171,1,hearts,Hearts,SCO
+172,1,aberdeen,Aberdeen,SCO
+173,1,hibernian,Hibernian,SCO
+174,1,kilmarnock,Kilmarnock,SCO
+175,1,st-mirren,St Mirren,SCO
+176,1,dundee,Dundee,SCO
+177,1,motherwell,Motherwell,SCO
+178,1,st-johnstone,St Johnstone,SCO
+179,1,ross-county,Ross County,SCO
+180,1,livingston,Livingston,SCO

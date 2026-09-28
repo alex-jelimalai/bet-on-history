@@ -1,0 +1,15 @@
+# Local development: loads the synthetic dataset, offers the demo account and
+# allows the session cookie over plain http://localhost.
+spring:
+  liquibase:
+    contexts: main,mock
+
+server:
+  servlet:
+    session:
+      cookie:
+        secure: false
+
+boh:
+  demo:
+    enabled: true

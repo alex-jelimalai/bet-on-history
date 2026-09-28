@@ -1,0 +1,294 @@
+# HTTP API
+
+The contract between `backend/` (Spring Boot) and `frontend/` (React). Types are
+written as TypeScript; the Java DTOs in `backend/.../web/dto` mirror them field for
+field. All paths are under `/api`, all bodies are JSON, all timestamps are ISO 8601
+strings in UTC (`2026-09-28T14:00:00Z`), and money is a plain number in dollars.
+
+## Conventions
+
+- **Auth.** Every endpoint needs a signed-in session except those marked *public*.
+  The session is an HttpOnly cookie. An unauthenticated call gets `401`.
+- **CSRF.** Every non-GET request must send the `X-XSRF-TOKEN` header with the
+  value of the `XSRF-TOKEN` cookie. `GET /api/auth/csrf` (public) makes sure the
+  cookie is set; call it once on boot and again after sign-in or sign-out.
+- **Errors.** Any 4xx or 5xx carries `ApiError`. Validation failures are `400` with
+  `fieldErrors`.
+
+```ts
+interface ApiError { message: string; fieldErrors?: Record<string, string> }
+```
+
+- **Identifiers.** Competitions are referenced by `code` (`EPL`, `UCL`), clubs by
+  `code` (a slug such as `man-city`), seasons by label (`2023/24`). These are
+  stable across datasets, which is why saved strategies keep working when the
+  synthetic data is replaced by real data with the same codes.
+
+## Shared types
+
+```ts
+type CompetitionKind = 'LEAGUE' | 'EUROPE';
+type Stage = 'LEAGUE' | 'GROUP' | 'R16' | 'QF' | 'SF' | 'FINAL';
+type MarketId = '1' | 'X' | '2' | '1X' | '12' | 'X2' | 'O' | 'U';
+type Result = 'W' | 'D' | 'L';
+
+interface Competition {
+  code: string; name: string; kind: CompetitionKind;
+  countryCode: string;   // 'ENG'; 'EUR' for European competitions
+  shortName: string;     // 'EPL', 'UCL'
+}
+interface TeamRef { code: string; name: string; countryCode: string }
+
+/* What to bet on. `competitions` limits where bets go and nothing else:
+   form and pattern triggers read every competition a team plays in. */
+interface Scope { competitions: string[]; season: string; teams: string[] }
+
+interface FixtureCard {
+  id: number; competition: string; stage: Stage;
+  round: number;               // matchweek, or European matchday index
+  roundLabel: string;          // 'Matchweek 12', 'Group C, matchday 3', 'Round of 16, first leg', 'Final'
+  groupLabel: string | null; leg: 1 | 2 | null; neutral: boolean;
+  kickoff: string; home: TeamRef; away: TeamRef;
+}
+
+interface Pattern {
+  id: string; on: boolean;
+  n: number;                   // 1 to 8
+  trigger: string;             // Trigger.id
+  venue: 'any' | 'home' | 'away';
+  bet: string;                 // BetType.id
+  stake: number;
+}
+
+interface Summary {
+  n: number; won: number; staked: number; returned: number; profit: number;
+  roi: number; hit: number; avgOdds: number; maxDrawdown: number; worstRun: number;
+  t: number;                   // t-statistic of return per bet, the "Skill or luck?" tile
+  ruinAt: number;              // 1-based bet index where the balance first reached 0, or -1
+  bankroll: number; final: number;
+  equity: number[];            // balance at start, then after each bet (n + 1 values)
+}
+interface Group { key: string; label: string; n: number; won: number; staked: number; pl: number; roi: number }
+```
+
+## Catalogue and meta
+
+`GET /api/catalogue` *public*
+
+```ts
+interface Catalogue {
+  dataset: { code: string; name: string; synthetic: boolean };  // synthetic drives the header badge
+  competitions: Competition[];      // leagues first, then European, in display order
+  seasons: string[];                // oldest first
+  liveSeason: { label: string; sourceSeason: string };  // label shown, season whose entrants apply
+}
+```
+
+`GET /api/entrants?season=2023/24` *public*: clubs taking part, per competition.
+Leagues keep their listed order; European fields are alphabetical.
+
+```ts
+interface Entrants { season: string; competitions: Record<string, TeamRef[]> }
+```
+
+`GET /api/meta`: the pattern language and markets, so the UI never hardcodes them.
+
+```ts
+interface Meta {
+  markets: { id: MarketId; label: string; name: string; key: string | null }[];
+  marketGroups: { title: string; ids: MarketId[] }[];
+  triggers: { id: string; label: string; one: string; many: string }[];
+  bets: { id: string; label: string; short: string; homeMarket: MarketId; awayMarket: MarketId }[];
+  venues: { id: 'any' | 'home' | 'away'; label: string }[];
+  presets: { name: string; hint: string; pattern: { n: number; trigger: string; venue: string; bet: string } }[];
+}
+```
+
+## Manual play
+
+`POST /api/scope/fixtures` body `Scope`: every game in the chosen competitions
+involving a chosen team, in date order, without results.
+
+```ts
+interface ScopeFixtures { teams: string[] /* codes actually in scope */; fixtures: FixtureCard[] }
+```
+
+`GET /api/fixtures/{id}/preview`: what a punter can know before kick-off.
+
+```ts
+interface FormGame {
+  fixtureId: number; kickoff: string; competition: string; roundLabel: string;
+  home: boolean; neutral: boolean; opponent: string;
+  goalsFor: number; goalsAgainst: number; result: Result;
+}
+interface SidePreview {
+  team: TeamRef;
+  played: number;              // games in this fixture's competition this season
+  ppg: number;                 // points per game in this competition this season
+  position: number | null;     // league or group table position; null in a knockout
+  form: FormGame[];            // last five in any competition, most recent first
+}
+interface FixturePreview {
+  fixture: FixtureCard; home: SidePreview; away: SidePreview;
+  firstLeg: { home: string; away: string; homeGoals: number; awayGoals: number } | null;
+  markets: { id: MarketId; price: number }[];
+}
+```
+
+`POST /api/fixtures/{id}/reveal` body `{ market: MarketId | null; stake: number | null }`
+(both null to skip): the result, and the settled bet if one was placed.
+
+```ts
+interface Reveal {
+  homeGoals: number; awayGoals: number; winningMarkets: MarketId[];
+  bet: { market: MarketId; odds: number; stake: number; won: boolean; pl: number } | null;
+  tie: { winner: string; loser: string; winnerGoals: number; loserGoals: number;
+         via: 'AGGREGATE' | 'PENALTIES' | 'RESULT'; final: boolean } | null;  // second legs and finals only
+}
+```
+
+`POST /api/summary` body `{ bankroll: number; bets: { stake: number; odds: number; won: boolean; pl: number }[] }`
+returns `Summary`. Manual play uses it for the end-of-season screen so the
+statistics come from the same code as the backtest.
+
+## Auto patterns
+
+`POST /api/backtest/preview` body `{ scope: Scope; patterns: Pattern[] }`:
+cheap counts for the setup screen. Each pattern is counted as if switched on.
+
+```ts
+interface BacktestPreview { gamesInScope: number; teams: string[]; fires: number[] }
+```
+
+`POST /api/backtest` body `{ scope: Scope; patterns: Pattern[]; bankroll: number }`
+
+```ts
+interface Bet {
+  fixture: FixtureCard; homeGoals: number; awayGoals: number;
+  team: TeamRef; home: boolean;
+  pattern: number;             // index into the request's patterns
+  market: MarketId; odds: number; stake: number; won: boolean; pl: number;
+  balance: number;             // balance after this bet
+}
+interface BacktestResult {
+  teams: string[]; summary: Summary; bets: Bet[];
+  byPattern: Group[];          // key is the pattern index
+  byTeam: Group[];             // sorted by pl, best first
+  byCompetition: Group[];      // sorted by pl, best first
+}
+```
+
+`GET /api/strategies`, `POST /api/strategies`, `DELETE /api/strategies/{id}`.
+Posting runs the backtest and records its headline numbers.
+
+```ts
+interface StrategyInput { name: string; scope: Scope; patterns: Pattern[]; bankroll: number }
+interface SavedStrategy extends StrategyInput {
+  id: number; profit: number; roi: number; bets: number; createdAt: string;
+}
+```
+
+## Live alerts
+
+The live season is either real upcoming fixtures or, for a synthetic dataset, the
+latest synthetic season shifted forward in whole weeks. For a synthetic dataset
+the client drives a demo clock and passes it as `clock`; otherwise the server
+ignores `clock` and uses its own time.
+
+`GET /api/live/season`
+
+```ts
+interface LiveSeason {
+  label: string; firstKickoff: string; lastKickoff: string;
+  synthetic: boolean; demoClock: boolean; serverNow: string;
+}
+```
+
+`GET /api/live/strategies`, `POST /api/live/strategies`,
+`PATCH /api/live/strategies/{id}`, `DELETE /api/live/strategies/{id}`
+
+```ts
+interface LiveStrategy {
+  id: number; savedStrategyId: number | null; name: string;
+  competitions: string[]; teams: string[]; patterns: Pattern[];
+  active: boolean; since: string;   // only games kicking off after this are signalled
+}
+interface LiveStrategyInput {
+  savedStrategyId?: number | null; name: string;
+  competitions: string[]; teams: string[]; patterns: Pattern[];
+  clock?: string;                   // becomes `since`; demo clock only
+}
+interface LiveStrategyPatch { name?: string; competitions?: string[]; teams?: string[]; active?: boolean }
+```
+
+`GET /api/live/board?clock=...&lead=10800000` (`lead` in milliseconds): every
+signal of the user's live strategies up to the clock, the radar and the user's
+marks.
+
+```ts
+type SignalState = 'upcoming' | 'due' | 'inplay' | 'settled';
+interface LiveGame {
+  id: string; competition: string; stage: Stage; roundLabel: string;
+  kickoff: string; finish: string; neutral: boolean; home: TeamRef; away: TeamRef;
+  homeGoals: number | null; awayGoals: number | null;   // only once finished at the clock
+}
+interface Signal {
+  id: string;                  // stable: strategyId|gameId|teamCode|patternId
+  strategyId: number; patternIndex: number; pattern: Pattern;
+  team: TeamRef; home: boolean; game: LiveGame;
+  market: MarketId; odds: number; stake: number;
+  notifyAt: string; state: SignalState;
+  won: boolean | null; pl: number | null;   // settled only
+}
+interface RadarRow {
+  team: TeamRef;
+  next: LiveGame | null;       // next game in the strategy's competitions
+  waits: LiveGame | null;      // an earlier game elsewhere that must finish first
+  fires: number[];             // pattern indexes that fire for `next`
+  closest: { pattern: number; need: number } | null;
+}
+interface LiveBoard {
+  clock: string; seasonWeek: number;
+  signals: Signal[];           // kick-off order
+  radar: Record<string, RadarRow[]>;          // by strategy id
+  marks: Record<string, 'PLACED' | 'DISMISSED'>;
+}
+```
+
+`PUT /api/live/marks/{signalId}` body `{ mark: 'PLACED' | 'DISMISSED' }`,
+`DELETE /api/live/marks/{signalId}`. The signal id is URL-encoded.
+
+`POST /api/live/next-alert` body `{ clock: string; lead: number }` returns
+`{ clock: string | null }`: the time the next fresh alert window opens within four
+weeks, or null.
+
+## Accounts
+
+`GET /api/auth/csrf` *public*, returns `204`.
+
+`GET /api/auth/me` *public*: `{ user: User | null; demoEnabled: boolean }`
+
+```ts
+interface User {
+  id: number; name: string; email: string;
+  favCompetition: string | null; favTeam: string | null; demo: boolean;
+}
+```
+
+`POST /api/auth/login` *public* body `{ email; password; remember: boolean }` returns
+`User`. A wrong email and a wrong password give the same `401` message. Five
+failures lock that email (whether or not an account exists) and give `429` with
+`retryAfterSeconds` in the body alongside `message`.
+
+`POST /api/auth/register` *public* body
+`{ name; email; password; adult: boolean; terms: boolean; favCompetition?: string; favTeam?: string }`
+returns `201 User` and signs in. Password: 12 to 128 characters, not on the common
+list.
+
+`POST /api/auth/reset` *public* body `{ email }` returns `202 { message }`, identical
+whether or not the email exists. No email is sent yet.
+
+`POST /api/auth/demo` *public*: signs in to the shared demo account. `404` unless
+the server runs with `boh.demo.enabled=true`.
+
+`POST /api/auth/logout` returns `204`.

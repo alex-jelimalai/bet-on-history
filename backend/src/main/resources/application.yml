@@ -1,0 +1,55 @@
+# Base settings are the production-safe ones: no synthetic data, no demo
+# account, secure cookies. The `local` profile relaxes them for development.
+spring:
+  application:
+    name: bet-on-history
+  datasource:
+    url: ${BOH_DB_URL:jdbc:postgresql://localhost:5432/boh}
+    username: ${BOH_DB_USER:boh}
+    password: ${BOH_DB_PASSWORD}
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.xml
+    # Always explicit: with no contexts Liquibase would run every changeset,
+    # including the synthetic dataset.
+    contexts: ${BOH_LIQUIBASE_CONTEXTS:main}
+  session:
+    timeout: 8h
+    jdbc:
+      initialize-schema: never
+  threads:
+    virtual:
+      enabled: true
+  jackson:
+    default-property-inclusion: always
+
+server:
+  servlet:
+    session:
+      cookie:
+        http-only: true
+        secure: ${BOH_COOKIE_SECURE:true}
+        same-site: lax
+  error:
+    include-message: never
+    include-stacktrace: never
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+boh:
+  data:
+    # Blank means: the newest real dataset, or the synthetic one if there is none.
+    active-dataset: ${BOH_ACTIVE_DATASET:}
+    odds-source: ${BOH_ODDS_SOURCE:synthetic}
+    # true deletes every synthetic dataset at start-up. See README.
+    purge-synthetic: ${BOH_PURGE_SYNTHETIC:false}
+  demo:
+    enabled: ${BOH_DEMO_ENABLED:false}
+  auth:
+    max-failures: 5
+    lockout: 15m
+    session: 8h
+    remembered-session: 14d

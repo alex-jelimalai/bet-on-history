@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- The synthetic dataset, context `mock` only. Seed files come from
+     `node tools/export-mock-data.js`; regenerate them rather than editing.
+
+     Everything loads under dataset 1 (code `synthetic`). Clearing it is one
+     statement, `DELETE FROM dataset WHERE synthetic`, which the app runs when
+     started with boh.data.purge-synthetic=true. Liquibase remembers these
+     changesets ran, so clearing the data does not make them load again. -->
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+  <changeSet id="100-synthetic-catalogue" author="bet-on-history" context="mock">
+    <insert tableName="dataset">
+      <column name="id" valueNumeric="1"/>
+      <column name="code" value="synthetic"/>
+      <column name="name" value="Synthetic seasons 2019/20 to 2023/24"/>
+      <column name="synthetic" valueBoolean="true"/>
+      <column name="description" value="Generated from a fixed seed by the mockup's model. No real results or real prices; club names are real only so screens read naturally."/>
+    </insert>
+    <loadData tableName="competition" file="db/mock/competition.csv">
+      <column name="id" type="NUMERIC"/>
+      <column name="dataset_id" type="NUMERIC"/>
+      <column name="code" type="STRING"/>
+      <column name="name" type="STRING"/>
+      <column name="kind" type="STRING"/>
+      <column name="country" type="STRING"/>
+      <column name="country_code" type="STRING"/>
+      <column name="short_name" type="STRING"/>
+      <column name="sort_order" type="NUMERIC"/>
+    </loadData>
+    <loadData tableName="season" file="db/mock/season.csv">
+      <column name="id" type="NUMERIC"/>
+      <column name="dataset_id" type="NUMERIC"/>
+      <column name="label" type="STRING"/>
+      <column name="starts_on" type="DATE"/>
+      <column name="ends_on" type="DATE"/>
+    </loadData>
+    <loadData tableName="team" file="db/mock/team.csv">
+      <column name="id" type="NUMERIC"/>
+      <column name="dataset_id" type="NUMERIC"/>
+      <column name="code" type="STRING"/>
+      <column name="name" type="STRING"/>
+      <column name="country_code" type="STRING"/>
+    </loadData>
+    <loadData tableName="competition_entry" file="db/mock/competition_entry.csv">
+      <column name="id" type="NUMERIC"/>
+      <column name="dataset_id" type="NUMERIC"/>
+      <column name="competition_id" type="NUMERIC"/>
+      <column name="season_id" type="NUMERIC"/>
+      <column name="team_id" type="NUMERIC"/>
+      <column name="group_label" type="STRING"/>
+    </loadData>
+    <rollback>
+      <sql>DELETE FROM dataset WHERE code = 'synthetic'</sql>
+    </rollback>
+  </changeSet>
+
+  <!-- Fixtures go through an all-text staging table and are cast in SQL, so
+       kick-off timestamps are read as the UTC instants they are, whatever the
+       time zone of the JVM running the migration. -->
+  <changeSet id="100-synthetic-fixtures" author="bet-on-history" context="mock">
+    <sql>
+      CREATE UNLOGGED TABLE fixture_seed (
+        id TEXT, dataset_id TEXT, competition_id TEXT, season_id TEXT, stage TEXT, round TEXT,
+        group_label TEXT, leg TEXT, neutral TEXT, kickoff TEXT, home_team_id TEXT, away_team_id TEXT,
+        home_goals TEXT, away_goals TEXT, first_leg_fixture_id TEXT, tie_winner_team_id TEXT, decided_by TEXT
+      );
+    </sql>
+    <loadData tableName="fixture_seed" file="db/mock/fixture.csv">
+      <column name="id" type="STRING"/>
+      <column name="dataset_id" type="STRING"/>
+      <column name="competition_id" type="STRING"/>
+      <column name="season_id" type="STRING"/>
+      <column name="stage" type="STRING"/>
+      <column name="round" type="STRING"/>
+      <column name="group_label" type="STRING"/>
+      <column name="leg" type="STRING"/>
+      <column name="neutral" type="STRING"/>
+      <column name="kickoff" type="STRING"/>
+      <column name="home_team_id" type="STRING"/>
+      <column name="away_team_id" type="STRING"/>
+      <column name="home_goals" type="STRING"/>
+      <column name="away_goals" type="STRING"/>
+      <column name="first_leg_fixture_id" type="STRING"/>
+      <column name="tie_winner_team_id" type="STRING"/>
+      <column name="decided_by" type="STRING"/>
+    </loadData>
+    <sql>
+      INSERT INTO fixture (id, dataset_id, competition_id, season_id, stage, round, group_label, leg, neutral,
+                           kickoff, home_team_id, away_team_id, home_goals, away_goals, first_leg_fixture_id,
+                           tie_winner_team_id, decided_by)
+      SELECT id::bigint, dataset_id::bigint, competition_id::bigint, season_id::bigint, stage, round::int,
+             group_label, leg::smallint, neutral::boolean, kickoff::timestamptz, home_team_id::bigint,
+             away_team_id::bigint, home_goals::smallint, away_goals::smallint, first_leg_fixture_id::bigint,
+             tie_winner_team_id::bigint, decided_by
+      FROM fixture_seed
+      ORDER BY id::bigint;
+      DROP TABLE fixture_seed;
+    </sql>
+    <loadData tableName="fixture_odds" file="db/mock/fixture_odds.csv">
+      <column name="fixture_id" type="NUMERIC"/>
+      <column name="source" type="STRING"/>
+      <column name="home" type="NUMERIC"/>
+      <column name="draw" type="NUMERIC"/>
+      <column name="away" type="NUMERIC"/>
+      <column name="over25" type="NUMERIC"/>
+      <column name="under25" type="NUMERIC"/>
+      <column name="btts_yes" type="NUMERIC"/>
+      <column name="btts_no" type="NUMERIC"/>
+    </loadData>
+    <rollback>
+      <sql>DELETE FROM fixture WHERE dataset_id = 1</sql>
+    </rollback>
+  </changeSet>
+
+  <!-- The seed rows carry explicit ids, so move every identity past them;
+       otherwise the first real row would collide with a synthetic one. -->
+  <changeSet id="100-synthetic-identities" author="bet-on-history" context="mock" runOnChange="true">
+    <sql>
+      SELECT setval(pg_get_serial_sequence('dataset', 'id'), (SELECT COALESCE(MAX(id), 0) + 1 FROM dataset), false);
+      SELECT setval(pg_get_serial_sequence('competition', 'id'), (SELECT COALESCE(MAX(id), 0) + 1 FROM competition), false);
+      SELECT setval(pg_get_serial_sequence('season', 'id'), (SELECT COALESCE(MAX(id), 0) + 1 FROM season), false);
+      SELECT setval(pg_get_serial_sequence('team', 'id'), (SELECT COALESCE(MAX(id), 0) + 1 FROM team), false);
+      SELECT setval(pg_get_serial_sequence('competition_entry', 'id'), (SELECT COALESCE(MAX(id), 0) + 1 FROM competition_entry), false);
+      SELECT setval(pg_get_serial_sequence('fixture', 'id'), (SELECT COALESCE(MAX(id), 0) + 1 FROM fixture), false);
+    </sql>
+    <rollback/>
+  </changeSet>
+</databaseChangeLog>

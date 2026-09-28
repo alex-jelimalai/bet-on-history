@@ -1,0 +1,269 @@
+package com.betonhistory.engine;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.time.DayOfWeek;
+import java.time.Duration;
+import java.time.Instant;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.IntStream;
+import org.junit.jupiter.api.Nested;
+import org.junit.jupiter.api.Test;
+
+/** The engine's behaviour, ported from the mockup's tests/simulator.js and extended. */
+class EngineTest {
+
+  private final FixtureBook book = SeedBook.get();
+  private static final Duration HOUR = Duration.ofHours(1), DAY = Duration.ofDays(1);
+
+  private static List<Pattern> presets() {
+    return IntStream.range(0, Pattern.PRESETS.size()).mapToObj(i -> {
+      Pattern.Preset p = Pattern.PRESETS.get(i);
+      return new Pattern("p" + i, true, p.n(), p.trigger(), p.venue(), p.bet(), 10);
+    }).toList();
+  }
+
+  private List<String> entrants(String comp, String season) {
+    return book.entrants(comp, season).stream().map(e -> e.team().code()).toList();
+  }
+
+  @Nested
+  class Markets {
+    @Test
+    void settleLikeTheBook() {
+      for (int i = 0; i < book.all().size(); i += 7) {
+        Fixture f = book.all().get(i);
+        long winners = Set.of(Market.HOME, Market.DRAW, Market.AWAY).stream().filter(m -> m.won(f)).count();
+        assertThat(winners).isEqualTo(1);
+        assertThat(Market.HOME_OR_DRAW.won(f)).isEqualTo(Market.HOME.won(f) || Market.DRAW.won(f));
+        assertThat(Market.HOME_OR_AWAY.won(f)).isEqualTo(Market.HOME.won(f) || Market.AWAY.won(f));
+        assertThat(Market.DRAW_OR_AWAY.won(f)).isEqualTo(Market.DRAW.won(f) || Market.AWAY.won(f));
+        assertThat(Market.OVER.won(f)).isNotEqualTo(Market.UNDER.won(f));
+        double dc = Market.HOME_OR_DRAW.price(f);
+        assertThat(dc).isLessThanOrEqualTo(Market.HOME.price(f)).isLessThanOrEqualTo(Market.DRAW.price(f)).isGreaterThanOrEqualTo(1.01);
+      }
+    }
+
+    @Test
+    void settlementPaysStakeTimesOddsLessStake() {
+      Fixture f = book.all().get(100);
+      Settlement s = Settlement.of(f, Market.HOME, 10);
+      assertThat(s.pl()).isEqualTo(s.won() ? Money.round2(10 * (s.odds() - 1)) : -10);
+    }
+  }
+
+  @Nested
+  class TeamViews {
+    @Test
+    void lastNReadsOnlyEarlierGamesMostRecentFirst() {
+      Fixture f = book.all().get(5000);
+      List<Outcome> form = book.lastN(f.home().code(), f.kickoff(), 5);
+      assertThat(form).hasSize(5);
+      assertThat(form).allMatch(o -> o.fixture().kickoff().isBefore(f.kickoff()));
+      for (int i = 1; i < form.size(); i++) assertThat(form.get(i).fixture().kickoff()).isBeforeOrEqualTo(form.get(i - 1).fixture().kickoff());
+    }
+
+    @Test
+    void aSingleTeamPlaysADoubleRoundRobin() {
+      assertThat(book.scopeFixtures(new Scope(List.of("EPL"), "2023/24", List.of("arsenal")))).hasSize(38);
+      assertThat(book.scopeFixtures(new Scope(List.of("LIGA"), "2023/24", List.of("arsenal")))).isEmpty();
+    }
+
+    @Test
+    void formMixesCompetitions() {
+      String club = entrants("UCL", "2023/24").stream().filter(t -> entrants("EPL", "2023/24").contains(t)).findFirst().orElseThrow();
+      boolean mixed = book.teamFixtures(club).stream()
+          .filter(f -> f.season().equals("2023/24") && f.competition().equals("EPL"))
+          .anyMatch(f -> book.lastN(club, f.kickoff(), 5).stream().anyMatch(o -> o.fixture().competition().equals("UCL")));
+      assertThat(mixed).isTrue();
+      int ucl = (int) book.competitionFixtures("UCL", "2023/24").stream().filter(f -> f.involves(club)).count();
+      assertThat(book.scopeFixtures(new Scope(List.of("EPL", "UCL"), "2023/24", List.of(club)))).hasSize(38 + ucl);
+    }
+  }
+
+  @Nested
+  class Features {
+    @Test
+    void matchweekOneHasNoHistoryAndKnockoutsNoTable() {
+      for (Fixture f : book.all()) {
+        FixtureBook.Pre p = book.pre(f.id());
+        if (f.stage() == Stage.LEAGUE && f.round() == 1) {
+          assertThat(p.home().played()).isZero();
+          assertThat(p.home().formPoints()).isZero();
+        }
+        if (f.stage().knockout()) assertThat(p.home().position()).isNull();
+        else assertThat(p.home().position()).isNotEqualTo(p.away().position());
+      }
+    }
+
+    @Test
+    void featuresOnlyCountGamesThatKickedOffStrictlyEarlier() {
+      int sameInstant = 0;
+      for (Fixture f : book.all()) {
+        for (Team t : List.of(f.home(), f.away())) {
+          long earlier = book.teamFixtures(t.code()).stream().filter(g -> g.season().equals(f.season())
+              && g.competition().equals(f.competition()) && g.kickoff().isBefore(f.kickoff())).count();
+          FixtureBook.SidePre side = t == f.home() ? book.pre(f.id()).home() : book.pre(f.id()).away();
+          assertThat(side.played()).as("fixture %d %s", f.id(), t.name()).isEqualTo((int) earlier);
+        }
+      }
+      /* And the case that makes it matter exists: games of one table at one instant. */
+      for (int i = 1; i < book.all().size(); i++) {
+        Fixture a = book.all().get(i - 1), b = book.all().get(i);
+        if (a.kickoff().equals(b.kickoff()) && a.tableKey() != null && a.tableKey().equals(b.tableKey())) sameInstant++;
+      }
+      assertThat(sameInstant).isPositive();
+    }
+  }
+
+  @Nested
+  class Patterns {
+    private final Scope scope = new Scope(List.of("EPL", "LIGA"), "2022/23", List.of("arsenal", "chelsea", "real-madrid", "getafe"));
+
+    @Test
+    void everyBetIsJustifiedByGamesStrictlyBeforeIt() {
+      List<Pattern> patterns = presets();
+      List<PlacedBet> bets = Backtester.run(book, scope, patterns);
+      assertThat(bets.size()).isGreaterThan(20);
+      for (PlacedBet b : bets) {
+        List<Outcome> hist = book.teamFixtures(b.team().code()).stream()
+            .filter(f -> f.season().equals(scope.season()) && f.kickoff().isBefore(b.fixture().kickoff()))
+            .map(f -> Outcome.of(f, b.team().code())).toList();
+        Pattern p = patterns.get(b.pattern());
+        assertThat(p.fires(hist, b.home(), b.fixture().neutral())).isTrue();
+        assertThat(p.betType().market(b.home())).isEqualTo(b.settlement().market());
+      }
+    }
+
+    @Test
+    void betsAreTeamRelative() {
+      assertThat(BetType.WIN.market(true)).isEqualTo(Market.HOME);
+      assertThat(BetType.WIN.market(false)).isEqualTo(Market.AWAY);
+      assertThat(BetType.LOSE_OR_DRAW.market(true)).isEqualTo(Market.DRAW_OR_AWAY);
+      assertThat(BetType.LOSE_OR_DRAW.market(false)).isEqualTo(Market.HOME_OR_DRAW);
+    }
+
+    @Test
+    void venueAndSwitchesAreRespected() {
+      List<Pattern> homeOnly = presets().stream().map(p -> new Pattern(p.id(), true, p.n(), p.trigger(), "home", p.bet(), p.stake())).toList();
+      assertThat(Backtester.run(book, scope, homeOnly)).allMatch(PlacedBet::home);
+      List<Pattern> off = presets().stream().map(p -> new Pattern(p.id(), false, p.n(), p.trigger(), p.venue(), p.bet(), p.stake())).toList();
+      assertThat(Backtester.run(book, scope, off)).isEmpty();
+    }
+
+    @Test
+    void aHomeOnlyPatternNeverBetsANeutralFinal() {
+      List<String> finalists = book.all().stream().filter(f -> f.stage() == Stage.FINAL)
+          .flatMap(f -> java.util.stream.Stream.of(f.home().code(), f.away().code())).distinct().toList();
+      List<Pattern> homeOnly = presets().stream().map(p -> new Pattern(p.id(), true, p.n(), p.trigger(), "home", p.bet(), p.stake())).toList();
+      for (String season : book.seasons()) {
+        assertThat(Backtester.run(book, new Scope(List.of("UCL", "UEL"), season, finalists), homeOnly))
+            .noneMatch(b -> b.fixture().neutral());
+      }
+    }
+
+    @Test
+    void aLeagueBetCanBeTriggeredByAEuropeanResultButOnlyLandsInTheLeague() {
+      List<String> clubs = entrants("UCL", "2023/24").stream().filter(t -> entrants("EPL", "2023/24").contains(t)).toList();
+      List<PlacedBet> bets = Backtester.run(book, new Scope(List.of("EPL"), "2023/24", clubs), presets());
+      assertThat(bets).isNotEmpty().allMatch(b -> b.fixture().competition().equals("EPL"));
+      assertThat(bets).anyMatch(b -> {
+        List<Fixture> prev = book.teamFixtures(b.team().code()).stream()
+            .filter(f -> f.season().equals("2023/24") && f.kickoff().isBefore(b.fixture().kickoff())).toList();
+        return !prev.isEmpty() && prev.get(prev.size() - 1).competition().equals("UCL");
+      });
+    }
+
+    @Test
+    void describeReadsAsASentence() {
+      assertThat(new Pattern("x", true, 2, "W", "home", "win", 10).describe())
+          .isEqualTo("After 2 wins in a row, bet on the team to win, home games only");
+    }
+
+    @Test
+    void summaryAddsUp() {
+      List<PlacedBet> bets = Backtester.run(book, scope, presets());
+      Summary s = Summary.ofBets(bets, 1000);
+      double sum = Money.round2(bets.stream().mapToDouble(PlacedBet::pl).sum());
+      assertThat(Math.abs(s.profit() - sum)).isLessThan(0.02);
+      assertThat(s.equity()).hasSize(bets.size() + 1).first().isEqualTo(1000.0);
+      assertThat(s.maxDrawdown()).isGreaterThanOrEqualTo(0);
+      List<Grouping.Group> groups = Grouping.by(bets, b -> String.valueOf(b.pattern()), k -> k);
+      assertThat(groups.stream().mapToInt(Grouping.Group::n).sum()).isEqualTo(bets.size());
+    }
+  }
+
+  @Nested
+  class Live {
+    private final Instant now = Instant.parse("2026-09-24T09:00:00Z");
+    private final LiveSeason season = LiveSeason.replay(book, now);
+    private final LiveEngine.Strategy strat = new LiveEngine.Strategy(1, List.of("EPL"),
+        List.of("man-city", "arsenal", "liverpool", "chelsea", "everton", "burnley"), presets(), true, now.minusSeconds(1));
+
+    @Test
+    void theReplayPutsTodayAFewWeeksIn() {
+      assertThat(season.first()).isBefore(now);
+      assertThat(season.last()).isAfter(now);
+      assertThat(Duration.between(season.first(), now)).isBetween(Duration.ofDays(21), Duration.ofDays(70));
+      assertThat(season.label()).isEqualTo("2026/27");
+      for (LiveGame g : season.games()) {
+        DayOfWeek shifted = g.kickoff().atZone(ZoneOffset.UTC).getDayOfWeek();
+        assertThat(shifted).isEqualTo(g.source().kickoff().atZone(ZoneOffset.UTC).getDayOfWeek());
+      }
+    }
+
+    @Test
+    void aSignalNeverDependsOnAnUnfinishedGameAndItsStateFollowsTheClock() {
+      Duration lead = HOUR.multipliedBy(3);
+      int seen = 0;
+      for (Instant clock = now; clock.isBefore(now.plus(DAY.multipliedBy(60))); clock = clock.plus(HOUR.multipliedBy(13))) {
+        for (LiveEngine.Signal s : LiveEngine.signals(book, season, strat, clock, lead)) {
+          seen++;
+          Instant at = clock;
+          assertThat(season.teamGames(s.team().code()).stream().filter(g -> g.kickoff().isBefore(s.game().kickoff())))
+              .allMatch(g -> !g.finish().isAfter(at));
+          LiveEngine.State want = !clock.isBefore(s.game().finish()) ? LiveEngine.State.SETTLED
+              : !clock.isBefore(s.game().kickoff()) ? LiveEngine.State.INPLAY
+              : !clock.isBefore(s.game().kickoff().minus(lead)) ? LiveEngine.State.DUE : LiveEngine.State.UPCOMING;
+          assertThat(s.state()).isEqualTo(want);
+          assertThat(s.game().kickoff()).isAfter(strat.since());
+        }
+      }
+      assertThat(seen).isPositive();
+      var paused = new LiveEngine.Strategy(1, strat.competitions(), strat.teams(), strat.patterns(), false, strat.since());
+      assertThat(LiveEngine.signals(book, season, paused, now.plus(DAY.multipliedBy(30)), lead)).isEmpty();
+    }
+
+    @Test
+    void theRadarWaitsOnAGameInAnotherCompetition() {
+      List<String> clubs = new ArrayList<>(entrants("UCL", season.sourceSeason()));
+      clubs.addAll(entrants("UEL", season.sourceSeason()));
+      clubs.retainAll(entrants("EPL", season.sourceSeason()));
+      var leagueOnly = new LiveEngine.Strategy(2, List.of("EPL"), clubs, presets(), true, now.minusSeconds(1));
+      boolean waited = false;
+      for (Instant clock = now; clock.isBefore(now.plus(DAY.multipliedBy(60))); clock = clock.plus(HOUR.multipliedBy(13))) {
+        assertThat(LiveEngine.signals(book, season, leagueOnly, clock, HOUR)).allMatch(s -> s.game().competition().equals("EPL"));
+        for (LiveEngine.RadarRow r : LiveEngine.radar(book, season, leagueOnly, clock)) {
+          if (r.waits() == null) continue;
+          waited = true;
+          assertThat(r.waits().competition()).isNotEqualTo("EPL");
+          assertThat(r.waits().kickoff()).isBefore(r.next().kickoff());
+          assertThat(r.fires()).isEmpty();
+        }
+      }
+      assertThat(waited).isTrue();
+    }
+
+    @Test
+    void nextAlertLandsOnAnOpenAlertWindow() {
+      Duration lead = HOUR.multipliedBy(3);
+      Instant at = LiveEngine.nextAlert(book, season, List.of(strat), now, lead).orElseThrow();
+      assertThat(at).isAfter(now);
+      assertThat(LiveEngine.signals(book, season, strat, at, lead))
+          .anyMatch(s -> s.state() == LiveEngine.State.DUE && s.notifyAt().isAfter(now));
+    }
+  }
+}

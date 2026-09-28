@@ -1,0 +1,20 @@
+# Local PostgreSQL for development. Copy .env.example to .env and set a
+# password first; .env is git-ignored.
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_DB: boh
+      POSTGRES_USER: boh
+      POSTGRES_PASSWORD: ${BOH_DB_PASSWORD:?Set BOH_DB_PASSWORD in .env}
+    ports:
+      - "127.0.0.1:${BOH_DB_PORT:-5432}:5432"
+    volumes:
+      - boh-pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U boh -d boh"]
+      interval: 5s
+      retries: 10
+
+volumes:
+  boh-pgdata:

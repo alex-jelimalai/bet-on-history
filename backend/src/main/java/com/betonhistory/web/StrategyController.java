@@ -1,0 +1,59 @@
+package com.betonhistory.web;
+
+import com.betonhistory.account.SessionUser;
+import com.betonhistory.data.Catalogue;
+import com.betonhistory.data.CatalogueService;
+import com.betonhistory.engine.Pattern;
+import com.betonhistory.engine.Scope;
+import com.betonhistory.strategy.SavedStrategy;
+import com.betonhistory.strategy.StrategyRepository;
+import java.util.List;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/strategies")
+public class StrategyController {
+
+  private static final int MAX_SAVED = 200;
+
+  private final StrategyRepository strategies;
+  private final CatalogueService catalogue;
+  private final BacktestController.Backtests backtests;
+
+  public StrategyController(StrategyRepository strategies, CatalogueService catalogue, BacktestController.Backtests backtests) {
+    this.strategies = strategies;
+    this.catalogue = catalogue;
+    this.backtests = backtests;
+  }
+
+  @GetMapping
+  List<SavedStrategy> list(@AuthenticationPrincipal SessionUser me) { return strategies.list(me.id()); }
+
+  @PostMapping
+  ResponseEntity<SavedStrategy> save(@AuthenticationPrincipal SessionUser me, @RequestBody Dto.StrategyInput body) {
+    Catalogue c = Validate.loaded(catalogue.current());
+    if (strategies.list(me.id()).size() >= MAX_SAVED) throw ApiException.badRequest("You have reached " + MAX_SAVED + " saved strategies.");
+    String name = Validate.name(body.name());
+    Scope scope = Validate.scope(c, body.scope());
+    List<Pattern> patterns = Validate.patterns(body.patterns());
+    double bankroll = Validate.bankroll(body.bankroll());
+    var r = backtests.run(c, scope, patterns, bankroll).summary();
+    long id = strategies.create(me.id(), name, scope, patterns, bankroll, r.profit(), r.roi(), r.n());
+    return ResponseEntity.status(HttpStatus.CREATED).body(strategies.find(me.id(), id).orElseThrow());
+  }
+
+  @DeleteMapping("/{id}")
+  ResponseEntity<Void> delete(@AuthenticationPrincipal SessionUser me, @PathVariable long id) {
+    if (!strategies.delete(me.id(), id)) throw ApiException.notFound("No such strategy.");
+    return ResponseEntity.noContent().build();
+  }
+}
