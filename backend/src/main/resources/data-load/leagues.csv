@@ -4,3 +4,11 @@
 # `zone` is the time zone of the file's kick-off times.
 # prefix,division,code,name,country,country_code,short_name,sort_order,zone
 EnglandPL,E0,EPL,Premier League,England,ENG,EPL,1,Europe/London
+SpainLaLiga,SP1,LIGA,La Liga,Spain,ESP,LIGA,2,Europe/London
+ItalySerieA,I1,SERIEA,Serie A,Italy,ITA,SA,3,Europe/London
+GermanyBL1,D1,BUNDES,Bundesliga,Germany,GER,BUN,4,Europe/London
+FranceLigue1,F1,LIGUE1,Ligue 1,France,FRA,L1,5,Europe/London
+NetherlandsEre,N1,ERE,Eredivisie,Netherlands,NED,ERE,6,Europe/London
+PortugalLiga,P1,POR,Primeira Liga,Portugal,POR,PRI,7,Europe/London
+BelgiumJPL,B1,BEL,Pro League,Belgium,BEL,JPL,8,Europe/London
+ScotlandPrem,SC0,SCO,Premiership,Scotland,SCO,SPL,10,Europe/London
