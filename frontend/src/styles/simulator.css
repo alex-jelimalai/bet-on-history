@@ -151,17 +151,21 @@ button { cursor: pointer; }
   color: #fff;
   padding: 0 16px;
   position: relative;
-  overflow: hidden;
+  /* Above the page content, so the account panel can hang below the header.
+     No overflow clipping here, or that panel is cut off at the header's edge. */
+  z-index: 10;
 }
 .hero::after {
-  /* Soft pitch markings, purely decorative. */
+  /* Soft pitch markings, purely decorative. Drawn as a gradient inside the
+     header's own box, so nothing overflows and .hero needs no clipping. */
   content: "";
   position: absolute;
-  right: -120px; top: -140px;
-  width: 420px; height: 420px;
-  border: 1.5px solid rgba(255, 255, 255, 0.08);
-  border-radius: 50%;
-  box-shadow: 0 0 0 60px rgba(255, 255, 255, 0.025);
+  inset: 0;
+  background: radial-gradient(circle at calc(100% - 90px) 70px,
+    transparent 208.5px,
+    rgba(255, 255, 255, 0.08) 208.5px, rgba(255, 255, 255, 0.08) 210px,
+    rgba(255, 255, 255, 0.025) 210px, rgba(255, 255, 255, 0.025) 270px,
+    transparent 270px);
   pointer-events: none;
 }
 .hero-row {
