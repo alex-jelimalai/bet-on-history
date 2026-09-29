@@ -13,8 +13,8 @@ export const BAY = T('bayern-munchen', 'Bayern Munchen', 'GER');
 export const catalogue: Catalogue = {
   dataset: { code: 'synthetic', name: 'Synthetic seasons', synthetic: true },
   competitions: [
-    { code: 'EPL', name: 'Premier League', kind: 'LEAGUE', countryCode: 'ENG', shortName: 'EPL' },
-    { code: 'UCL', name: 'Champions League', kind: 'EUROPE', countryCode: 'EUR', shortName: 'UCL' }
+    { code: 'EPL', name: 'Premier League', kind: 'LEAGUE', countryCode: 'ENG', shortName: 'EPL', seasons: ['2022/23', '2023/24'] },
+    { code: 'UCL', name: 'Champions League', kind: 'EUROPE', countryCode: 'EUR', shortName: 'UCL', seasons: ['2023/24'] }
   ],
   seasons: ['2022/23', '2023/24'],
   liveSeason: { label: '2026/27', sourceSeason: '2023/24' }

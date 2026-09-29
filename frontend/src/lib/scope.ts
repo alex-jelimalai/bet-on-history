@@ -1,4 +1,4 @@
-import type { Entrants, Scope } from '../api/types';
+import type { Catalogue, Entrants, Scope } from '../api/types';
 
 /* Scope edits as pure functions, mirroring the mockup's onScopeAction. The
    entrants passed in are those of the scope's season. */
@@ -33,6 +33,21 @@ export function toggleAll(scope: Scope, comp: string, entrants: Entrants | undef
   const allOn = list.every((t) => scope.teams.includes(t));
   const rest = scope.teams.filter((t) => !list.includes(t));
   return { ...scope, teams: allOn ? rest : rest.concat(list) };
+}
+
+/* Seasons the chosen competitions have games in, oldest first. With none
+   chosen, every season with data. */
+export function seasonsFor(catalogue: Catalogue, competitions: string[]): string[] {
+  if (!competitions.length) return catalogue.seasons;
+  const covered = new Set(catalogue.competitions.filter((c) => competitions.includes(c.code)).flatMap((c) => c.seasons));
+  return catalogue.seasons.filter((s) => covered.has(s));
+}
+
+/* Keeps the season while the competitions still cover it, else moves to the
+   latest season they do cover. */
+export function fitSeason(scope: Scope, catalogue: Catalogue): Scope {
+  const list = seasonsFor(catalogue, scope.competitions);
+  return !list.length || list.includes(scope.season) ? scope : { ...scope, season: list[list.length - 1] };
 }
 
 export function copyScope(scope: Scope, entrants: Entrants | undefined): Scope {

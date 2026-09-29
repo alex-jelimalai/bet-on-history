@@ -3,13 +3,17 @@ package com.betonhistory.it;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import com.betonhistory.data.CatalogueService;
+import com.betonhistory.data.load.SeasonLoader;
 import com.betonhistory.engine.Backtester;
 import com.betonhistory.engine.Pattern;
 import com.betonhistory.engine.Scope;
+import java.io.IOException;
+import java.nio.file.Files;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -19,8 +23,11 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.MockMvc;
 import tools.jackson.databind.JsonNode;
 
-/** The whole application against a real PostgreSQL loaded by the Liquibase changelog, synthetic data included. */
-@SpringBootTest(properties = {"spring.liquibase.contexts=main,mock", "boh.demo.enabled=true"})
+/**
+ * The whole application against a real PostgreSQL: the Liquibase schema, then
+ * two made-up seasons loaded through the season loader (see SeasonFiles).
+ */
+@SpringBootTest(properties = {"boh.demo.enabled=true"})
 @AutoConfigureMockMvc
 @Import(PostgresContainer.class)
 class ApiIT {
@@ -28,6 +35,15 @@ class ApiIT {
   @Autowired MockMvc mvc;
   @Autowired JdbcClient jdbc;
   @Autowired CatalogueService catalogue;
+  @Autowired SeasonLoader loader;
+
+  /* Loaded once for the shared context; every test reads the same data. */
+  private static SeasonFiles.Current current;
+
+  @BeforeEach
+  void loadSeasons() throws IOException {
+    if (current == null) current = SeasonFiles.load(loader, Files.createTempDirectory("seasons"), Instant.now());
+  }
 
   private static final String PASSWORD = "blue harbour lantern 7";
   private static final List<Map<String, Object>> PATTERNS = List.of(
@@ -37,34 +53,33 @@ class ApiIT {
   private Browser signedIn() {
     Browser b = new Browser(mvc).csrf();
     var r = b.post("/api/auth/register", Map.of("name", "Test Punter", "email", "t-" + UUID.randomUUID() + "@example.com",
-        "password", PASSWORD, "adult", true, "terms", true, "favCompetition", "EPL", "favTeam", "arsenal"));
+        "password", PASSWORD, "adult", true, "terms", true, "favCompetition", "EPL", "favTeam", "northfield"));
     assertThat(r.status()).as(r.raw()).isEqualTo(201);
     return b.csrf();
   }
 
   @Test
-  void liquibaseLoadsTheSyntheticDatasetAndMovesIdentitiesPastIt() {
-    assertThat(jdbc.sql("SELECT count(*) FROM fixture").query(Long.class).single()).isEqualTo(16830);
-    assertThat(jdbc.sql("SELECT count(*) FROM fixture_odds").query(Long.class).single()).isEqualTo(16830);
-    assertThat(jdbc.sql("SELECT synthetic FROM dataset WHERE code = 'synthetic'").query(Boolean.class).single()).isTrue();
-    long next = jdbc.sql("INSERT INTO dataset (code, name, synthetic) VALUES ('probe', 'probe', true) RETURNING id").query(Long.class).single();
-    jdbc.sql("DELETE FROM dataset WHERE id = :id").param("id", next).update();
-    assertThat(next).isGreaterThan(1);
-    assertThat(jdbc.sql("SELECT min(kickoff) FROM fixture").query(Instant.class).single()).isEqualTo(Instant.parse("2019-08-10T11:30:00Z"));
+  void theSchemaHoldsOnlyWhatWasLoaded() {
+    /* Liquibase creates tables only: no seed, synthetic or otherwise. */
+    assertThat(jdbc.sql("SELECT code FROM dataset").query(String.class).list()).containsExactly("history");
+    assertThat(jdbc.sql("SELECT count(*) FROM dataset WHERE synthetic").query(Long.class).single()).isZero();
+    assertThat(jdbc.sql("SELECT count(*) FROM fixture").query(Long.class).single()).isEqualTo(2L * SeasonFiles.GAMES);
+    assertThat(jdbc.sql("SELECT count(*) FROM fixture_odds").query(Long.class).single()).isEqualTo(2L * SeasonFiles.GAMES);
   }
 
   @Test
-  void theCatalogueIsPublicAndSaysTheDataIsSynthetic() {
+  void theCatalogueIsPublicAndListsWhatWasLoaded() {
     JsonNode c = new Browser(mvc).get("/api/catalogue").body();
-    assertThat(c.get("dataset").get("synthetic").asBoolean()).isTrue();
-    assertThat(c.get("competitions")).hasSize(12);
-    assertThat(c.get("competitions").get(0).get("kind").asString()).isEqualTo("LEAGUE");
-    assertThat(c.get("competitions").get(11).get("kind").asString()).isEqualTo("EUROPE");
-    assertThat(c.get("seasons")).hasSize(5);
-    assertThat(c.get("liveSeason").get("sourceSeason").asString()).isEqualTo("2023/24");
-    JsonNode e = new Browser(mvc).get("/api/entrants?season=2023/24").body();
-    assertThat(e.get("competitions").get("UCL")).hasSize(32);
-    assertThat(e.get("competitions").get("EPL").get(0).get("code").asString()).isEqualTo("man-city");
+    assertThat(c.get("dataset").get("synthetic").asBoolean()).isFalse();
+    assertThat(c.get("competitions")).hasSize(1);
+    assertThat(c.get("competitions").get(0).get("code").asString()).isEqualTo("EPL");
+    assertThat(c.get("competitions").get(0).get("seasons")).extracting(JsonNode::asString)
+        .containsExactly(SeasonFiles.PAST, current.season());
+    assertThat(c.get("seasons")).extracting(JsonNode::asString).containsExactly(SeasonFiles.PAST, current.season());
+    assertThat(c.get("liveSeason").get("sourceSeason").asString()).isEqualTo(current.season());
+    JsonNode e = new Browser(mvc).get("/api/entrants?season=" + SeasonFiles.PAST).body();
+    assertThat(e.get("competitions").get("EPL")).extracting(t -> t.get("code").asString())
+        .containsExactlyInAnyOrderElementsOf(SeasonFiles.CODES);
   }
 
   @Test
@@ -73,7 +88,7 @@ class ApiIT {
     assertThat(new Browser(mvc).get("/api/strategies").status()).isEqualTo(401);
     Browser b = signedIn();
     assertThat(b.get("/api/meta").status()).isEqualTo(200);
-    String scope = "{\"competitions\":[\"EPL\"],\"season\":\"2023/24\",\"teams\":[\"arsenal\"]}";
+    String scope = "{\"competitions\":[\"EPL\"],\"season\":\"2022/23\",\"teams\":[\"northfield\"]}";
     assertThat(b.withoutCsrf().post("/api/scope/fixtures", scope).status()).isEqualTo(403);
   }
 
@@ -82,7 +97,7 @@ class ApiIT {
     Browser b = signedIn();
     JsonNode me = b.get("/api/auth/me").body().get("user");
     assertThat(me.get("name").asString()).isEqualTo("Test Punter");
-    assertThat(me.get("favTeam").asString()).isEqualTo("arsenal");
+    assertThat(me.get("favTeam").asString()).isEqualTo("northfield");
     String hash = jdbc.sql("SELECT password_hash FROM app_user WHERE id = :id").param("id", me.get("id").asLong()).query(String.class).single();
     assertThat(hash).startsWith("{pbkdf2@SpringSecurity_v5_8}").doesNotContain(PASSWORD);
     assertThat(b.post("/api/auth/logout", null).status()).isEqualTo(204);
@@ -157,12 +172,13 @@ class ApiIT {
   @Test
   void manualPlayHidesResultsUntilTheReveal() {
     Browser b = signedIn();
-    var list = b.post("/api/scope/fixtures", Map.of("competitions", List.of("EPL", "UCL"), "season", "2023/24", "teams", List.of("arsenal")));
+    var list = b.post("/api/scope/fixtures", Map.of("competitions", List.of("EPL"), "season", SeasonFiles.PAST, "teams", List.of("northfield")));
     assertThat(list.status()).isEqualTo(200);
     assertThat(list.raw()).doesNotContain("Goals");
     JsonNode fixtures = list.body().get("fixtures");
-    assertThat(fixtures.size()).isGreaterThanOrEqualTo(38);
-    long id = fixtures.get(10).get("id").asLong();
+    assertThat(fixtures.size()).isEqualTo(SeasonFiles.ROUNDS);
+    /* Round 7, so both clubs have five earlier games of form. */
+    long id = fixtures.get(6).get("id").asLong();
     JsonNode preview = b.get("/api/fixtures/" + id + "/preview").body();
     assertThat(preview.get("home").get("form")).hasSize(5);
     assertThat(preview.get("markets")).hasSize(8);
@@ -180,16 +196,15 @@ class ApiIT {
   @Test
   void aBacktestMatchesTheEngineAndSavedStrategiesArePrivate() {
     Browser a = signedIn(), other = signedIn();
-    Map<String, Object> scope = Map.of("competitions", List.of("EPL", "UCL"), "season", "2022/23",
-        "teams", List.of("arsenal", "liverpool", "man-city", "newcastle", "tottenham"));
+    Map<String, Object> scope = Map.of("competitions", List.of("EPL"), "season", SeasonFiles.PAST, "teams", SeasonFiles.CODES);
     JsonNode run = a.post("/api/backtest", Map.of("scope", scope, "patterns", PATTERNS, "bankroll", 1000)).body();
     List<Pattern> patterns = List.of(new Pattern("p1", true, 2, "W", "any", "win", 10), new Pattern("p2", true, 2, "L", "any", "win", 10));
-    int expected = Backtester.run(catalogue.current().book(), new Scope(List.of("EPL", "UCL"), "2022/23",
-        List.of("arsenal", "liverpool", "man-city", "newcastle", "tottenham")), patterns).size();
+    int expected = Backtester.run(catalogue.current().book(), new Scope(List.of("EPL"), SeasonFiles.PAST, SeasonFiles.CODES),
+        patterns).size();
     assertThat(run.get("summary").get("n").asInt()).isEqualTo(expected).isPositive();
     assertThat(run.get("bets")).hasSize(expected);
     assertThat(run.get("summary").get("equity")).hasSize(expected + 1);
-    assertThat(run.get("byCompetition").size()).isBetween(1, 2);
+    assertThat(run.get("byCompetition").size()).isEqualTo(1);
 
     var saved = a.post("/api/strategies", Map.of("name", "Streaks", "scope", scope, "patterns", PATTERNS, "bankroll", 1000));
     assertThat(saved.status()).isEqualTo(201);
@@ -209,23 +224,27 @@ class ApiIT {
   void liveStrategiesRaiseSignalsAndMarksStayWithTheirOwner() {
     Browser a = signedIn(), other = signedIn();
     JsonNode season = a.get("/api/live/season").body();
-    assertThat(season.get("synthetic").asBoolean()).isTrue();
-    Instant clock = Instant.parse(season.get("serverNow").asString());
-    var created = a.post("/api/live/strategies", Map.of("name", "Big six", "competitions", List.of("EPL", "UCL"),
-        "teams", List.of("man-city", "arsenal", "liverpool", "man-united", "newcastle", "tottenham", "chelsea", "aston-villa"),
-        "patterns", PATTERNS, "clock", clock.toString()));
+    assertThat(season.get("synthetic").asBoolean()).isFalse();
+    assertThat(season.get("demoClock").asBoolean()).isFalse();
+    var created = a.post("/api/live/strategies", Map.of("name", "Whole league", "competitions", List.of("EPL"),
+        "teams", SeasonFiles.CODES, "patterns", PATTERNS));
     assertThat(created.status()).as(created.raw()).isEqualTo(201);
     long sid = created.body().get("id").asLong();
 
-    JsonNode next = a.post("/api/live/next-alert", Map.of("clock", clock.toString(), "lead", 10_800_000)).body();
-    assertThat(next.get("clock").isNull()).isFalse();
-    String at = next.get("clock").asString();
+    /* Real data runs on the server's clock, so a client clock is ignored and
+       nothing unplayed can be seen early. Northfield has won its last two, and
+       its next game kicks off inside the three-hour lead. */
+    String at = "2099-01-01T00:00:00Z";
     JsonNode board = a.get("/api/live/board?clock=" + at + "&lead=10800000").body();
-    assertThat(board.get("radar").get(String.valueOf(sid))).hasSize(8);
+    assertThat(Instant.parse(board.get("clock").asString())).isBefore(current.nextKickoff());
+    assertThat(board.get("radar").get(String.valueOf(sid))).hasSize(SeasonFiles.CODES.size());
     JsonNode due = null;
-    for (JsonNode s : board.get("signals")) if (s.get("state").asString().equals("due")) due = s;
-    assertThat(due).isNotNull();
+    for (JsonNode s : board.get("signals")) {
+      if (s.get("state").asString().equals("due") && s.get("team").get("code").asString().equals("northfield")) due = s;
+    }
+    assertThat(due).as(board.get("signals").toString()).isNotNull();
     assertThat(due.get("game").get("homeGoals").isNull()).isTrue();
+    assertThat(a.post("/api/live/next-alert", Map.of("clock", at, "lead", 10_800_000)).status()).isEqualTo(200);
 
     String sig = java.net.URLEncoder.encode(due.get("id").asString(), java.nio.charset.StandardCharsets.UTF_8);
     assertThat(other.put("/api/live/marks/" + sig, Map.of("mark", "PLACED")).status()).isEqualTo(404);

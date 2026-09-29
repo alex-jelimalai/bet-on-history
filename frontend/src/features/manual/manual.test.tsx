@@ -7,6 +7,13 @@ const market = (label: string) =>
   screen.getAllByRole('button').find((b) => b.querySelector('.lbl')?.textContent === label) as HTMLElement;
 
 describe('manual play', () => {
+  it('says so when no football data is loaded, instead of loading forever', async () => {
+    mockApi({ 'GET /api/catalogue': { dataset: null, competitions: [], seasons: [], liveSeason: null } });
+    renderApp();
+    expect(await screen.findByText(/No football data is loaded yet/)).toBeInTheDocument();
+    expect(screen.queryByText('Loading the simulator.')).not.toBeInTheDocument();
+  });
+
   it('shows the preview, then reveals the result with the knockout outcome', async () => {
     const { calls } = mockApi();
     renderApp();

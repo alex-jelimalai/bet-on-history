@@ -1,8 +1,8 @@
 package com.betonhistory.account;
 
 import com.betonhistory.config.BohProperties;
+import com.betonhistory.data.Catalogue;
 import com.betonhistory.data.CatalogueService;
-import com.betonhistory.engine.FixtureBook;
 import com.betonhistory.web.ApiException;
 import java.time.Clock;
 import java.time.Duration;
@@ -130,10 +130,11 @@ public class AccountService {
     return catalogue.current().competition(code).map(c -> !c.europe()).orElse(false);
   }
 
+  /* The league's own latest season: leagues need not all cover the same years. */
   private boolean playsIn(String team, String comp) {
-    FixtureBook book = catalogue.current().book();
-    List<String> seasons = book.seasons();
-    return !seasons.isEmpty() && book.inScope(team, List.of(comp), seasons.get(seasons.size() - 1));
+    Catalogue c = catalogue.current();
+    List<String> seasons = c.seasonsOf(comp);
+    return !seasons.isEmpty() && c.book().inScope(team, List.of(comp), seasons.get(seasons.size() - 1));
   }
 
   private static String blankToNull(String s) { return s == null || s.isBlank() ? null : s.trim(); }

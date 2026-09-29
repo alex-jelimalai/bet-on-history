@@ -1,0 +1,6 @@
+# Leagues a season file can hold, keyed by the file-name prefix (EnglandPL in
+# EnglandPL-2020-2021.csv). `division` must match the file's Div column. `code`
+# is what saved strategies store, so never change it once data is loaded.
+# `zone` is the time zone of the file's kick-off times.
+# prefix,division,code,name,country,country_code,short_name,sort_order,zone
+EnglandPL,E0,EPL,Premier League,England,ENG,EPL,1,Europe/London

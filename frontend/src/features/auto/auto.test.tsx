@@ -1,4 +1,4 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { mockApi } from '../../test/mockApi';
 import { renderApp } from '../../test/render';
@@ -16,6 +16,13 @@ describe('auto patterns', () => {
     expect(screen.getByText(/Thin sample\./)).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: 'By competition' })).toBeInTheDocument();
     expect(screen.getByText('Every bet')).toBeInTheDocument();
+    /* Each row takes its result's colour, and still says Won or Lost in words. */
+    const rows = Array.from(document.querySelectorAll('#a-ledger tbody tr'));
+    expect(rows.length).toBeGreaterThan(0);
+    for (const r of rows) {
+      const won = within(r as HTMLElement).queryByText('Won') !== null;
+      expect(r.className).toBe(won ? 'won' : 'lost');
+    }
 
     const run = calls.find((c) => c.method === 'POST' && c.path === '/api/backtest');
     const body = run?.body as { scope: { competitions: string[]; teams: string[] }; bankroll: number };

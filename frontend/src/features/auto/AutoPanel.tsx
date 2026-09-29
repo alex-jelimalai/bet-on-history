@@ -325,7 +325,7 @@ function Ledger({ result, ran, filter, setFilter, page, setPage }: ResultsProps)
             {slice.map((b, i) => {
               const p = ran.patterns[b.pattern];
               return (
-                <tr key={pg * PAGE + i}>
+                <tr key={pg * PAGE + i} className={b.won ? 'won' : 'lost'}>
                   <td>{dateUTC(b.fixture.kickoff)}</td>
                   <td>{b.fixture.home.name + ' v ' + b.fixture.away.name} <CompTag code={b.fixture.competition} /></td>
                   <td className="num">{b.homeGoals + '-' + b.awayGoals}</td>

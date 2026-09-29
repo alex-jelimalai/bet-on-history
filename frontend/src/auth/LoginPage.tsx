@@ -230,9 +230,10 @@ function PwInput({ id, value, onChange, inputRef }: { id: string; value: string;
 
 function Register({ go, synthetic, onDone }: { go: (v: View) => void; synthetic: boolean; onDone: (u: User, w: string) => void }) {
   const catalogue = useCatalogue();
-  const latest = catalogue.data ? catalogue.data.seasons[catalogue.data.seasons.length - 1] : undefined;
-  const entrants = useEntrants(latest);
   const [f, setF] = useState({ name: '', email: '', password: '', confirm: '', favCompetition: '', favTeam: '', adult: false, terms: false });
+  /* Clubs come from the favourite league's own latest season. */
+  const favSeasons = catalogue.data?.competitions.find((c) => c.code === f.favCompetition)?.seasons ?? [];
+  const entrants = useEntrants(favSeasons[favSeasons.length - 1]);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [alert, setAlert] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);

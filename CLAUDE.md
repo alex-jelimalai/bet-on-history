@@ -30,7 +30,8 @@ original use cases.
 cd frontend && PATH=$PWD/.node/node:$PATH npx vitest run src/lib   # some frontend tests
 docker compose up -d --wait               # local PostgreSQL (needs .env from .env.example)
 java -jar backend/target/boh-backend-*.jar --spring.profiles.active=local
-node tools/export-mock-data.js            # regenerate seed CSVs and the parity reference
+node tools/export-mock-data.js            # regenerate the engine test CSVs and the parity reference
+tools/load-data.sh <League>-<yyyy>-<yyyy>.csv ...   # load season files (skill: load-data)
 cd mockup && node tests/data.js           # mockup checks (also tests/simulator.js, tests/auth.js)
 ```
 
@@ -55,6 +56,10 @@ It is a port of `mockup/js/sim-engine.js` plus the feature code from
 - `CatalogueService` loads the active dataset into one immutable `Catalogue`
   snapshot. Call `refresh()` after the data changes.
 - `DatasetPurger` clears synthetic data.
+- `data.load`: `MatchFile` reads one season file (plain Java), `SeasonLoader`
+  writes it into the real dataset `history`, and `League` is the registry in
+  `data-load/leagues.csv`. A league's `code` is what strategies store, so it
+  never changes once data is loaded.
 
 **Web** (`com.betonhistory.web`) has controllers per mode. `Dto` holds the wire
 types, field for field as in `docs/api.md`. `Validate` bounds every input;
@@ -88,12 +93,14 @@ competitions and clubs by `code`.
 prices. Form, tables, streaks and rest days are computed in `FixtureBook`, so real
 data needs no feature columns. Don't add derived columns to `fixture`.
 
-**The synthetic seed is generated.** The mock changesets run only in the Liquibase
-`mock` context, and `spring.liquibase.contexts` is always set explicitly. Leaving
-it blank would run every changeset, the seed included. Seed CSVs come from
-`tools/export-mock-data.js`. Change the generator in `mockup/js/data.js`, rerun
-the exporter, and never hand-edit the CSVs. Changing the generator also changes
-`mock-reference.json`, which the parity test reads.
+**No seed data in any database.** Liquibase creates the schema only, and football
+data arrives through `tools/load-data.sh`. Don't add changesets that insert
+reference data. The integration suites load made-up seasons through the loader
+(`it/SeasonFiles`), never real files. The synthetic CSVs in
+`backend/src/test/resources/seed` are in-memory engine test fixtures only. They
+come from `tools/export-mock-data.js`: change the generator in
+`mockup/js/data.js`, rerun the exporter, and never hand-edit the CSVs. Changing
+the generator also changes `mock-reference.json`, which the parity test reads.
 
 **No lookahead.** A fixture's features count only games that kicked off strictly
 before it, so games sharing a kick-off time never see each other. A live signal

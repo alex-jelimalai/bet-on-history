@@ -29,9 +29,10 @@ java -jar backend/target/boh-backend-0.1.0-SNAPSHOT.jar --spring.profiles.active
 open http://localhost:8080
 ```
 
-The `local` profile loads the synthetic dataset, turns on the passwordless demo
-account and allows the session cookie over plain http. The first start runs the
-Liquibase migrations and seeds about 17,000 fixtures, which takes a few seconds.
+The `local` profile turns on the passwordless demo account and allows the session
+cookie over plain http. The first start runs the Liquibase migrations, which
+create the schema only. The app starts with no football data until a dataset is
+loaded (see "Loading real data" below).
 If port 5432 is already taken, set `BOH_DB_PORT` in `.env` and point the app at it
 with `BOH_DB_URL=jdbc:postgresql://localhost:<port>/boh`.
 
@@ -47,6 +48,8 @@ PATH=$PWD/.node/node:$PATH npm run dev     # http://localhost:5173
 ```
 
 `frontend/.node` is created by any Maven build of the frontend module.
+If you use nvm instead, `nvm use` in `frontend` picks the same Node version from
+`.nvmrc`. Older Node versions fail at start-up with a regular expression error.
 
 ## Tests
 
@@ -57,14 +60,15 @@ PATH=$PWD/.node/node:$PATH npm run dev     # http://localhost:5173
 ./mvnw verify -DskipITs                # skip the PostgreSQL integration tests
 ```
 
-- **Engine tests** (`backend/src/test/.../engine`) run the Java engine on the seed
-  CSVs directly. `ReferenceParityTest` compares its form, streaks, table positions
-  and backtests with numbers the mockup's JavaScript engine computed on the same
-  data.
+- **Engine tests** (`backend/src/test/.../engine`) run the Java engine on the
+  synthetic CSV fixtures in `src/test/resources/seed`. `ReferenceParityTest`
+  compares its form, streaks, table positions and backtests with numbers the
+  mockup's JavaScript engine computed on the same data.
 - **Integration tests** (`*IT`) start PostgreSQL in Docker through Testcontainers
-  and exercise the real application. They cover the migrations, the seed load,
-  sign-in and its protections, CSRF, per-user isolation, the live board and
-  clearing the synthetic data.
+  and exercise the real application. They load made-up seasons through the
+  season loader (`SeasonFiles`), and cover the migrations, loading, sign-in and
+  its protections, CSRF, per-user isolation, the live board and clearing
+  synthetic data.
 - **Mockup tests** still run, with plain Node: `cd mockup && node tests/data.js`.
 
 ## The data, and replacing it with real data
@@ -81,20 +85,18 @@ Only raw facts are stored: who played whom, when, the score and the prices. Form
 tables, streaks and every other pre-match feature are computed by the application.
 Real data therefore needs no extra columns.
 
-### The synthetic dataset
+### Synthetic data
 
-The synthetic dataset loads through Liquibase changesets marked with the `mock`
-context (`db/changelog/100-synthetic-dataset.xml`), under the dataset code
-`synthetic`. The application always passes its contexts explicitly (`main` by
-default, `main,mock` under the `local` profile), so a deployment without `mock`
-never loads it.
-
-The seed files in `backend/src/main/resources/db/mock/` are generated. Regenerate
+No Liquibase changeset loads football data, so a fresh database holds none
+until season files are loaded. The synthetic dataset from the mockup survives
+only as engine test fixtures in `backend/src/test/resources/seed`, which are
+read in memory and never written to a database. They are generated: regenerate
 them with `node tools/export-mock-data.js` rather than editing them.
 
-### Clearing the synthetic data
+### Clearing synthetic data
 
-Any one of these works:
+A database from an older build may still hold a synthetic dataset. Any one of
+these clears it:
 
 - **At start-up:** start the app with `BOH_PURGE_SYNTHETIC=true` (or
   `--boh.data.purge-synthetic=true`). This deletes every synthetic dataset in
@@ -102,17 +104,38 @@ Any one of these works:
 - **In SQL:** run `DELETE FROM dataset WHERE synthetic;` by hand.
 
 Either way, the cascades remove the dataset's competitions, seasons, clubs,
-entries, fixtures and prices. Accounts and saved strategies stay. Liquibase keeps
-its record that the seed ran, so it does not come back on the next start.
+entries, fixtures and prices. Accounts and saved strategies stay.
 
 ### Loading real data
 
-1. Insert a `dataset` row with `synthetic = false`.
-2. Fill the reference tables under that dataset id.
-3. Restart the app. It serves the newest non-synthetic dataset automatically, or
-   the one named in `BOH_ACTIVE_DATASET`.
+Season files load with one command (or the `load-data` Claude Code skill):
 
-A few rules for the reference tables:
+```bash
+tools/load-data.sh ~/Downloads/EnglandPL-2020-2021.csv [more files...]
+```
+
+- **Files:** each file is one league season, named `<League>-<yyyy>-<yyyy>.csv`,
+  in the football-data.co.uk column layout. Columns are read by name, so older
+  and newer layouts both work.
+- **Leagues:** the prefix must be listed in
+  `backend/src/main/resources/data-load/leagues.csv`, which maps it to the
+  competition code, name and country. A new league is a new line there.
+- **Where it goes:** everything loads into one real dataset, `history`. Club
+  codes come from club names (`Nott'm Forest` becomes `nott-m-forest`), and
+  matchweeks are worked out from each club's game count.
+- **Checks:** a file with any bad row is rejected whole, with line numbers, and
+  nothing from it is written.
+- **Reloading:** loading a league season again replaces it in place. Games keep
+  their ids, scores and prices are updated, and games missing from the file are
+  removed.
+- **Prices:** each game can have prices from `avg`, `max`, `b365` and
+  `pinnacle`, and from the closing-price version of each (`avg-closing` and so
+  on). The app reads the source named in `BOH_ODDS_SOURCE`, `avg` by default.
+
+Restart a running app afterwards. It serves the newest non-synthetic dataset, or
+the one named in `BOH_ACTIVE_DATASET`.
+
+Other sources can fill the reference tables directly. A few rules for them:
 
 - **Codes:** strategies name competitions and clubs by `code`, not by id. Reusing
   the synthetic codes (`EPL`, `UCL`, `man-city` and so on) keeps existing saved
@@ -134,11 +157,12 @@ The demo clock switches off and the server's own clock is used.
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `BOH_DB_URL` | `jdbc:postgresql://localhost:5432/boh` | Database URL |
+| `BOH_DB_PORT` | `5432` | Host port for the compose database, also used by `tools/load-data.sh` |
 | `BOH_DB_USER` | `boh` | Database user |
 | `BOH_DB_PASSWORD` | none, required | Database password. Never commit it. |
-| `BOH_LIQUIBASE_CONTEXTS` | `main` | `main,mock` also loads the synthetic dataset |
+| `BOH_LIQUIBASE_CONTEXTS` | `main` | Liquibase contexts to run. Keep it explicit |
 | `BOH_ACTIVE_DATASET` | blank | Dataset code to serve. Blank means newest real, else synthetic |
-| `BOH_ODDS_SOURCE` | `synthetic` | Which `fixture_odds.source` to price from |
+| `BOH_ODDS_SOURCE` | `avg` | Which `fixture_odds.source` to price from |
 | `BOH_PURGE_SYNTHETIC` | `false` | Delete synthetic datasets at start-up |
 | `BOH_DEMO_ENABLED` | `false` | Offer the passwordless shared demo account |
 | `BOH_COOKIE_SECURE` | `true` | Session cookie only over HTTPS |
@@ -182,16 +206,20 @@ backend/              Spring Boot API: engine, data access, security, Liquibase 
   src/main/java/com/betonhistory/
     engine/           the simulator engine in plain Java: markets, features, patterns, backtest, live
     data/             loads the active dataset into memory, clears synthetic data
+    data/load/        reads season files and writes them to the database
     account/          accounts, password policy, sign-in throttling
     strategy/         saved and live strategies
     web/              REST controllers and wire types
     config/           security, properties, clock
-  src/main/resources/db/changelog/   Liquibase changelogs
-  src/main/resources/db/mock/        generated synthetic seed files
+  src/main/resources/db/changelog/   Liquibase changelogs (schema only)
+  src/main/resources/data-load/      the league registry for season files
+  src/test/resources/seed/           synthetic CSV fixtures for the engine tests
 frontend/             React app, packaged into the backend jar
 docs/api.md           the HTTP contract between the two
 mockup/               the original vanilla-JS mockup and its tests
-tools/export-mock-data.js   regenerates the seed files from the mockup's generator
+tools/export-mock-data.js   regenerates the engine test fixtures from the mockup's generator
+tools/load-data.sh          loads season files into the database
+.claude/skills/load-data/   the Claude Code skill that drives it
 docker-compose.yml    local PostgreSQL
 usecases.txt          the original use cases
 ```

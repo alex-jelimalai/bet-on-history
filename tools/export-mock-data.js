@@ -1,8 +1,9 @@
-/* Exports the synthetic dataset from the mockup's generator into the seed files
-   the backend loads through Liquibase: `node tools/export-mock-data.js`.
+/* Exports the synthetic dataset from the mockup's generator into the CSV
+   fixtures the backend's engine tests read: `node tools/export-mock-data.js`.
+   They are test fixtures only and never loaded into a database.
 
    The mockup (mockup/js/data.js) stays the single source of the synthetic
-   numbers, so the database holds exactly the fixtures and prices the mockup
+   numbers, so the engine tests see exactly the fixtures and prices the mockup
    shows. Only raw facts are exported (competitions, seasons, clubs, entries,
    fixtures, results, prices). Form, tables and every other pre-match feature are
    recomputed by the backend, which is what lets real data replace this later.
@@ -19,7 +20,7 @@ const path = require('path');
 const vm = require('vm');
 
 const ROOT = path.join(__dirname, '..');
-const OUT = path.join(ROOT, 'backend', 'src', 'main', 'resources', 'db', 'mock');
+const OUT = path.join(ROOT, 'backend', 'src', 'test', 'resources', 'seed');
 const REF = path.join(ROOT, 'backend', 'src', 'test', 'resources', 'mock-reference.json');
 const DATASET_ID = 1;
 
@@ -35,7 +36,7 @@ const ALL = D.all();
 function slug(name) {
   return name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 }
-/* Liquibase's loadData reads an unquoted NULL as a database null. */
+/* An unquoted NULL is a null; SeedBook reads it that way. */
 function csvCell(v) {
   if (v === null || v === undefined || v === '') return 'NULL';
   const s = String(v);

@@ -86,7 +86,7 @@ export function GoLiveModal({ state, live, onClose, onDone }: {
             <input className="input" id="md-name" maxLength={60} value={name} onChange={(e) => setName(e.target.value)} autoFocus />
           </div>
           <Step n={1} done={scope.competitions.length > 0} title="Competitions to follow" hint="alerts only for games in these">
-            <CompetitionChips scope={scope} entrants={entrants.data} onChange={setScope} />
+            <CompetitionChips scope={scope} entrants={entrants.data} onChange={setScope} fixedSeason={source} />
           </Step>
           <Step n={2} done={teams.length > 0} title="Teams to follow" hint={teams.length ? plural(teams.length, 'club', 'clubs') : 'pick one or more'}>
             <TeamPicker scope={scope} entrants={entrants.data} onChange={setScope} seasonLabel={label} />

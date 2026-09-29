@@ -471,7 +471,7 @@ function ManualDone({ M, setM, onStart }: Props & { onStart: () => void }) {
               {M.log.map((e, i) => {
                 const f = e.f, b = e.bet;
                 return (
-                  <tr key={i}>
+                  <tr key={i} className={b ? (b.won ? 'won' : 'lost') : undefined}>
                     <td className="muted">{i + 1}</td><td>{dateUTC(f.kickoff)}</td>
                     <td>{f.home.name + ' v ' + f.away.name} <CompTag code={f.competition} /></td>
                     <td className="num">{e.reveal.homeGoals + '-' + e.reveal.awayGoals}</td>

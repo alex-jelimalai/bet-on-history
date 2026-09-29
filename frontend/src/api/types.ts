@@ -19,6 +19,8 @@ export interface Competition {
   kind: CompetitionKind;
   countryCode: string;
   shortName: string;
+  /** Seasons this competition has games in, oldest first. */
+  seasons: string[];
 }
 export interface TeamRef { code: string; name: string; countryCode: string }
 

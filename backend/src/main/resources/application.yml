@@ -10,7 +10,7 @@ spring:
   liquibase:
     change-log: classpath:db/changelog/db.changelog-master.xml
     # Always explicit: with no contexts Liquibase would run every changeset,
-    # including the synthetic dataset.
+    # whatever context it names.
     contexts: ${BOH_LIQUIBASE_CONTEXTS:main}
   session:
     timeout: 8h
@@ -43,7 +43,9 @@ boh:
   data:
     # Blank means: the newest real dataset, or the synthetic one if there is none.
     active-dataset: ${BOH_ACTIVE_DATASET:}
-    odds-source: ${BOH_ODDS_SOURCE:synthetic}
+    # A fixture_odds.source: avg, max, b365, pinnacle, or those with -closing
+    # (see MatchFile).
+    odds-source: ${BOH_ODDS_SOURCE:avg}
     # true deletes every synthetic dataset at start-up. See README.
     purge-synthetic: ${BOH_PURGE_SYNTHETIC:false}
   demo:

@@ -30,8 +30,8 @@ public class CatalogueController {
     Catalogue c = catalogue.current();
     return new Dto.CatalogueDto(
         c.dataset() == null ? null : new Dto.DatasetDto(c.dataset().code(), c.dataset().name(), c.dataset().synthetic()),
-        c.competitions().stream().map(CatalogueController::competition).toList(),
-        c.book().seasons(),
+        c.competitions().stream().map(comp -> competition(comp, c.seasonsOf(comp.code()))).toList(),
+        c.seasons(),
         c.liveSeason() == null ? null : new Dto.LiveSeasonRef(c.liveSeason().label(), c.liveSeason().sourceSeason()));
   }
 
@@ -59,7 +59,7 @@ public class CatalogueController {
             new Dto.PresetPattern(p.n(), p.trigger(), p.venue(), p.bet()))).toList());
   }
 
-  private static Dto.CompetitionDto competition(Competition c) {
-    return new Dto.CompetitionDto(c.code(), c.name(), c.kind(), c.countryCode(), c.shortName());
+  private static Dto.CompetitionDto competition(Competition c, List<String> seasons) {
+    return new Dto.CompetitionDto(c.code(), c.name(), c.kind(), c.countryCode(), c.shortName(), seasons);
   }
 }

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Competition, Entrants, Scope } from '../api/types';
 import { teamName } from '../api/teams';
-import { inScope, participants, toggleAll, toggleCompetition, toggleTeam } from '../lib/scope';
+import { fitSeason, inScope, participants, seasonsFor, toggleAll, toggleCompetition, toggleTeam } from '../lib/scope';
 import { SearchIcon } from './Icons';
 import { useReference } from './Reference';
 
@@ -11,22 +11,34 @@ interface Props {
   onChange: (s: Scope) => void;
 }
 
-export function CompetitionChips({ scope, entrants, onChange }: Props) {
+/* Only competitions with games are offered. With `fixedSeason` (the live
+   picker) only those covering that season are, and the season never moves;
+   otherwise a toggle that leaves the season uncovered moves it to the latest
+   season the chosen competitions do cover. */
+export function CompetitionChips({ scope, entrants, onChange, fixedSeason }: Props & { fixedSeason?: string }) {
   const { catalogue } = useReference();
-  const chips = (list: Competition[]) => (
-    <div className="chips">
-      {list.map((c) => (
-        <button key={c.code} type="button" className="chip" aria-pressed={scope.competitions.includes(c.code)}
-          onClick={() => onChange(toggleCompetition(scope, c.code, entrants))}>
-          <span className="code">{c.countryCode}</span>{c.name}
-        </button>
-      ))}
+  const offered = catalogue.competitions.filter((c) => !fixedSeason || c.seasons.includes(fixedSeason));
+  const toggle = (code: string) => {
+    const next = toggleCompetition(scope, code, entrants);
+    onChange(fixedSeason ? next : fitSeason(next, catalogue));
+  };
+  const group = (label: string, list: Competition[]) => list.length > 0 && (
+    <div>
+      <div className="comp-label">{label}</div>
+      <div className="chips">
+        {list.map((c) => (
+          <button key={c.code} type="button" className="chip" aria-pressed={scope.competitions.includes(c.code)}
+            onClick={() => toggle(c.code)}>
+            <span className="code">{c.countryCode}</span>{c.name}
+          </button>
+        ))}
+      </div>
     </div>
   );
   return (
     <div className="comp-groups">
-      <div><div className="comp-label">Domestic leagues</div>{chips(catalogue.competitions.filter((c) => c.kind === 'LEAGUE'))}</div>
-      <div><div className="comp-label">European competitions</div>{chips(catalogue.competitions.filter((c) => c.kind === 'EUROPE'))}</div>
+      {group('Domestic leagues', offered.filter((c) => c.kind === 'LEAGUE'))}
+      {group('European competitions', offered.filter((c) => c.kind === 'EUROPE'))}
     </div>
   );
 }
@@ -35,7 +47,7 @@ export function SeasonSeg({ scope, onChange }: { scope: Scope; onChange: (s: Sco
   const { catalogue } = useReference();
   return (
     <div className="seg" role="group" aria-label="Season">
-      {catalogue.seasons.map((s) => (
+      {seasonsFor(catalogue, scope.competitions).map((s) => (
         <button key={s} type="button" aria-pressed={scope.season === s} onClick={() => onChange({ ...scope, season: s })}>{s}</button>
       ))}
     </div>

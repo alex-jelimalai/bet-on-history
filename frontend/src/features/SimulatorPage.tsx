@@ -19,15 +19,24 @@ import { SimCtx, type GoLiveSource, type Sim, type Tab } from './SimContext';
 
 const AUTO_DEFAULT = ['arsenal', 'liverpool', 'man-city', 'newcastle', 'tottenham'];
 
+/* The league both setups open on: the user's favourite if the data has it,
+   else the Premier League, else the first league. Its latest season is the
+   one opened, since leagues need not cover the same years. */
+export function initialCompetition(catalogue: Catalogue, user: User | null): { comp: string; season: string | undefined } {
+  const leagues = catalogue.competitions.filter((c) => c.kind === 'LEAGUE');
+  const pick = leagues.find((c) => c.code === user?.favCompetition) ?? leagues.find((c) => c.code === 'EPL') ?? leagues[0];
+  const season = pick ? pick.seasons[pick.seasons.length - 1] : catalogue.seasons[catalogue.seasons.length - 1];
+  return { comp: pick?.code ?? '', season };
+}
+
 /* Both setups open on the user's favourite club, so the first screen is
    already about them; otherwise on a familiar default that falls back to
-   whatever the dataset holds. */
+   whatever the dataset holds. The entrants are those of the opening season. */
 export function initialScopes(catalogue: Catalogue, entrants: Entrants, user: User | null): { manual: Scope; auto: Scope } {
-  const season = catalogue.seasons[catalogue.seasons.length - 1];
-  const leagues = catalogue.competitions.filter((c) => c.kind === 'LEAGUE');
-  const codes = (comp: string) => (entrants.competitions[comp] ?? []).map((t) => t.code);
-  const fav = user?.favCompetition && codes(user.favCompetition).length ? user.favCompetition : null;
-  const comp = fav ?? (codes('EPL').length ? 'EPL' : leagues[0]?.code ?? '');
+  const { comp, season: opening } = initialCompetition(catalogue, user);
+  const season = opening ?? '';
+  const codes = (c: string) => (entrants.competitions[c] ?? []).map((t) => t.code);
+  const fav = comp === user?.favCompetition ? comp : null;
   const list = codes(comp);
   let team = fav && user?.favTeam && list.includes(user.favTeam) ? user.favTeam : list.includes('arsenal') ? 'arsenal' : list[0];
   if (!team) team = '';
@@ -43,12 +52,17 @@ export function SimulatorPage() {
   const catalogue = useCatalogue();
   const meta = useMeta();
   const me = useMe();
-  const latest = catalogue.data ? catalogue.data.seasons[catalogue.data.seasons.length - 1] : undefined;
-  const entrants = useEntrants(latest);
+  const opening = catalogue.data && me.data ? initialCompetition(catalogue.data, me.data.user).season : undefined;
+  const entrants = useEntrants(opening);
   const failed = catalogue.isError || meta.isError || entrants.isError;
 
   if (failed) {
     return <div className="main"><div className="notice"><span className="ic">!</span><div>The simulator could not load its reference data. Check that the server is running, then reload.</div></div></div>;
+  }
+  /* With no season there are no entrants to wait for, so say so instead of
+     loading forever. */
+  if (catalogue.data && me.data && !opening) {
+    return <div className="main"><div className="notice"><span className="ic">!</span><div>No football data is loaded yet. Load season files with the load-data tool, then reload this page.</div></div></div>;
   }
   if (!catalogue.data || !meta.data || !entrants.data || !me.data) {
     return <div className="main"><p className="muted">Loading the simulator.</p></div>;

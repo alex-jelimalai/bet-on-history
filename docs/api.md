@@ -36,6 +36,7 @@ interface Competition {
   code: string; name: string; kind: CompetitionKind;
   countryCode: string;   // 'ENG'; 'EUR' for European competitions
   shortName: string;     // 'EPL', 'UCL'
+  seasons: string[];     // seasons it has games in, oldest first
 }
 interface TeamRef { code: string; name: string; countryCode: string }
 
@@ -78,8 +79,8 @@ interface Group { key: string; label: string; n: number; won: number; staked: nu
 ```ts
 interface Catalogue {
   dataset: { code: string; name: string; synthetic: boolean };  // synthetic drives the header badge
-  competitions: Competition[];      // leagues first, then European, in display order
-  seasons: string[];                // oldest first
+  competitions: Competition[];      // only those with games; leagues first, then European, in display order
+  seasons: string[];                // seasons any competition has games in, oldest first
   liveSeason: { label: string; sourceSeason: string };  // label shown, season whose entrants apply
 }
 ```

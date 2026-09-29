@@ -14,7 +14,8 @@ public final class Dto {
 
   public record TeamRef(String code, String name, String countryCode) {}
 
-  public record CompetitionDto(String code, String name, String kind, String countryCode, String shortName) {}
+  public record CompetitionDto(String code, String name, String kind, String countryCode, String shortName,
+                               List<String> seasons) {}
 
   public record DatasetDto(String code, String name, boolean synthetic) {}
 
