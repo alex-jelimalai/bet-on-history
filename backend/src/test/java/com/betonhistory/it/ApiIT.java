@@ -218,6 +218,28 @@ class ApiIT {
     var tooMany = a.post("/api/backtest", Map.of("scope", scope, "patterns", List.of(Map.of("id", "x", "on", true, "n", 99,
         "trigger", "W", "venue", "any", "bet", "win", "stake", 10)), "bankroll", 1000));
     assertThat(tooMany.status()).isEqualTo(400);
+    var everyGame = a.post("/api/backtest", Map.of("scope", scope, "patterns", List.of(Map.of("id", "x", "on", true, "n", 0,
+        "trigger", "W", "venue", "any", "bet", "lose", "stake", 10)), "bankroll", 1000));
+    assertThat(everyGame.status()).isEqualTo(200);
+    assertThat(everyGame.body().get("summary").get("n").asInt()).isGreaterThan(0);
+    String rival = SeasonFiles.CODES.get(0);
+    List<Map<String, Object>> notRival = List.of(Map.of("id", "x", "on", true, "n", 0,
+        "trigger", "W", "venue", "any", "bet", "lose", "stake", 10, "exclude", List.of(rival)));
+    JsonNode excluded = a.post("/api/backtest", Map.of("scope", scope, "patterns", notRival, "bankroll", 1000)).body();
+    int against = 0;
+    for (JsonNode b : everyGame.body().get("bets")) {
+      JsonNode opp = b.get("home").asBoolean() ? b.get("fixture").get("away") : b.get("fixture").get("home");
+      if (opp.get("code").asString().equals(rival)) against++;
+    }
+    assertThat(against).isPositive();
+    assertThat(excluded.get("summary").get("n").asInt()).isEqualTo(everyGame.body().get("summary").get("n").asInt() - against);
+    assertThat(excluded.get("byPattern").get(0).get("label").asString()).endsWith(", not against " + catalogue.current().book().team(rival).name());
+    var savedExcluded = a.post("/api/strategies", Map.of("name", "Not them", "scope", scope, "patterns", notRival, "bankroll", 1000));
+    assertThat(savedExcluded.status()).isEqualTo(201);
+    assertThat(a.get("/api/strategies").body().get(0).get("patterns").get(0).get("exclude").get(0).asString()).isEqualTo(rival);
+    var negative = a.post("/api/backtest", Map.of("scope", scope, "patterns", List.of(Map.of("id", "x", "on", true, "n", -1,
+        "trigger", "W", "venue", "any", "bet", "lose", "stake", 10)), "bankroll", 1000));
+    assertThat(negative.status()).isEqualTo(400);
   }
 
   @Test

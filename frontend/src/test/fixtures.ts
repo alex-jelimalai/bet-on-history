@@ -120,7 +120,7 @@ export const liveSeason: LiveSeason = {
 
 export const liveStrategy: LiveStrategy = {
   id: 7, savedStrategyId: null, name: 'Big six streaks', competitions: ['EPL', 'UCL'], teams: ['arsenal', 'liverpool'],
-  patterns: [{ id: 'p1', on: true, n: 2, trigger: 'W', venue: 'any', bet: 'win', stake: 10 }],
+  patterns: [{ id: 'p1', on: true, n: 2, trigger: 'W', venue: 'any', bet: 'win', stake: 10, exclude: [] }],
   active: true, since: '2026-09-01T00:00:00Z'
 };
 

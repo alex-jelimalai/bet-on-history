@@ -50,10 +50,11 @@ public final class LiveEngine {
       List<Outcome> hist = new ArrayList<>();
       for (LiveGame g : season.teamGames(code)) {
         boolean home = g.home().code().equals(code);
+        String opponent = home ? g.away().code() : g.home().code();
         if (g.kickoff().isAfter(st.since()) && followed.contains(g.competition())) {
           for (int pi = 0; pi < st.patterns().size(); pi++) {
             Pattern p = st.patterns().get(pi);
-            if (!p.on() || !p.fires(hist, home, g.neutral())) continue;
+            if (!p.on() || !p.fires(hist, home, g.neutral(), opponent)) continue;
             Market m = p.betType().market(home);
             Double odds = m.price(g.source());
             if (odds == null) continue;
@@ -108,17 +109,17 @@ public final class LiveEngine {
         continue;
       }
       boolean home = next.home().code().equals(code);
+      String opponent = home ? next.away().code() : next.home().code();
       List<Integer> fires = new ArrayList<>();
       Closest closest = null;
       for (int pi = 0; pi < st.patterns().size(); pi++) {
         Pattern p = st.patterns().get(pi);
         if (!p.on()) continue;
-        if (p.fires(hist, home, next.neutral())) {
+        if (p.fires(hist, home, next.neutral(), opponent)) {
           fires.add(pi);
           continue;
         }
-        Venue v = p.venueType();
-        if (next.neutral() || (v == Venue.HOME && !home) || (v == Venue.AWAY && home)) continue;
+        if (!p.allows(home, next.neutral(), opponent)) continue;
         int need = p.n() - Math.min(p.n(), p.streak(hist));
         if (closest == null || need < closest.need()) closest = new Closest(pi, need);
       }

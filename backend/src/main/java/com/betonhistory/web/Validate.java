@@ -42,11 +42,15 @@ final class Validate {
     List<Pattern> out = new ArrayList<>(list.size());
     for (Pattern p : list) {
       if (p == null || p.id() == null || p.id().isBlank() || p.id().length() > 40) throw ApiException.badRequest("Each pattern needs an id.");
-      if (p.n() < 1 || p.n() > Pattern.MAX_RUN) throw ApiException.badRequest("A run is 1 to " + Pattern.MAX_RUN + " games.");
+      if (p.n() < 0 || p.n() > Pattern.MAX_RUN) throw ApiException.badRequest("A run is 0 to " + Pattern.MAX_RUN + " games, where 0 means every game.");
       Trigger.byId(p.trigger());
       Venue.byId(p.venue());
       BetType.byId(p.bet());
       stake(p.stake());
+      if (p.exclude().size() > MAX_TEAMS) throw ApiException.badRequest("Exclude at most " + MAX_TEAMS + " clubs.");
+      for (String code : p.exclude()) {
+        if (code.isBlank() || code.length() > 60) throw ApiException.badRequest("Each excluded club needs a code.");
+      }
       out.add(p);
     }
     return out;

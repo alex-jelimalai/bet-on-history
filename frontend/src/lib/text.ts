@@ -1,3 +1,4 @@
+import { teamName } from '../api/teams';
 import type { BetMeta, FirstLeg, Meta, Pattern, Tie, TriggerMeta } from '../api/types';
 
 /* Sentences built from API data. Kept apart from components so tests can
@@ -53,15 +54,22 @@ export function findBet(meta: Meta, id: string): BetMeta {
 }
 
 export function triggerText(meta: Meta, team: string, p: Pattern): string {
+  if (!p.n) return team + ': every game';
   const t = findTrigger(meta, p.trigger);
   return team + (p.n === 1 ? ': last game a ' + t.one : ': ' + p.n + ' ' + t.many + ' in a row');
 }
 
 export function describePattern(meta: Meta, p: Pattern): string {
   const t = findTrigger(meta, p.trigger), b = findBet(meta, p.bet);
-  const after = p.n === 1 ? 'After a ' + t.one : 'After ' + p.n + ' ' + t.many + ' in a row';
+  const after = !p.n ? 'Every game' : p.n === 1 ? 'After a ' + t.one : 'After ' + p.n + ' ' + t.many + ' in a row';
   const venue = p.venue === 'home' ? ', home games only' : p.venue === 'away' ? ', away games only' : '';
-  return after + ', bet on ' + b.label + venue;
+  const exclude = p.exclude ?? [];
+  const notAgainst = exclude.length ? ', not against ' + andList(exclude.map(teamName)) : '';
+  return after + ', bet on ' + b.label + venue + notAgainst;
+}
+
+export function andList(items: string[]): string {
+  return items.length < 2 ? items.join('') : items.slice(0, -1).join(', ') + ' and ' + items[items.length - 1];
 }
 
 export function marketLabel(meta: Meta, id: string): string {

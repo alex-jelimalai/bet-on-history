@@ -48,6 +48,7 @@ export interface Pattern {
   venue: VenueId;
   bet: string;
   stake: number;
+  exclude: string[];
 }
 
 export interface Summary {

@@ -62,7 +62,7 @@ public class BacktestController {
       }
       Comparator<Grouping.Group> best = Comparator.comparingDouble(Grouping.Group::pl).reversed();
       List<Grouping.Group> byPattern = Grouping.by(bets, b -> String.valueOf(b.pattern()),
-          k -> "Pattern " + (Integer.parseInt(k) + 1) + ": " + patterns.get(Integer.parseInt(k)).describe());
+          k -> "Pattern " + (Integer.parseInt(k) + 1) + ": " + patterns.get(Integer.parseInt(k)).describe(code -> book.team(code) == null ? code : book.team(code).name()));
       byPattern = byPattern.stream().sorted(Comparator.comparingInt(g -> Integer.parseInt(g.key()))).toList();
       List<Grouping.Group> byTeam = Grouping.by(bets, b -> b.team().code(), k -> book.team(k).name())
           .stream().sorted(best).toList();

@@ -27,10 +27,11 @@ public final class Backtester {
       for (Fixture f : book.teamFixtures(code)) {
         if (!f.season().equals(scope.season()) || !f.played()) continue;
         boolean home = f.home().code().equals(code);
+        String opponent = home ? f.away().code() : f.home().code();
         if (betOn.contains(f.competition())) {
           for (int pi = 0; pi < patterns.size(); pi++) {
             Pattern p = patterns.get(pi);
-            if (!p.on() || !p.fires(hist, home, f.neutral())) continue;
+            if (!p.on() || !p.fires(hist, home, f.neutral(), opponent)) continue;
             Market m = p.betType().market(home);
             if (m.price(f) == null) continue;
             bets.add(new PlacedBet(f, home ? f.home() : f.away(), home, pi, p.id(), Settlement.of(f, m, p.stake())));

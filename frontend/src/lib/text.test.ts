@@ -24,10 +24,14 @@ describe('knockout copy', () => {
 
 describe('patterns', () => {
   it('describes a pattern as a sentence', () => {
-    expect(describePattern(meta, { id: 'a', on: true, n: 2, trigger: 'W', venue: 'home', bet: 'win', stake: 10 }))
+    expect(describePattern(meta, { id: 'a', on: true, n: 2, trigger: 'W', venue: 'home', bet: 'win', stake: 10, exclude: [] }))
       .toBe('After 2 wins in a row, bet on the team to win, home games only');
-    expect(describePattern(meta, { id: 'a', on: true, n: 1, trigger: 'L', venue: 'any', bet: 'win', stake: 10 }))
+    expect(describePattern(meta, { id: 'a', on: true, n: 1, trigger: 'L', venue: 'any', bet: 'win', stake: 10, exclude: [] }))
       .toBe('After a loss, bet on the team to win');
+    expect(describePattern(meta, { id: 'a', on: true, n: 0, trigger: 'W', venue: 'away', bet: 'win', stake: 10, exclude: [] }))
+      .toBe('Every game, bet on the team to win, away games only');
+    expect(describePattern(meta, { id: 'a', on: true, n: 1, trigger: 'L', venue: 'any', bet: 'win', stake: 10, exclude: ['barcelona', 'real-madrid'] }))
+      .toBe('After a loss, bet on the team to win, not against Barcelona and Real Madrid');
   });
   it('team picks are relative to the team', () => {
     expect(teamPick('Arsenal', 'win')).toBe('Arsenal to win');

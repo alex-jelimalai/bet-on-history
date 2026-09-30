@@ -18,16 +18,16 @@ import { useSim } from '../SimContext';
 
 const PAGE = 25;
 let seq = 0;
-export function makePattern(p: Omit<Pattern, 'id' | 'on' | 'stake'> & { stake?: number; on?: boolean }): Pattern {
+export function makePattern(p: Omit<Pattern, 'id' | 'on' | 'stake' | 'exclude'> & { stake?: number; on?: boolean; exclude?: string[] }): Pattern {
   seq++;
-  return { id: 'p' + seq, on: p.on ?? true, n: p.n, trigger: p.trigger, venue: p.venue || 'any', bet: p.bet, stake: p.stake || 10 };
+  return { id: 'p' + seq, on: p.on ?? true, n: p.n, trigger: p.trigger, venue: p.venue || 'any', bet: p.bet, stake: p.stake || 10, exclude: (p.exclude ?? []).slice() };
 }
 export const clonePatterns = (list: Pattern[]) => list.map((p) => makePattern(p));
 
 interface Snapshot { name: string; scope: Scope; patterns: Pattern[]; bankroll: number }
 
 export function AutoPanel({ initialScope }: { initialScope: Scope }) {
-  const { meta } = useReference();
+  const { meta, catalogue } = useReference();
   const sim = useSim();
   const toast = useToast();
   const qc = useQueryClient();
@@ -46,6 +46,15 @@ export function AutoPanel({ initialScope }: { initialScope: Scope }) {
   const entrants = useEntrants(scope.season);
   const teams = scopeTeams(scope, entrants.data);
   const active = patterns.filter((p) => p.on);
+  /* Clubs a bet could be against: every entrant of the chosen competitions, once
+     each, under the first competition that lists it. */
+  const opponents: { comp: string; teams: { code: string; name: string }[] }[] = [];
+  const listed = new Set<string>();
+  catalogue.competitions.filter((c) => scope.competitions.includes(c.code)).forEach((c) => {
+    const fresh = (entrants.data?.competitions[c.code] ?? []).filter((t) => !listed.has(t.code));
+    fresh.forEach((t) => listed.add(t.code));
+    if (fresh.length) opponents.push({ comp: c.name, teams: fresh.slice().sort((a, b) => a.name.localeCompare(b.name)) });
+  });
   const touch = () => { if (result) setDirty(true); };
   const setScope = (s: Scope) => { setScopeState(s); touch(); };
   const updatePatterns = (next: Pattern[]) => { setPatterns(next); touch(); };
@@ -109,14 +118,22 @@ export function AutoPanel({ initialScope }: { initialScope: Scope }) {
           <button type="button" className="icon-sm" title="Delete" aria-label="Delete pattern" onClick={() => updatePatterns(patterns.filter((x) => x.id !== p.id))}><TrashIcon /></button>
         </div>
         <div className="sentence">
-          <span>After</span>
-          <NumberField className="input n num" min={1} max={8} aria-label="Number of games" value={p.n}
-            clean={(v) => Math.max(1, Math.min(8, Math.round(Number(v) || 1)))} onCommit={(n) => set({ n })} />
-          <span>{p.n === 1 ? 'game' : 'games in a row'} where the team</span>
-          <select className="select" aria-label="trigger" value={p.trigger} onChange={(e) => set({ trigger: e.target.value })}>
-            {meta.triggers.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+          {/* A run of 0 is an empty run, which every game satisfies, so the engine bets every game. */}
+          <select className="select" aria-label="When to bet" value={p.n ? 'run' : 'every'} onChange={(e) => set({ n: e.target.value === 'every' ? 0 : 1 })}>
+            <option value="run">After</option>
+            <option value="every">On every game</option>
           </select>
-          <span>, when it next plays</span>
+          {p.n ? (
+            <>
+              <NumberField className="input n num" min={1} max={8} aria-label="Number of games" value={p.n}
+                clean={(v) => Math.max(1, Math.min(8, Math.round(Number(v) || 1)))} onCommit={(n) => set({ n })} />
+              <span>{p.n === 1 ? 'game' : 'games in a row'} where the team</span>
+              <select className="select" aria-label="trigger" value={p.trigger} onChange={(e) => set({ trigger: e.target.value })}>
+                {meta.triggers.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+              </select>
+              <span>, when it next plays</span>
+            </>
+          ) : <span>it plays</span>}
           <select className="select" aria-label="venue" value={p.venue} onChange={(e) => set({ venue: e.target.value as Pattern['venue'] })}>
             {meta.venues.map((v) => <option key={v.id} value={v.id}>{v.label}</option>)}
           </select>
@@ -128,6 +145,25 @@ export function AutoPanel({ initialScope }: { initialScope: Scope }) {
           <span>on</span>
           <select className="select" aria-label="bet" value={p.bet} onChange={(e) => set({ bet: e.target.value })}>
             {meta.bets.map((b) => <option key={b.id} value={b.id}>{b.label}</option>)}
+          </select>
+        </div>
+        {/* Only the bet is skipped: games against an excluded club still count towards the run. */}
+        <div className="sentence exclude">
+          <span>but not against</span>
+          {p.exclude.map((code) => (
+            <span key={code} className={'tag' + (listed.has(code) ? '' : ' off')} title={listed.has(code) ? undefined : 'Not in the chosen competitions in ' + scope.season}>
+              {teamName(code)}
+              <button type="button" aria-label={'Bet against ' + teamName(code) + ' again'} onClick={() => set({ exclude: p.exclude.filter((x) => x !== code) })}>&times;</button>
+            </span>
+          ))}
+          <select className="select" aria-label="Exclude an opponent" value=""
+            onChange={(e) => { if (e.target.value) set({ exclude: p.exclude.concat(e.target.value) }); }}>
+            <option value="">{p.exclude.length ? 'add another club' : 'pick a club to skip'}</option>
+            {opponents.map((g) => (
+              <optgroup key={g.comp} label={g.comp}>
+                {g.teams.filter((t) => !p.exclude.includes(t.code)).map((t) => <option key={t.code} value={t.code}>{t.name}</option>)}
+              </optgroup>
+            ))}
           </select>
         </div>
         <div className="pattern-foot">
@@ -144,7 +180,7 @@ export function AutoPanel({ initialScope }: { initialScope: Scope }) {
     <>
       <div className="intro"><div>
         <div className="eyebrow">Auto patterns</div><h2>Describe a pattern, let it bet the season</h2>
-        <p>Each pattern reads like a sentence: after a run of results, bet on something for the next game. Patterns are relative to each team, so "the team to win" is a 1 at home and a 2 away. A run counts every game the team plays, in any competition, but bets only go on the competitions you pick.</p>
+        <p>Each pattern reads like a sentence: after a run of results, bet on something for the next game, or bet on every game whatever came before. Patterns are relative to each team, so "the team to win" is a 1 at home and a 2 away. A run counts every game the team plays, in any competition, but bets only go on the competitions you pick.</p>
       </div></div>
       <div className="split-wide">
         <div className="stack">

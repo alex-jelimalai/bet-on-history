@@ -30,4 +30,36 @@ describe('auto patterns', () => {
     expect(body.scope.teams).toEqual(['arsenal', 'liverpool', 'man-city', 'newcastle', 'tottenham']);
     expect(body.bankroll).toBe(1000);
   });
+
+  it('bets every game when the pattern is set to every game', async () => {
+    const { calls } = mockApi();
+    renderApp();
+    fireEvent.click(await screen.findByRole('tab', { name: /Auto patterns/ }));
+    const when = (await screen.findAllByRole('combobox', { name: 'When to bet' }))[0];
+    fireEvent.change(when, { target: { value: 'every' } });
+    expect(screen.getAllByRole('combobox', { name: 'trigger' })).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: /Run simulation/ }));
+
+    await screen.findByText('Skill or luck?');
+    const run = calls.find((c) => c.method === 'POST' && c.path === '/api/backtest');
+    const body = run?.body as { patterns: { n: number }[] };
+    expect(body.patterns.map((p) => p.n)).toEqual([0, 2]);
+  });
+
+  it('excludes an opponent from one pattern only, and lets it back in', async () => {
+    const { calls } = mockApi();
+    renderApp();
+    fireEvent.click(await screen.findByRole('tab', { name: /Auto patterns/ }));
+    const pick = (await screen.findAllByRole('combobox', { name: 'Exclude an opponent' }))[0];
+    fireEvent.change(pick, { target: { value: 'liverpool' } });
+    expect(screen.getByRole('button', { name: 'Bet against Liverpool again' })).toBeInTheDocument();
+    fireEvent.change(screen.getAllByRole('combobox', { name: 'Exclude an opponent' })[0], { target: { value: 'tottenham' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Bet against Tottenham again' }));
+    fireEvent.click(screen.getByRole('button', { name: /Run simulation/ }));
+
+    await screen.findByText('Skill or luck?');
+    const run = calls.find((c) => c.method === 'POST' && c.path === '/api/backtest');
+    const body = run?.body as { patterns: { exclude: string[] }[] };
+    expect(body.patterns.map((p) => p.exclude)).toEqual([['liverpool'], []]);
+  });
 });

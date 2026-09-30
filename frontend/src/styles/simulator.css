@@ -742,6 +742,8 @@ tbody tr.lost td, tbody tr.lost td .muted { color: var(--loss-text); }
 .sentence .input.n { width: 56px; text-align: center; }
 .sentence .money .input { width: 84px; padding-left: 20px; }
 .sentence .money > span { left: 9px; color: var(--accent-text); font-weight: 600; }
+.sentence.exclude { margin-top: 2px; font-size: 13px; }
+.sentence.exclude .tag { height: 26px; }
 .pattern-foot { display: flex; align-items: center; gap: 8px; margin-top: 8px; font-size: 12.5px; color: var(--text-muted); flex-wrap: wrap; }
 .pattern-foot .hint { flex: 1; min-width: 160px; }
 .pattern-foot .fires { font-weight: 650; color: var(--text-secondary); }

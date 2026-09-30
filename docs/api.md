@@ -54,11 +54,13 @@ interface FixtureCard {
 
 interface Pattern {
   id: string; on: boolean;
-  n: number;                   // 1 to 8
-  trigger: string;             // Trigger.id
+  n: number;                   // 0 to 8; 0 bets every game, whatever came before
+  trigger: string;             // Trigger.id; ignored when n is 0
   venue: 'any' | 'home' | 'away';
   bet: string;                 // BetType.id
   stake: number;
+  exclude: string[];           // opponent team codes never bet against; their games still count
+                               // towards runs. Optional on input, defaults to [].
 }
 
 interface Summary {

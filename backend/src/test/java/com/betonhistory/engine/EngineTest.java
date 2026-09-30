@@ -26,6 +26,10 @@ class EngineTest {
     }).toList();
   }
 
+  private static String opponent(PlacedBet b) {
+    return b.home() ? b.fixture().away().code() : b.fixture().home().code();
+  }
+
   private List<String> entrants(String comp, String season) {
     return book.entrants(comp, season).stream().map(e -> e.team().code()).toList();
   }
@@ -133,7 +137,7 @@ class EngineTest {
             .filter(f -> f.season().equals(scope.season()) && f.kickoff().isBefore(b.fixture().kickoff()))
             .map(f -> Outcome.of(f, b.team().code())).toList();
         Pattern p = patterns.get(b.pattern());
-        assertThat(p.fires(hist, b.home(), b.fixture().neutral())).isTrue();
+        assertThat(p.fires(hist, b.home(), b.fixture().neutral(), opponent(b))).isTrue();
         assertThat(p.betType().market(b.home())).isEqualTo(b.settlement().market());
       }
     }
@@ -178,9 +182,50 @@ class EngineTest {
     }
 
     @Test
+    void anEmptyRunBetsEveryGameFromTheFirstWhateverTheTrigger() {
+      Set<String> comps = Set.copyOf(scope.competitions());
+      long games = scope.teams().stream().flatMap(t -> book.teamFixtures(t).stream()
+          .filter(f -> f.season().equals(scope.season()) && f.played() && comps.contains(f.competition())
+              && BetType.LOSE_OR_DRAW.market(f.home().code().equals(t)).price(f) != null)).count();
+      for (String trigger : List.of("W", "L", "O")) {
+        List<PlacedBet> bets = Backtester.run(book, scope, List.of(new Pattern("x", true, 0, trigger, "any", "losedraw", 10)));
+        assertThat(bets).hasSize((int) games);
+      }
+      assertThat(new Pattern("x", true, 0, "W", "away", "losedraw", 10).fires(List.of(), false, false, "getafe")).isTrue();
+      assertThat(new Pattern("x", true, 0, "W", "away", "losedraw", 10).fires(List.of(), true, false, "getafe")).isFalse();
+    }
+
+    @Test
+    void anExcludedOpponentIsNeverBetOnButItsGamesStillCountTowardsTheRun() {
+      List<PlacedBet> all = Backtester.run(book, scope, List.of(new Pattern("x", true, 0, "W", "any", "win", 10)));
+      String rival = opponent(all.get(0));
+      List<PlacedBet> against = all.stream().filter(b -> opponent(b).equals(rival)).toList();
+      assertThat(against).isNotEmpty();
+      List<PlacedBet> kept = Backtester.run(book, scope, List.of(new Pattern("x", true, 0, "W", "any", "win", 10, List.of(rival))));
+      assertThat(kept).hasSize(all.size() - against.size()).noneMatch(b -> opponent(b).equals(rival));
+
+      /* A run pattern with the exclusion bets a subset of the same pattern
+         without it, and never a different game: the rival's games still feed
+         the run, so no bet moves to a later fixture. */
+      for (Pattern.Preset pr : Pattern.PRESETS) {
+        Pattern open = new Pattern("x", true, pr.n(), pr.trigger(), pr.venue(), pr.bet(), 10);
+        Pattern shut = new Pattern("x", true, pr.n(), pr.trigger(), pr.venue(), pr.bet(), 10, List.of(rival));
+        List<Long> expected = Backtester.run(book, scope, List.of(open)).stream()
+            .filter(b -> !opponent(b).equals(rival)).map(b -> b.fixture().id()).toList();
+        assertThat(Backtester.run(book, scope, List.of(shut)).stream().map(b -> b.fixture().id()).toList())
+            .as(pr.name()).isEqualTo(expected);
+      }
+    }
+
+    @Test
     void describeReadsAsASentence() {
-      assertThat(new Pattern("x", true, 2, "W", "home", "win", 10).describe())
+      assertThat(new Pattern("x", true, 2, "W", "home", "win", 10).describe(c -> c))
           .isEqualTo("After 2 wins in a row, bet on the team to win, home games only");
+      assertThat(new Pattern("x", true, 0, "W", "any", "lose", 10).describe(c -> c))
+          .isEqualTo("Every game, bet on the team to lose");
+      assertThat(new Pattern("x", true, 1, "L", "away", "win", 10, List.of("barcelona", "getafe", "girona"))
+          .describe(c -> c.substring(0, 1).toUpperCase() + c.substring(1)))
+          .isEqualTo("After a loss, bet on the team to win, away games only, not against Barcelona, Getafe and Girona");
     }
 
     @Test
@@ -235,6 +280,29 @@ class EngineTest {
       assertThat(seen).isPositive();
       var paused = new LiveEngine.Strategy(1, strat.competitions(), strat.teams(), strat.patterns(), false, strat.since());
       assertThat(LiveEngine.signals(book, season, paused, now.plus(DAY.multipliedBy(30)), lead)).isEmpty();
+    }
+
+    @Test
+    void anExcludedOpponentRaisesNoSignalAndNeverFiresOnTheRadar() {
+      Instant later = now.plus(DAY.multipliedBy(60));
+      List<Pattern> every = List.of(new Pattern("x", true, 0, "W", "any", "win", 10));
+      var open = new LiveEngine.Strategy(3, strat.competitions(), strat.teams(), every, true, strat.since());
+      List<LiveEngine.Signal> all = LiveEngine.signals(book, season, open, later, HOUR);
+      LiveEngine.Signal first = all.get(0);
+      String rival = first.home() ? first.game().away().code() : first.game().home().code();
+      var shut = new LiveEngine.Strategy(3, strat.competitions(), strat.teams(),
+          List.of(new Pattern("x", true, 0, "W", "any", "win", 10, List.of(rival))), true, strat.since());
+      List<LiveEngine.Signal> kept = LiveEngine.signals(book, season, shut, later, HOUR);
+      assertThat(kept).isNotEmpty().hasSizeLessThan(all.size())
+          .noneMatch(s -> (s.home() ? s.game().away() : s.game().home()).code().equals(rival));
+      for (Instant clock = now; clock.isBefore(later); clock = clock.plus(HOUR.multipliedBy(13))) {
+        for (LiveEngine.RadarRow r : LiveEngine.radar(book, season, shut, clock)) {
+          if (r.next() == null) continue;
+          boolean against = (r.next().home().code().equals(r.team().code()) ? r.next().away() : r.next().home()).code().equals(rival);
+          if (against) assertThat(r.fires()).isEmpty();
+          if (against) assertThat(r.closest()).isNull();
+        }
+      }
     }
 
     @Test
