@@ -8,3 +8,4 @@ frontend/.node/
 *.iml
 .vscode/
 .env
+*.tsbuildinfo
