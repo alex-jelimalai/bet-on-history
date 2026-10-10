@@ -1,4 +1,4 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { liveStrategy } from '../../test/fixtures';
 import { mockApi } from '../../test/mockApi';
@@ -29,5 +29,21 @@ describe('live alerts', () => {
     fireEvent.click(await screen.findByRole('tab', { name: /Live alerts/ }));
     expect(await screen.findByText('No live strategies yet')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Try a sample strategy/ })).toBeInTheDocument();
+  });
+
+  it('asks before stopping and removing a live strategy', async () => {
+    const { calls } = mockApi({ 'GET /api/live/strategies': [liveStrategy], 'DELETE /api/live/strategies/7': null });
+    renderApp();
+    fireEvent.click(await screen.findByRole('tab', { name: /Live alerts/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Stop and remove' }));
+
+    const dialog = screen.getByRole('alertdialog', { name: 'Stop and remove "Big six streaks"?' });
+    expect(within(dialog).getByText(/placed marks are removed/)).toBeInTheDocument();
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }));
+    expect(calls.some((c) => c.method === 'DELETE')).toBe(false);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Stop and remove' }));
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Stop and remove' }));
+    await waitFor(() => expect(calls.some((c) => c.method === 'DELETE' && c.path === '/api/live/strategies/7')).toBe(true));
   });
 });

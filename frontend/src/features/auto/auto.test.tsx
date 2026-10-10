@@ -1,5 +1,6 @@
-import { fireEvent, screen, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
+import { savedStrategy } from '../../test/fixtures';
 import { mockApi } from '../../test/mockApi';
 import { renderApp } from '../../test/render';
 
@@ -61,5 +62,37 @@ describe('auto patterns', () => {
     const run = calls.find((c) => c.method === 'POST' && c.path === '/api/backtest');
     const body = run?.body as { patterns: { exclude: string[] }[] };
     expect(body.patterns.map((p) => p.exclude)).toEqual([['liverpool'], []]);
+  });
+
+  it('asks before deleting a saved strategy', async () => {
+    const { calls } = mockApi({ 'GET /api/strategies': [savedStrategy], 'DELETE /api/strategies/3': null });
+    renderApp();
+    fireEvent.click(await screen.findByRole('tab', { name: /Auto patterns/ }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Delete saved strategy' }));
+
+    const dialog = screen.getByRole('alertdialog', { name: 'Delete "Arsenal bounces"?' });
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Cancel' }));
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(calls.some((c) => c.method === 'DELETE')).toBe(false);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Delete saved strategy' }));
+    fireEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Delete strategy' }));
+    await waitFor(() => expect(calls.some((c) => c.method === 'DELETE' && c.path === '/api/strategies/3')).toBe(true));
+  });
+
+  it('asks before deleting a pattern', async () => {
+    mockApi();
+    renderApp();
+    fireEvent.click(await screen.findByRole('tab', { name: /Auto patterns/ }));
+    await screen.findByText('Pattern 2');
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Delete pattern' })[1]);
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
+    expect(screen.getByText('Pattern 2')).toBeInTheDocument();
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Delete pattern' })[1]);
+    fireEvent.click(within(screen.getByRole('alertdialog', { name: 'Delete pattern 2?' })).getByRole('button', { name: 'Delete pattern' }));
+    await waitFor(() => expect(screen.queryByText('Pattern 2')).not.toBeInTheDocument());
   });
 });

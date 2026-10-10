@@ -5,6 +5,7 @@ import type { LiveStrategy, Mark, RadarRow, Signal } from '../../api/types';
 import { BellIcon, BoltIcon, CheckIcon, ClockIcon, PlusIcon, RadioIcon } from '../../components/Icons';
 import { useReference } from '../../components/Reference';
 import { EmptyState } from '../../components/Results';
+import { useConfirm } from '../../components/Confirm';
 import { useToast } from '../../components/Toasts';
 import { countdown, dayLocal, money, odds, plClass, shortDay, signed, timeLocal } from '../../lib/format';
 import { describePattern, findTrigger, LEADS, leadLabel, marketLabel, teamPick, triggerText } from '../../lib/text';
@@ -20,6 +21,7 @@ export function LivePanel() {
   const sim = useSim();
   const L = sim.live;
   const toast = useToast();
+  const confirm = useConfirm();
   const qc = useQueryClient();
   const label = L.season?.label ?? catalogue.liveSeason.label;
   const synthetic = L.season ? L.season.synthetic : catalogue.dataset.synthetic;
@@ -38,7 +40,19 @@ export function LivePanel() {
     mutationFn: ({ id, active }: { id: number; active: boolean }) => api.patchLive(id, { active }),
     onSuccess: L.refresh
   });
-  const removeMut = useMutation({ mutationFn: (id: number) => api.deleteLive(id), onSuccess: L.refresh });
+  const removeMut = useMutation({
+    mutationFn: (id: number) => api.deleteLive(id),
+    onSuccess: L.refresh,
+    onError: (e) => toast({ title: 'Could not remove the strategy', body: (e as Error).message })
+  });
+  async function remove(st: LiveStrategy) {
+    const ok = await confirm({
+      title: 'Stop and remove "' + st.name + '"?',
+      body: 'Its alerts stop straight away, and its alert history and placed marks are removed. This cannot be undone.' + (st.savedStrategyId != null ? ' The saved strategy it came from stays in your saved list.' : ''),
+      action: 'Stop and remove'
+    });
+    if (ok) removeMut.mutate(st.id);
+  }
 
   async function sample() {
     try {
@@ -173,7 +187,7 @@ export function LivePanel() {
           {L.strategies.map((st) => (
             <StrategyCard key={st.id} st={st} sigs={sigs} marks={marks} clock={L.clock} rows={board?.radar[String(st.id)] ?? []}
               onToggle={() => patchMut.mutate({ id: st.id, active: !st.active })}
-              onEdit={() => sim.openEditLive(st)} onRemove={() => removeMut.mutate(st.id)} />
+              onEdit={() => sim.openEditLive(st)} onRemove={() => remove(st)} />
           ))}
           <button type="button" className="btn btn-block" onClick={() => sim.setTab('auto')}><PlusIcon />Build another strategy</button>
         </div>

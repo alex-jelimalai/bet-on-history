@@ -1,5 +1,5 @@
 import type {
-  BacktestResult, Catalogue, Entrants, FixtureCard, FixturePreview, LiveBoard, LiveSeason, LiveStrategy, Meta, Reveal, Summary, TeamRef
+  BacktestResult, Catalogue, Entrants, FixtureCard, FixturePreview, LiveBoard, LiveSeason, LiveStrategy, Meta, Reveal, SavedStrategy, Summary, TeamRef
 } from '../api/types';
 
 /* Small, hand-made API responses for render tests. Shapes follow
@@ -116,6 +116,12 @@ export const NOW = Date.parse('2026-09-28T09:00:00Z');
 export const liveSeason: LiveSeason = {
   label: '2026/27', firstKickoff: '2026-08-15T11:30:00Z', lastKickoff: '2027-05-29T19:00:00Z',
   synthetic: true, demoClock: true, serverNow: '2026-09-28T09:00:00Z'
+};
+
+export const savedStrategy: SavedStrategy = {
+  id: 3, name: 'Arsenal bounces', scope: { competitions: ['EPL'], season: '2023/24', teams: ['arsenal'] },
+  patterns: [{ id: 'p1', on: true, n: 2, trigger: 'W', venue: 'any', bet: 'win', stake: 10, exclude: [] }],
+  bankroll: 1000, profit: 42.5, roi: 0.08, bets: 12, createdAt: '2026-09-01T00:00:00Z'
 };
 
 export const liveStrategy: LiveStrategy = {

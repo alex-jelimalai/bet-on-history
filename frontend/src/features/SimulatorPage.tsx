@@ -10,6 +10,7 @@ import { BoltIcon, LiveModeIcon, PlayIcon } from '../components/Icons';
 import { NotificationsPanel } from '../components/NotificationsPanel';
 import { ReferenceProvider, useReference } from '../components/Reference';
 import { ToastProvider, useToast } from '../components/Toasts';
+import { ConfirmProvider } from '../components/Confirm';
 import { AutoPanel, clonePatterns } from './auto/AutoPanel';
 import { GoLiveModal, type ModalState } from './live/GoLiveModal';
 import { LivePanel } from './live/LivePanel';
@@ -80,7 +81,9 @@ function Shell(props: { catalogue: Catalogue; meta: Meta; entrants: Entrants; us
   const onViewSignal = useCallback((id: string) => gotoRef.current(id), []);
   return (
     <ToastProvider onViewSignal={onViewSignal}>
-      <Inner {...props} tab={tab} setTab={setTab} gotoRef={gotoRef} />
+      <ConfirmProvider>
+        <Inner {...props} tab={tab} setTab={setTab} gotoRef={gotoRef} />
+      </ConfirmProvider>
     </ToastProvider>
   );
 }

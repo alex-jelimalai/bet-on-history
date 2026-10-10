@@ -10,6 +10,7 @@ import { NumberField } from '../../components/NumberField';
 import { CompTag, useReference } from '../../components/Reference';
 import { Bars, EmptyState, Notice, Notices, Step, Tiles } from '../../components/Results';
 import { CompetitionChips, SeasonSeg, TeamPicker } from '../../components/ScopePicker';
+import { useConfirm } from '../../components/Confirm';
 import { useToast } from '../../components/Toasts';
 import { dateUTC, money, odds, plClass, plural, signed } from '../../lib/format';
 import { copyScope, scopeTeams } from '../../lib/scope';
@@ -30,6 +31,7 @@ export function AutoPanel({ initialScope }: { initialScope: Scope }) {
   const { meta, catalogue } = useReference();
   const sim = useSim();
   const toast = useToast();
+  const confirm = useConfirm();
   const qc = useQueryClient();
   const [scope, setScopeState] = useState<Scope>(initialScope);
   const [bankroll, setBankroll] = useState(1000);
@@ -92,8 +94,22 @@ export function AutoPanel({ initialScope }: { initialScope: Scope }) {
   });
   const remove = useMutation({
     mutationFn: (id: number) => api.deleteStrategy(id),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['strategies'] })
+    onSuccess: () => qc.invalidateQueries({ queryKey: ['strategies'] }),
+    onError: (e) => toast({ title: 'Could not delete', body: (e as Error).message })
   });
+  async function deleteSaved(sv: SavedStrategy) {
+    const live = liveFor(sv.id);
+    const ok = await confirm({
+      title: 'Delete "' + sv.name + '"?',
+      body: 'This removes it from your saved strategies and cannot be undone.' + (live ? ' Its live version keeps running until you remove it on the Live alerts tab.' : ''),
+      action: 'Delete strategy'
+    });
+    if (ok) remove.mutate(sv.id);
+  }
+  async function deletePattern(p: Pattern, i: number) {
+    const ok = await confirm({ title: 'Delete pattern ' + (i + 1) + '?', body: describePattern(meta, p) + '. You will need to rebuild it to get it back.', action: 'Delete pattern' });
+    if (ok) updatePatterns(patterns.filter((x) => x.id !== p.id));
+  }
 
   function load(sv: SavedStrategy) {
     const snap = { name: sv.name, scope: { ...sv.scope }, patterns: clonePatterns(sv.patterns), bankroll: sv.bankroll };
@@ -115,7 +131,7 @@ export function AutoPanel({ initialScope }: { initialScope: Scope }) {
           <span className="pn">{'Pattern ' + (i + 1)}</span><span className="spacer"></span>
           <button type="button" className="icon-sm" title="Duplicate" aria-label="Duplicate pattern"
             onClick={() => { const c = makePattern(p); const next = patterns.slice(); next.splice(i + 1, 0, c); updatePatterns(next); }}><CopyIcon /></button>
-          <button type="button" className="icon-sm" title="Delete" aria-label="Delete pattern" onClick={() => updatePatterns(patterns.filter((x) => x.id !== p.id))}><TrashIcon /></button>
+          <button type="button" className="icon-sm" title="Delete" aria-label="Delete pattern" onClick={() => deletePattern(p, i)}><TrashIcon /></button>
         </div>
         <div className="sentence">
           {/* A run of 0 is an empty run, which every game satisfies, so the engine bets every game. */}
@@ -243,7 +259,7 @@ export function AutoPanel({ initialScope }: { initialScope: Scope }) {
                         <button type="button" className="btn btn-sm" onClick={() => load(sv)}>Load</button>
                         {live ? <button type="button" className="btn btn-sm" onClick={() => sim.setTab('live')}>View live</button>
                           : <button type="button" className="btn btn-sm btn-primary" onClick={() => sim.openGoLive({ name: sv.name, scope: sv.scope, patterns: sv.patterns, savedId: sv.id })}><RadioIcon />Go live</button>}
-                        <button type="button" className="icon-sm" aria-label="Delete saved strategy" onClick={() => remove.mutate(sv.id)}><TrashIcon /></button>
+                        <button type="button" className="icon-sm" aria-label="Delete saved strategy" onClick={() => deleteSaved(sv)}><TrashIcon /></button>
                       </div>
                     </div>
                   );
