@@ -510,7 +510,10 @@ export const de: Messages = {
     conceded: 'Kassiert',
     /* Sieg, Unentschieden, Niederlage, as German form guides print them. */
     result: { W: 'S', D: 'U', L: 'N' },
-    vs: (opp: string) => 'gegen ' + opp
+    vs: (opp: string) => 'gegen ' + opp,
+    info: (home: string, away: string) => 'Letzte fünf Spiele von ' + home + ' und ' + away,
+    loading: 'Form wird geladen.',
+    failed: 'Die Form konnte nicht geladen werden.'
   },
 
   football: {

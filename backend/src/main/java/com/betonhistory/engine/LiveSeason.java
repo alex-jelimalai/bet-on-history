@@ -28,15 +28,19 @@ public final class LiveSeason {
   private final String label;
   private final String sourceSeason;
   private final boolean synthetic;
+  private final Duration shift;
   private final List<LiveGame> games;
+  private final Map<String, LiveGame> byId = new HashMap<>();
   private final Map<String, List<LiveGame>> byTeam = new HashMap<>();
 
-  private LiveSeason(String label, String sourceSeason, boolean synthetic, List<LiveGame> games) {
+  private LiveSeason(String label, String sourceSeason, boolean synthetic, Duration shift, List<LiveGame> games) {
     this.label = label;
     this.sourceSeason = sourceSeason;
     this.synthetic = synthetic;
+    this.shift = shift;
     this.games = games;
     for (LiveGame g : games) {
+      byId.put(g.id(), g);
       byTeam.computeIfAbsent(g.home().code(), k -> new ArrayList<>()).add(g);
       byTeam.computeIfAbsent(g.away().code(), k -> new ArrayList<>()).add(g);
     }
@@ -54,21 +58,24 @@ public final class LiveSeason {
       return new LiveGame("L" + f.id(), f, ko, ko.plus(MATCH_LENGTH));
     }).sorted(Comparator.comparing(LiveGame::kickoff)).toList();
     int y = games.get(0).kickoff().atZone(ZoneOffset.UTC).getYear();
-    return new LiveSeason(y + "/" + String.format("%02d", (y + 1) % 100), source, true, games);
+    return new LiveSeason(y + "/" + String.format("%02d", (y + 1) % 100), source, true, shift, games);
   }
 
   public static LiveSeason real(FixtureBook book) {
     String source = book.seasons().get(book.seasons().size() - 1);
     List<LiveGame> games = book.all().stream().filter(f -> f.season().equals(source))
         .map(f -> new LiveGame("L" + f.id(), f, f.kickoff(), f.kickoff().plus(MATCH_LENGTH))).toList();
-    return new LiveSeason(source, source, false, games);
+    return new LiveSeason(source, source, false, Duration.ZERO, games);
   }
 
   public String label() { return label; }
   /** The stored season whose entrants and fixtures this calendar uses. */
   public String sourceSeason() { return sourceSeason; }
   public boolean synthetic() { return synthetic; }
+  /** How far the calendar is moved from the stored dates: whole weeks for a replay, zero for real data. */
+  public Duration shift() { return shift; }
   public List<LiveGame> games() { return games; }
+  public LiveGame game(String id) { return byId.get(id); }
   public List<LiveGame> teamGames(String code) { return byTeam.getOrDefault(code, List.of()); }
   public Instant first() { return games.get(0).kickoff(); }
   public Instant last() { return games.get(games.size() - 1).kickoff(); }

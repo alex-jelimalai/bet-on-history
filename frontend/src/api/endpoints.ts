@@ -1,7 +1,7 @@
 import { del, get, patch, post, put } from './client';
 import { registerTeams } from './teams';
 import type {
-  BacktestPreview, BacktestResult, Catalogue, Entrants, FixturePreview, LiveBoard, LiveSeason,
+  BacktestPreview, BacktestResult, Catalogue, Entrants, FixturePreview, LiveBoard, LiveForm, LiveSeason,
   LiveStrategy, LiveStrategyInput, LiveStrategyPatch, MarketId, Mark, Me, Meta, Pattern, RegisterInput,
   Reveal, SavedStrategy, Scope, ScopeFixtures, StrategyInput, Summary, User
 } from './types';
@@ -37,6 +37,8 @@ export const api = {
   deleteLive: (id: number) => del<void>('/api/live/strategies/' + id),
   board: (clock: number, lead: number) =>
     get<LiveBoard>('/api/live/board?clock=' + encodeURIComponent(new Date(clock).toISOString()) + '&lead=' + lead),
+  liveForm: (gameId: string, clock: number) =>
+    get<LiveForm>('/api/live/games/' + encodeURIComponent(gameId) + '/form?clock=' + encodeURIComponent(new Date(clock).toISOString())),
   mark: (signalId: string, mark: Mark) => put<void>('/api/live/marks/' + encodeURIComponent(signalId), { mark }),
   unmark: (signalId: string) => del<void>('/api/live/marks/' + encodeURIComponent(signalId)),
   nextAlert: (clock: number, lead: number) =>

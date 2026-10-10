@@ -507,7 +507,10 @@ export const fr: Messages = {
     scored: 'Buts marqués',
     conceded: 'Buts encaissés',
     result: { W: 'V', D: 'N', L: 'D' },
-    vs: (opp: string) => 'contre ' + opp
+    vs: (opp: string) => 'contre ' + opp,
+    info: (home: string, away: string) => 'Cinq derniers matchs : ' + home + ' et ' + away,
+    loading: 'Chargement de la forme.',
+    failed: 'Impossible de charger la forme.'
   },
 
   football: {

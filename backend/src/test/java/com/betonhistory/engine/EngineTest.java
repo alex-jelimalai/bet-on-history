@@ -326,6 +326,31 @@ class EngineTest {
     }
 
     @Test
+    void liveFormShowsOnlyResultsFinishedAtTheClockFromBeforeTheGame() {
+      List<LiveGame> games = season.teamGames("arsenal");
+      LiveGame done = games.get(10), next = games.get(11);
+      Instant justBefore = done.finish().minusSeconds(1);
+      assertThat(LiveEngine.form(book, season, next, "arsenal", justBefore, 5))
+          .hasSize(5).noneMatch(x -> x.outcome().fixture().id() == done.source().id())
+          .allMatch(x -> !x.kickoff().plus(LiveSeason.MATCH_LENGTH).isAfter(justBefore));
+      assertThat(LiveEngine.form(book, season, next, "arsenal", done.finish(), 5).get(0).outcome().fixture().id())
+          .isEqualTo(done.source().id());
+
+      List<LiveEngine.FormLine> late = LiveEngine.form(book, season, done, "arsenal", season.last().plus(DAY), 5);
+      assertThat(late).hasSize(5).allMatch(x -> x.kickoff().isBefore(done.kickoff()));
+      assertThat(late).extracting(LiveEngine.FormLine::kickoff).isSortedAccordingTo(java.util.Comparator.reverseOrder());
+    }
+
+    @Test
+    void liveFormBeforeTheSeasonStartsComesFromTheEarlierSeasonOnTheShiftedCalendar() {
+      LiveGame opener = season.teamGames("arsenal").get(0);
+      List<LiveEngine.FormLine> form = LiveEngine.form(book, season, opener, "arsenal", season.first(), 5);
+      assertThat(form).hasSize(5).allMatch(x -> x.kickoff().isBefore(season.first())
+          && x.kickoff().equals(x.outcome().fixture().kickoff().plus(season.shift()))
+          && !x.outcome().fixture().season().equals(season.sourceSeason()));
+    }
+
+    @Test
     void nextAlertLandsOnAnOpenAlertWindow() {
       Duration lead = HOUR.multipliedBy(3);
       Instant at = LiveEngine.nextAlert(book, season, List.of(strat), now, lead).orElseThrow();

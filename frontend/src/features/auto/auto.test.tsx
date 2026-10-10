@@ -32,6 +32,30 @@ describe('auto patterns', () => {
     expect(body.bankroll).toBe(1000);
   });
 
+  it('shows both sides\' last five behind each ledger row\'s info icon, fetched on first hover', async () => {
+    const { calls } = mockApi();
+    renderApp();
+    fireEvent.click(await screen.findByRole('tab', { name: /Auto patterns/ }));
+    await screen.findByText('Fires on 9 games');
+    fireEvent.click(screen.getByRole('button', { name: /Run simulation/ }));
+    const info = await screen.findByRole('button', { name: 'Last five games for Arsenal and Bayern Munchen' });
+    expect(calls.some((c) => c.path === '/api/fixtures/501/preview')).toBe(false);
+
+    fireEvent.pointerEnter(info, { pointerType: 'mouse' });
+    const tip = await screen.findByRole('tooltip');
+    expect(await within(tip).findByText('v Liverpool')).toBeInTheDocument();
+    expect(within(tip).getByText('09/03/2024')).toBeInTheDocument();
+    expect(within(tip).getByText('No earlier games on record.')).toBeInTheDocument();
+    expect(info).toHaveAttribute('aria-describedby', tip.id);
+
+    fireEvent.pointerLeave(info, { pointerType: 'mouse' });
+    expect(screen.queryByRole('tooltip')).toBeNull();
+    fireEvent.focus(info);
+    expect(await screen.findByRole('tooltip')).toBeInTheDocument();
+    fireEvent.keyDown(document, { key: 'Escape' });
+    expect(screen.queryByRole('tooltip')).toBeNull();
+  });
+
   it('bets every game when the pattern is set to every game', async () => {
     const { calls } = mockApi();
     renderApp();

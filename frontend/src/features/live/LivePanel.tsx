@@ -5,6 +5,7 @@ import type { LiveStrategy, Mark, RadarRow, Signal } from '../../api/types';
 import { BellIcon, BoltIcon, CheckIcon, ClockIcon, PlusIcon, RadioIcon } from '../../components/Icons';
 import { useReference } from '../../components/Reference';
 import { EmptyState } from '../../components/Results';
+import { FormInfo } from '../../components/FormInfo';
 import { useConfirm } from '../../components/Confirm';
 import { useToast } from '../../components/Toasts';
 import { countdown, dayLocal, money, odds, plClass, shortDay, signed, timeLocal } from '../../lib/format';
@@ -234,9 +235,13 @@ function SignalRow({ s, mark, clock, stratName, onMark }: { s: Signal; mark: Mar
     <div className={'signal ' + (s.state === 'due' && mark !== 'PLACED' ? 'due' : '')} id={'sig-' + domId(s.id)}>
       <div className="when-box">{when}</div>
       <div className="sig-main">
-        <div className="fx">
-          {s.home ? <><em>{g.home.name}</em>{R.vs('', g.away.name)}</> : <>{R.vs(g.home.name, '')}<em>{g.away.name}</em></>}
-          {s.state === 'settled' && g.homeGoals != null && <> <span className="num">{g.homeGoals + '-' + g.awayGoals}</span></>}
+        <div className="fx-line">
+          <div className="fx">
+            {s.home ? <><em>{g.home.name}</em>{R.vs('', g.away.name)}</> : <>{R.vs(g.home.name, '')}<em>{g.away.name}</em></>}
+            {s.state === 'settled' && g.homeGoals != null && <> <span className="num">{g.homeGoals + '-' + g.awayGoals}</span></>}
+          </div>
+          <FormInfo home={g.home.name} away={g.away.name} date={shortDay}
+            queryKey={['live-form', g.id, clock]} load={() => api.liveForm(g.id, clock)} />
         </div>
         <div className="why">{(stratName ? stratName + ': ' : '') + triggerText(meta, s.team.name, s.pattern) + ', ' + compName(g.competition) + (g.stage === 'LEAGUE' ? '' : ', ' + roundText(g))}</div>
         <div className="rec">

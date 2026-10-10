@@ -280,6 +280,16 @@ class ApiIT {
     }
     assertThat(due).as(board.get("signals").toString()).isNotNull();
     assertThat(due.get("game").get("homeGoals").isNull()).isTrue();
+
+    /* The form behind the info icon follows the same clock: Northfield's last
+       two wins are there, and nothing from after the server's time. */
+    JsonNode form = a.get("/api/live/games/" + due.get("game").get("id").asString() + "/form?clock=" + at).body();
+    JsonNode side = form.get(due.get("home").asBoolean() ? "home" : "away");
+    assertThat(side.size()).isBetween(2, 5);
+    assertThat(side.get(0).get("result").asString()).isEqualTo("W");
+    assertThat(side.get(1).get("result").asString()).isEqualTo("W");
+    for (JsonNode g : form.get("home")) assertThat(Instant.parse(g.get("kickoff").asString())).isBefore(current.nextKickoff());
+    assertThat(a.get("/api/live/games/L999999999/form").status()).isEqualTo(404);
     assertThat(a.post("/api/live/next-alert", Map.of("clock", at, "lead", 10_800_000)).status()).isEqualTo(200);
 
     String sig = java.net.URLEncoder.encode(due.get("id").asString(), java.nio.charset.StandardCharsets.UTF_8);

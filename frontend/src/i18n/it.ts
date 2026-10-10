@@ -506,7 +506,10 @@ export const it: Messages = {
     scored: 'Segnati',
     conceded: 'Subiti',
     result: { W: 'V', D: 'N', L: 'P' } as Record<'W' | 'D' | 'L', string>,
-    vs: (opp: string) => 'vs ' + opp
+    vs: (opp: string) => 'vs ' + opp,
+    info: (home: string, away: string) => 'Ultime cinque partite di ' + home + ' e ' + away,
+    loading: 'Caricamento della forma.',
+    failed: 'Impossibile caricare la forma.'
   },
 
   football: {

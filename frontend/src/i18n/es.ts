@@ -506,7 +506,10 @@ export const es: Messages = {
     scored: 'Marcados',
     conceded: 'Encajados',
     result: { W: 'V', D: 'E', L: 'D' },
-    vs: (opp: string) => 'vs. ' + opp
+    vs: (opp: string) => 'vs. ' + opp,
+    info: (home: string, away: string) => 'Últimos cinco partidos de ' + home + ' y ' + away,
+    loading: 'Cargando la forma.',
+    failed: 'No se pudo cargar la forma.'
   },
 
   football: {

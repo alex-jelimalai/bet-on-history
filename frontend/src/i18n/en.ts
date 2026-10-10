@@ -509,7 +509,10 @@ export const en = {
     scored: 'Scored',
     conceded: 'Conceded',
     result: { W: 'W', D: 'D', L: 'L' } as Record<'W' | 'D' | 'L', string>,
-    vs: (opp: string) => 'v ' + opp
+    vs: (opp: string) => 'v ' + opp,
+    info: (home: string, away: string) => 'Last five games for ' + home + ' and ' + away,
+    loading: 'Loading form.',
+    failed: 'The form could not be loaded.'
   },
 
   /* Football and betting vocabulary, keyed by the API's stable ids. */

@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-import { liveStrategy } from '../../test/fixtures';
+import { liveStrategy, preview } from '../../test/fixtures';
 import { mockApi } from '../../test/mockApi';
 import { renderApp } from '../../test/render';
 
@@ -21,6 +21,23 @@ describe('live alerts', () => {
     fireEvent.click(within(feed).getByRole('button', { name: /I placed it/ }));
     await screen.findByText('Bet now');
     expect(calls.some((c) => c.method === 'PUT' && c.path.startsWith('/api/live/marks/') && (c.body as { mark: string }).mark === 'PLACED')).toBe(true);
+  });
+
+  it('shows each side\'s last five at the demo clock behind an alert\'s info icon', async () => {
+    const form = { home: preview.home.form, away: [] };
+    const { calls } = mockApi({ 'GET /api/live/strategies': [liveStrategy], 'GET /api/live/games/L401/form': form });
+    renderApp();
+    fireEvent.click(await screen.findByRole('tab', { name: /Live alerts/ }));
+    const feed = (await screen.findByText('Bet now')).closest('.feed') as HTMLElement;
+    fireEvent.click(await within(feed).findByRole('button', { name: 'Last five games for Arsenal and Liverpool' }));
+
+    const tip = await screen.findByRole('tooltip');
+    expect(await within(tip).findByText('v Bayern Munchen')).toBeInTheDocument();
+    expect(within(tip).getByText('No earlier games on record.')).toBeInTheDocument();
+    const call = calls.find((c) => c.path === '/api/live/games/L401/form');
+    expect(call).toBeDefined();
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByRole('tooltip')).toBeNull();
   });
 
   it('offers a sample strategy when nothing is live', async () => {

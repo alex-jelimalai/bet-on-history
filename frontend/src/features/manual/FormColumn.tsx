@@ -1,4 +1,5 @@
 import type { SidePreview } from '../../api/types';
+import { FormPills } from '../../components/FormInfo';
 import { CompTag, useReference } from '../../components/Reference';
 import { dayUTC } from '../../lib/format';
 import { roundText } from '../../lib/text';
@@ -11,20 +12,13 @@ export function FormColumn({ side, following }: { side: SidePreview; following: 
   const games = side.form;
   let pts = 0, gf = 0, ga = 0;
   games.forEach((o) => { pts += o.result === 'W' ? 3 : o.result === 'D' ? 1 : 0; gf += o.goalsFor; ga += o.goalsAgainst; });
-  const pills = [];
-  for (let i = 0; i < 5; i++) {
-    const o = games[i];
-    pills.push(o
-      ? <span key={i} className={'fp ' + o.result} title={R[o.result] + ' ' + o.goalsFor + '-' + o.goalsAgainst + ' ' + t.form.vs(o.opponent) + ', ' + compName(o.competition)}>{R[o.result]}</span>
-      : <span key={i} className="fp none" title={t.form.noEarlier}></span>);
-  }
   return (
     <div className="form-col">
       <div className="form-head">
         <strong>{side.team.name}</strong>
         {following && <span className="yours tag" style={{ height: 20, fontSize: 11, padding: '0 8px' }}>{t.manual.following}</span>}
         <span className="spacer"></span>
-        <span className="pills" aria-label={t.form.lastFive}>{pills}</span>
+        <FormPills games={games} />
       </div>
       <div className="form-list">
         {games.length ? games.map((o) => (

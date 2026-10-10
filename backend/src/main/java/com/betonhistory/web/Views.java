@@ -19,9 +19,12 @@ final class Views {
         f.leg(), f.neutral(), f.kickoff(), team(f.home()), team(f.away()));
   }
 
-  static Dto.FormGame form(Outcome o) {
+  static Dto.FormGame form(Outcome o) { return form(o, o.fixture().kickoff()); }
+
+  /** `kickoff` is the date to show, which on the live calendar may be shifted from the stored one. */
+  static Dto.FormGame form(Outcome o, Instant kickoff) {
     Fixture f = o.fixture();
-    return new Dto.FormGame(f.id(), f.kickoff(), f.competition(), f.stage().name(), f.round(), f.roundLabel(),
+    return new Dto.FormGame(f.id(), kickoff, f.competition(), f.stage().name(), f.round(), f.roundLabel(),
         f.groupLabel(), f.leg(), o.home(), f.neutral(),
         o.opponent().name(), o.goalsFor(), o.goalsAgainst(), String.valueOf(o.result()));
   }

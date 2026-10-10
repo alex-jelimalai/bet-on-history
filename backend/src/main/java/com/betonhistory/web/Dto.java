@@ -116,6 +116,8 @@ public final class Dto {
   public record LiveBoard(Instant clock, int seasonWeek, List<SignalDto> signals, Map<String, List<RadarRowDto>> radar,
                           Map<String, String> marks) {}
 
+  public record LiveForm(List<FormGame> home, List<FormGame> away) {}
+
   public record MarkRequest(String mark) {}
 
   public record NextAlertRequest(Instant clock, long lead) {}

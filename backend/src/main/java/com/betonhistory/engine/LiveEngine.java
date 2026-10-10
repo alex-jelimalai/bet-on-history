@@ -32,6 +32,9 @@ public final class LiveEngine {
 
   public record RadarRow(Team team, LiveGame next, LiveGame waits, List<Integer> fires, Closest closest) {}
 
+  /** A past result, dated as the live calendar shows it. */
+  public record FormLine(Outcome outcome, Instant kickoff) {}
+
   private static final Duration HORIZON = Duration.ofDays(28);
 
   private LiveEngine() {}
@@ -126,6 +129,33 @@ public final class LiveEngine {
       rows.add(new RadarRow(team, next, null, fires, closest));
     }
     return rows;
+  }
+
+  /**
+   * The team's last `n` results from before `game` that are known at `clock`,
+   * in any competition, most recent first. A game counts only once it has
+   * finished at the clock, so an upcoming game's form never shows a result
+   * the clock has not reached. Like the manual form guide it reaches back into
+   * earlier seasons, moved by the calendar's shift so the dates line up, which
+   * gives a club's first games of the live season a form guide too.
+   */
+  public static List<FormLine> form(FixtureBook book, LiveSeason season, LiveGame game, String code, Instant clock, int n) {
+    List<FormLine> out = new ArrayList<>(n);
+    List<LiveGame> games = season.teamGames(code);
+    for (int i = games.size() - 1; i >= 0 && out.size() < n; i--) {
+      LiveGame g = games.get(i);
+      if (g.kickoff().isBefore(game.kickoff()) && g.settledAt(clock)) out.add(new FormLine(Outcome.of(g.source(), code), g.kickoff()));
+    }
+    Instant start = season.first().minus(season.shift());
+    List<Fixture> earlier = book.teamFixtures(code);
+    for (int i = earlier.size() - 1; i >= 0 && out.size() < n; i--) {
+      Fixture f = earlier.get(i);
+      Instant kickoff = f.kickoff().plus(season.shift());
+      if (f.played() && f.kickoff().isBefore(start) && !clock.isBefore(kickoff.plus(LiveSeason.MATCH_LENGTH))) {
+        out.add(new FormLine(Outcome.of(f, code), kickoff));
+      }
+    }
+    return out;
   }
 
   /**

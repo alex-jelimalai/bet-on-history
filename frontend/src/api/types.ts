@@ -252,6 +252,7 @@ export interface RadarRow {
   fires: number[];
   closest: { pattern: number; need: number } | null;
 }
+export interface LiveForm { home: FormGame[]; away: FormGame[] }
 export type Mark = 'PLACED' | 'DISMISSED';
 export interface LiveBoard {
   clock: string;

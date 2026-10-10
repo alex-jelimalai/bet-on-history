@@ -511,7 +511,10 @@ export const ro: Messages = {
     scored: 'Marcate',
     conceded: 'Primite',
     result: { W: 'V', D: 'E', L: 'Î' },
-    vs: (opp: string) => 'vs ' + opp
+    vs: (opp: string) => 'vs ' + opp,
+    info: (home: string, away: string) => 'Ultimele cinci meciuri pentru ' + home + ' și ' + away,
+    loading: 'Se încarcă forma.',
+    failed: 'Forma nu a putut fi încărcată.'
   },
 
   football: {

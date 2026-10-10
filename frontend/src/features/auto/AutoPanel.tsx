@@ -7,6 +7,7 @@ import type { BacktestResult, Pattern, SavedStrategy, Scope } from '../../api/ty
 import { BoltIcon, ChartIcon, CopyIcon, EyeIcon, PlusIcon, RadioIcon, TrashIcon } from '../../components/Icons';
 import { BalanceChart } from '../../components/LineChart';
 import { NumberField } from '../../components/NumberField';
+import { FormInfo } from '../../components/FormInfo';
 import { CompTag, useReference } from '../../components/Reference';
 import { Bars, EmptyState, Notice, Notices, Step, Tiles } from '../../components/Results';
 import { CompetitionChips, SeasonSeg, TeamPicker } from '../../components/ScopePicker';
@@ -17,6 +18,10 @@ import { copyScope, scopeTeams } from '../../lib/scope';
 import { betLabel, describePattern, findBet, marketLabel, presetText, teamPick, teamsSummary, triggerLabel, triggerText, venueLabel } from '../../lib/text';
 import { msgs, useT } from '../../i18n';
 import { useSim } from '../SimContext';
+
+/* The ledger's form tooltip reuses the manual-play preview, which already
+   holds both sides' last five from before kick-off. */
+const ledgerForm = (id: number) => api.preview(id).then((p) => ({ home: p.home.form, away: p.away.form }));
 
 const PAGE = 25;
 let seq = 0;
@@ -386,7 +391,9 @@ function Ledger({ result, ran, filter, setFilter, page, setPage }: ResultsProps)
               return (
                 <tr key={pg * PAGE + i} className={b.won ? 'won' : 'lost'}>
                   <td>{dateUTC(b.fixture.kickoff)}</td>
-                  <td>{R.vs(b.fixture.home.name, b.fixture.away.name)} <CompTag code={b.fixture.competition} /></td>
+                  <td>{R.vs(b.fixture.home.name, b.fixture.away.name)} <CompTag code={b.fixture.competition} />{' '}
+                    <FormInfo home={b.fixture.home.name} away={b.fixture.away.name} date={dateUTC}
+                      queryKey={['ledger-form', b.fixture.id]} load={() => ledgerForm(b.fixture.id)} /></td>
                   <td className="num">{b.homeGoals + '-' + b.awayGoals}</td>
                   <td><span className="muted">{'P' + (b.pattern + 1)}</span> {triggerText(meta, b.team.name, p)}</td>
                   <td>{teamPick(b.team.name, p.bet) + ' '}<span className="muted">{'(' + marketLabel(meta, b.market) + ')'}</span></td>

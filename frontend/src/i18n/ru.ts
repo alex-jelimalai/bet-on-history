@@ -515,7 +515,10 @@ export const ru: Messages = {
     scored: 'Забито',
     conceded: 'Пропущено',
     result: { W: 'В', D: 'Н', L: 'П' },
-    vs: (opp: string) => opp
+    vs: (opp: string) => opp,
+    info: (home: string, away: string) => 'Последние пять матчей: ' + home + ' и ' + away,
+    loading: 'Загружаем форму.',
+    failed: 'Не удалось загрузить форму.'
   },
 
   football: {

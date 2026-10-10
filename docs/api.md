@@ -188,6 +188,9 @@ interface BacktestResult {
 }
 ```
 
+Each ledger row's form tooltip reads the sides' last five from
+`GET /api/fixtures/{id}/preview` (manual play), fetched when it is first opened.
+
 `GET /api/strategies`, `POST /api/strategies`, `DELETE /api/strategies/{id}`.
 Posting runs the backtest and records its headline numbers.
 
@@ -264,6 +267,16 @@ interface LiveBoard {
   radar: Record<string, RadarRow[]>;          // by strategy id
   marks: Record<string, 'PLACED' | 'DISMISSED'>;
 }
+```
+
+`GET /api/live/games/{id}/form?clock=...`: each side's last five results before
+the game, in any competition, most recent first, counting only games finished at
+the clock. Before the live season has five, earlier seasons fill the gap, dated on
+the same calendar (shifted by the same whole weeks for a synthetic dataset). `404`
+for an unknown game id.
+
+```ts
+interface LiveForm { home: FormGame[]; away: FormGame[] }   // FormGame as in manual play
 ```
 
 `PUT /api/live/marks/{signalId}` body `{ mark: 'PLACED' | 'DISMISSED' }`,

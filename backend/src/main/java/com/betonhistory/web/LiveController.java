@@ -4,6 +4,7 @@ import com.betonhistory.account.SessionUser;
 import com.betonhistory.data.Catalogue;
 import com.betonhistory.data.CatalogueService;
 import com.betonhistory.engine.LiveEngine;
+import com.betonhistory.engine.LiveGame;
 import com.betonhistory.engine.LiveSeason;
 import com.betonhistory.engine.Pattern;
 import com.betonhistory.strategy.LiveStrategyRecord;
@@ -42,6 +43,7 @@ public class LiveController {
 
   private static final int MAX_LIVE = 50;
   private static final Duration MAX_LEAD = Duration.ofDays(7);
+  private static final int FORM_GAMES = 5;
 
   private final CatalogueService catalogue;
   private final LiveStrategyRepository live;
@@ -120,6 +122,16 @@ public class LiveController {
     return new Dto.LiveBoard(at, season.week(at), signals, radar, live.marks(me.id()));
   }
 
+  @GetMapping("/games/{id}/form")
+  Dto.LiveForm form(@PathVariable String id, @RequestParam(required = false) Instant clock) {
+    Catalogue c = Validate.loaded(catalogue.current());
+    LiveSeason season = season(c);
+    LiveGame g = season.game(id);
+    if (g == null) throw ApiException.notFound("game.missing");
+    Instant at = clockFor(season, clock);
+    return new Dto.LiveForm(form(c, season, g, g.home().code(), at), form(c, season, g, g.away().code(), at));
+  }
+
   @PutMapping("/marks/{signalId}")
   ResponseEntity<Void> mark(@AuthenticationPrincipal SessionUser me, @PathVariable String signalId, @RequestBody Dto.MarkRequest body) {
     if (body == null || !("PLACED".equals(body.mark()) || "DISMISSED".equals(body.mark()))) throw ApiException.badRequest("live.mark");
@@ -140,6 +152,11 @@ public class LiveController {
     List<LiveEngine.Strategy> strategies = live.list(me.id()).stream().map(LiveStrategyRecord::engine).toList();
     return new Dto.NextAlert(LiveEngine.nextAlert(c.book(), season, strategies, clockFor(season, body.clock()),
         lead(body.lead())).orElse(null));
+  }
+
+  private static List<Dto.FormGame> form(Catalogue c, LiveSeason season, LiveGame g, String code, Instant at) {
+    return LiveEngine.form(c.book(), season, g, code, at, FORM_GAMES).stream()
+        .map(x -> Views.form(x.outcome(), x.kickoff())).toList();
   }
 
   /* Every alert is labelled with its strategy's name, so two strategies of
