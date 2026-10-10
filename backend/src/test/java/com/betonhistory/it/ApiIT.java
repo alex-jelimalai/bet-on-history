@@ -290,4 +290,27 @@ class ApiIT {
     assertThat(a.patch("/api/live/strategies/" + sid, Map.of("active", false)).body().get("active").asBoolean()).isFalse();
     assertThat(a.get("/api/live/board?clock=" + at).body().get("signals")).isEmpty();
   }
+
+  @Test
+  void liveStrategyNamesAreDistinctForEachUser() {
+    Browser a = signedIn(), other = signedIn();
+    Map<String, Object> body = Map.of("name", "Streaks", "competitions", List.of("EPL"), "teams", SeasonFiles.CODES,
+        "patterns", PATTERNS);
+    long first = a.post("/api/live/strategies", body).body().get("id").asLong();
+
+    /* Alerts are labelled by strategy name, so a second "streaks" would be
+       ambiguous. Another user may use the name. */
+    var again = a.post("/api/live/strategies", new java.util.HashMap<>(body) {{ put("name", "  STREAKS "); }});
+    assertThat(again.status()).isEqualTo(400);
+    assertThat(again.body().get("message").asString())
+        .isEqualTo("You already have a live strategy called \"STREAKS\". Pick another name so you can tell their alerts apart.");
+    assertThat(other.post("/api/live/strategies", body).status()).isEqualTo(201);
+
+    var bounces = a.post("/api/live/strategies", new java.util.HashMap<>(body) {{ put("name", "Bounces"); }});
+    long second = bounces.body().get("id").asLong();
+    assertThat(a.patch("/api/live/strategies/" + second, Map.of("name", "streaks")).status()).isEqualTo(400);
+    assertThat(a.patch("/api/live/strategies/" + second, Map.of("name", "Bounces")).status()).isEqualTo(200);
+    assertThat(a.patch("/api/live/strategies/" + first, Map.of("name", "Streaks and wins")).status()).isEqualTo(200);
+    assertThat(a.patch("/api/live/strategies/" + second, Map.of("name", "Streaks")).status()).isEqualTo(200);
+  }
 }

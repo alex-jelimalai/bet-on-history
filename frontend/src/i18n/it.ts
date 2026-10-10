@@ -473,6 +473,7 @@ export const it: Messages = {
     alertBody: (pick: string, o: string, stake: string, kickoff: string) => pick + ' a quota ' + o + ', puntata ' + stake + ". Calcio d'inizio " + kickoff + '.',
     defaultName: 'Strategia live',
     isLive: (name: string) => '"' + name + '" è live',
+    nameTaken: (name: string) => 'Hai già una strategia live chiamata "' + name + '". Scegli un altro nome per distinguerne gli avvisi.',
     watching: (teams: string, lead: string) => 'Segue ' + teams + '. Riceverai un avviso ' + lead + ' prima di ogni partita scelta da uno schema.',
     updated: 'Strategia live aggiornata',
     nowFollowing: (teams: string) => 'Ora segue ' + teams + '.',

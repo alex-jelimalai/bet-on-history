@@ -478,6 +478,7 @@ export const ro: Messages = {
     alertBody: (pick: string, o: string, stake: string, kickoff: string) => pick + ' la cota ' + o + ', miză ' + stake + '. Start ' + kickoff + '.',
     defaultName: 'Strategie live',
     isLive: (name: string) => '„' + name + '” este live',
+    nameTaken: (name: string) => 'Ai deja o strategie live numită „' + name + '”. Alege alt nume ca să le poți deosebi alertele.',
     watching: (teams: string, lead: string) => 'Urmărește ' + teams + '. Vei primi o alertă cu ' + lead + ' înainte de orice meci ales de un tipar.',
     updated: 'Strategie live actualizată',
     nowFollowing: (teams: string) => 'Acum urmărește ' + teams + '.',

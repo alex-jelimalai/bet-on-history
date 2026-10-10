@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A user's live strategies have distinct names, ignoring case, because each
+     alert is labelled with its strategy's name. Strategies that already share
+     a name keep the oldest as it is; the others get " (2)", " (3)" and so on,
+     cut to fit the 60 characters. -->
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+  <changeSet id="004-live-strategy-names" author="bet-on-history">
+    <sql splitStatements="false">
+      DO $$
+      DECLARE
+        r         record;
+        n         int;
+        candidate text;
+      BEGIN
+        FOR r IN
+          SELECT id, user_id, name FROM (
+            SELECT id, user_id, name, created_at,
+                   row_number() OVER (PARTITION BY user_id, lower(name) ORDER BY created_at, id) AS k
+            FROM live_strategy) dup
+          WHERE k > 1 ORDER BY created_at, id
+        LOOP
+          n := 2;
+          LOOP
+            candidate := left(r.name, 60 - length(' (' || n || ')')) || ' (' || n || ')';
+            EXIT WHEN NOT EXISTS (SELECT 1 FROM live_strategy
+                                  WHERE user_id = r.user_id AND lower(name) = lower(candidate));
+            n := n + 1;
+          END LOOP;
+          UPDATE live_strategy SET name = candidate WHERE id = r.id;
+        END LOOP;
+      END $$;
+    </sql>
+    <sql>
+      CREATE UNIQUE INDEX live_strategy_user_name_uq ON live_strategy (user_id, lower(name));
+    </sql>
+  </changeSet>
+</databaseChangeLog>

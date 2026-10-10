@@ -16,6 +16,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -68,8 +69,13 @@ public class LiveController {
     List<String> comps = competitions(c, body.competitions());
     List<String> teams = teams(body.teams());
     List<Pattern> patterns = Validate.patterns(body.patterns());
-    long id = live.create(me.id(), body.savedStrategyId(), Validate.name(body.name()), comps, teams, patterns,
-        clockFor(season(c), body.clock()));
+    String name = freeName(me, Validate.name(body.name()), null);
+    long id;
+    try {
+      id = live.create(me.id(), body.savedStrategyId(), name, comps, teams, patterns, clockFor(season(c), body.clock()));
+    } catch (DuplicateKeyException e) {
+      throw nameTaken(name);
+    }
     return ResponseEntity.status(HttpStatus.CREATED).body(live.find(me.id(), id).orElseThrow());
   }
 
@@ -78,11 +84,15 @@ public class LiveController {
     Catalogue c = Validate.loaded(catalogue.current());
     LiveStrategyRecord r = live.find(me.id(), id).orElseThrow(() -> ApiException.notFound("live.missing"));
     LiveStrategyRecord next = new LiveStrategyRecord(r.id(), r.savedStrategyId(),
-        body.name() == null ? r.name() : Validate.name(body.name()),
+        body.name() == null ? r.name() : freeName(me, Validate.name(body.name()), r.id()),
         body.competitions() == null ? r.competitions() : competitions(c, body.competitions()),
         body.teams() == null ? r.teams() : teams(body.teams()),
         r.patterns(), body.active() == null ? r.active() : body.active(), r.since());
-    live.update(me.id(), next);
+    try {
+      live.update(me.id(), next);
+    } catch (DuplicateKeyException e) {
+      throw nameTaken(next.name());
+    }
     return next;
   }
 
@@ -131,6 +141,16 @@ public class LiveController {
     return new Dto.NextAlert(LiveEngine.nextAlert(c.book(), season, strategies, clockFor(season, body.clock()),
         lead(body.lead())).orElse(null));
   }
+
+  /* Every alert is labelled with its strategy's name, so two strategies of
+     one user may not share one. The unique index backs this up when two
+     requests race. */
+  private String freeName(SessionUser me, String name, Long except) {
+    if (live.nameTaken(me.id(), name, except)) throw nameTaken(name);
+    return name;
+  }
+
+  private static ApiException nameTaken(String name) { return ApiException.badRequest("live.name.taken", name); }
 
   private static LiveSeason season(Catalogue c) {
     if (c.liveSeason() == null) throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "live.season.none");

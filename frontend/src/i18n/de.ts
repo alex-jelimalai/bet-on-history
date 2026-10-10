@@ -476,6 +476,7 @@ export const de: Messages = {
     alertBody: (pick: string, o: string, stake: string, kickoff: string) => pick + ' zur Quote ' + o + ', Einsatz ' + stake + '. Anstoß ' + kickoff + '.',
     defaultName: 'Live-Strategie',
     isLive: (name: string) => '"' + name + '" ist live',
+    nameTaken: (name: string) => 'Du hast schon eine Live-Strategie namens "' + name + '". Wähle einen anderen Namen, damit du ihre Alarme auseinanderhalten kannst.',
     watching: (teams: string, lead: string) => 'Beobachtet ' + teams + '. Du wirst ' + lead + ' vor jedem Spiel benachrichtigt, das ein Muster auswählt.',
     updated: 'Live-Strategie aktualisiert',
     nowFollowing: (teams: string) => 'Folgt jetzt ' + teams + '.',

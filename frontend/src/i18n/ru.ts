@@ -482,6 +482,7 @@ export const ru: Messages = {
     alertBody: (pick: string, o: string, stake: string, kickoff: string) => pick + ' с коэф. ' + o + ', ставка ' + stake + '. Начало: ' + kickoff + '.',
     defaultName: 'Отслеживаемая стратегия',
     isLive: (name: string) => '«' + name + '» отслеживается',
+    nameTaken: (name: string) => 'У вас уже есть отслеживаемая стратегия «' + name + '». Выберите другое название, чтобы различать их сигналы.',
     watching: (teams: string, lead: string) => 'Следим за командами: ' + teams + '. Вы получите оповещение за ' + lead + ' до каждого матча, выбранного правилом.',
     updated: 'Отслеживаемая стратегия обновлена',
     nowFollowing: (teams: string) => 'Теперь отслеживаются: ' + teams + '.',

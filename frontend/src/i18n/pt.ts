@@ -474,6 +474,7 @@ export const pt: Messages = {
     alertBody: (pick: string, o: string, stake: string, kickoff: string) => pick + ' com odd ' + o + ', montante ' + stake + '. Início ' + kickoff + '.',
     defaultName: 'Estratégia ao vivo',
     isLive: (name: string) => '"' + name + '" está ao vivo',
+    nameTaken: (name: string) => 'Já tens uma estratégia ao vivo chamada "' + name + '". Escolhe outro nome para distinguires os alertas.',
     watching: (teams: string, lead: string) => 'A acompanhar ' + teams + '. Vais receber um alerta ' + lead + ' antes de cada jogo que um padrão escolher.',
     updated: 'Estratégia ao vivo atualizada',
     nowFollowing: (teams: string) => 'Agora a seguir ' + teams + '.',

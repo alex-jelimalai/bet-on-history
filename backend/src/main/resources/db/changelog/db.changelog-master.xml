@@ -9,4 +9,5 @@
   <include file="db/changelog/001-reference-data.xml"/>
   <include file="db/changelog/002-accounts.xml"/>
   <include file="db/changelog/003-strategies.xml"/>
+  <include file="db/changelog/004-live-strategy-names.xml"/>
 </databaseChangeLog>

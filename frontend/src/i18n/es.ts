@@ -473,6 +473,7 @@ export const es: Messages = {
     alertBody: (pick: string, o: string, stake: string, kickoff: string) => pick + ' a cuota ' + o + ', importe ' + stake + '. Inicio: ' + kickoff + '.',
     defaultName: 'Estrategia en directo',
     isLive: (name: string) => '"' + name + '" está en directo',
+    nameTaken: (name: string) => 'Ya tienes una estrategia en directo llamada "' + name + '". Elige otro nombre para distinguir sus alertas.',
     watching: (teams: string, lead: string) => 'Siguiendo a ' + teams + '. Te avisaremos ' + lead + ' antes de cada partido que elija un patrón.',
     updated: 'Estrategia en directo actualizada',
     nowFollowing: (teams: string) => 'Ahora sigues a ' + teams + '.',

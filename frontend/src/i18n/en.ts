@@ -476,6 +476,7 @@ export const en = {
     alertBody: (pick: string, o: string, stake: string, kickoff: string) => pick + ' at ' + o + ', stake ' + stake + '. Kick-off ' + kickoff + '.',
     defaultName: 'Live strategy',
     isLive: (name: string) => '"' + name + '" is live',
+    nameTaken: (name: string) => 'You already have a live strategy called "' + name + '". Pick another name so you can tell their alerts apart.',
     watching: (teams: string, lead: string) => 'Watching ' + teams + '. You will be alerted ' + lead + ' before any game a pattern picks.',
     updated: 'Live strategy updated',
     nowFollowing: (teams: string) => 'Now following ' + teams + '.',

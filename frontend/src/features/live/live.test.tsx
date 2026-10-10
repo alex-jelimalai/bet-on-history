@@ -31,6 +31,26 @@ describe('live alerts', () => {
     expect(screen.getByRole('button', { name: /Try a sample strategy/ })).toBeInTheDocument();
   });
 
+  it('will not give two live strategies the same name', async () => {
+    const second = { ...liveStrategy, id: 8, name: 'Weekend draws' };
+    const { calls } = mockApi({ 'GET /api/live/strategies': [liveStrategy, second] });
+    renderApp();
+    fireEvent.click(await screen.findByRole('tab', { name: /Live alerts/ }));
+    fireEvent.click((await screen.findAllByRole('button', { name: 'Edit leagues and teams' }))[1]);
+
+    const dialog = screen.getByRole('dialog');
+    const name = within(dialog).getByLabelText('Name');
+    fireEvent.change(name, { target: { value: ' big six STREAKS ' } });
+    expect(within(dialog).getByText(/You already have a live strategy called "big six STREAKS"/)).toBeInTheDocument();
+    expect(name).toHaveAttribute('aria-invalid', 'true');
+    expect(within(dialog).getByRole('button', { name: 'Save changes' })).toBeDisabled();
+
+    fireEvent.change(name, { target: { value: 'Weekend draws' } });
+    expect(within(dialog).queryByText(/You already have/)).toBeNull();
+    await waitFor(() => expect(within(dialog).getByRole('button', { name: 'Save changes' })).toBeEnabled());
+    expect(calls.some((c) => c.method === 'PATCH')).toBe(false);
+  });
+
   it('asks before stopping and removing a live strategy', async () => {
     const { calls } = mockApi({ 'GET /api/live/strategies': [liveStrategy], 'DELETE /api/live/strategies/7': null });
     renderApp();

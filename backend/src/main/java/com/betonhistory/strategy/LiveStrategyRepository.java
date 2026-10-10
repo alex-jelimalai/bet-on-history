@@ -39,6 +39,14 @@ public class LiveStrategyRepository {
         .param("u", userId).param("id", id).query(this::row).optional();
   }
 
+  /** Whether the user has another live strategy with this name, ignoring case. `except` is the one being renamed. */
+  public boolean nameTaken(long userId, String name, Long except) {
+    return jdbc.sql("""
+            SELECT EXISTS (SELECT 1 FROM live_strategy
+                           WHERE user_id = :u AND lower(name) = lower(:name) AND (CAST(:except AS BIGINT) IS NULL OR id <> :except))""")
+        .param("u", userId).param("name", name).param("except", except).query(Boolean.class).single();
+  }
+
   public long create(long userId, Long savedStrategyId, String name, List<String> competitions, List<String> teams,
                      List<Pattern> patterns, Instant since) {
     var keys = new GeneratedKeyHolder();
