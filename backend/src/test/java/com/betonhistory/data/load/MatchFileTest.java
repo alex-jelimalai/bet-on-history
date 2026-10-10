@@ -9,6 +9,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -125,6 +126,94 @@ class MatchFileTest {
         "E0,12/09/2020,15:00,Northfield,Harbour City,1,0,H,1.00,3.40,3.60,1.90,1.95,2.10,n/a,3.50"), EPL);
     assertThat(mf.matches().get(0).prices()).isEmpty();
     assertThat(mf.warnings()).containsExactly("2 incomplete or unusable 1X2 price sets were left out");
+  }
+
+  @Test
+  void upcomingGamesAreReadForTheLeagueOnly() {
+    /* The fixtures file lists every division and has no score columns. A
+       broken row in another division does not matter to this league. */
+    byte[] fixtures = String.join("\r\n", "\ufeffDiv,Date,Time,HomeTeam,AwayTeam,AvgH,AvgD,AvgA",
+        "SP1,10/10/2020,20:00,Costa Azul,Sierra Alta,2.10,3.30,3.40",
+        "E0,10/10/2020,15:00,Northfield,Harbour City,1.90,3.50,4.10",
+        "E1,99/99/2020,xx,Kingsbridge,Kingsbridge,,,",
+        "E0,11/10/2020,16:30,Kingsbridge,Westmoor Rovers,2.60,3.20,2.80").getBytes(StandardCharsets.UTF_8);
+    MatchFile.Name name = new MatchFile.Name("fixtures.csv", "EnglandPL", 2020);
+
+    MatchFile mf = MatchFile.upcoming(name, EPL, fixtures);
+    assertThat(mf.matches()).extracting(MatchFile.Match::home).containsExactly("Northfield", "Kingsbridge");
+    assertThat(mf.matches()).noneMatch(MatchFile.Match::played);
+    assertThat(mf.matches().get(0).prices().get("avg")).isEqualTo(new MatchFile.Prices(1.90, 3.50, 4.10, null, null));
+
+    /* A week without games is not an error. */
+    byte[] none = "Div,Date,Time,HomeTeam,AwayTeam\nSP1,10/10/2020,20:00,Costa Azul,Sierra Alta\n".getBytes(StandardCharsets.UTF_8);
+    assertThat(MatchFile.upcoming(name, EPL, none).matches()).isEmpty();
+  }
+
+  @Test
+  void upcomingGamesJoinTheSeasonUnlessAlreadyPlayed() {
+    byte[] season = String.join("\n", HEADER,
+        "E0,03/10/2020,15:00,Northfield,Harbour City,2,1,H,1.90,3.50,4.10,,,,,",
+        "E0,04/10/2020,15:00,Kingsbridge,Westmoor Rovers,0,0,D,2.60,3.20,2.80,,,,,").getBytes(StandardCharsets.UTF_8);
+    /* The fixtures file still lists a game that the season file already has. */
+    byte[] fixtures = String.join("\n", "Div,Date,Time,HomeTeam,AwayTeam,AvgH,AvgD,AvgA",
+        "E0,04/10/2020,15:00,Kingsbridge,Westmoor Rovers,2.55,3.20,2.85",
+        "E0,10/10/2020,15:00,Harbour City,Kingsbridge,2.20,3.30,3.30").getBytes(StandardCharsets.UTF_8);
+
+    MatchFile mf = MatchFile.read(new MatchFile.Name("mmz4281/2021/E0.csv", "EnglandPL", 2020), EPL, season)
+        .plus(MatchFile.upcoming(new MatchFile.Name("fixtures.csv", "EnglandPL", 2020), EPL, fixtures));
+
+    assertThat(mf.name().file()).isEqualTo("mmz4281/2021/E0.csv + fixtures.csv");
+    assertThat(mf.name().season()).isEqualTo("2020/21");
+    assertThat(mf.matches()).extracting(MatchFile.Match::home).containsExactly("Northfield", "Kingsbridge", "Harbour City");
+    assertThat(mf.matches().get(1).played()).isTrue();
+    assertThat(mf.matches().get(1).prices().get("avg").home()).isEqualTo(2.60);
+    assertThat(mf.matches()).extracting(MatchFile.Match::round).containsExactly(1, 1, 2);
+  }
+
+  @Test
+  void gamesFromAFeedGetTheSameChecksAsAFile() {
+    MatchFile.Name name = new MatchFile.Name("licensed feed", "EnglandPL", 2020);
+    var ok = MatchFile.of(name, EPL, List.of(
+        MatchFile.game(Instant.parse("2020-10-10T14:00:00Z"), "Harbour City", "Kingsbridge", null, null,
+            Map.of("acme", new MatchFile.Prices(2.10, 3.40, 3.60, 1.90, 1.00))),
+        MatchFile.game(Instant.parse("2020-10-03T14:00:00Z"), "Northfield", "Harbour City", 2, 0,
+            Map.of("acme", new MatchFile.Prices(1.00, 3.40, 3.60, null, null)))));
+    /* Sorted by kick-off, dated in the league's zone, rounds worked out. An
+       unusable over/under pair goes, and so does a set with a bad 1X2 price. */
+    assertThat(ok.matches()).extracting(MatchFile.Match::home).containsExactly("Northfield", "Harbour City");
+    assertThat(ok.matches()).extracting(MatchFile.Match::round).containsExactly(1, 2);
+    assertThat(ok.matches().get(1).prices().get("acme")).isEqualTo(new MatchFile.Prices(2.10, 3.40, 3.60, null, null));
+    assertThat(ok.matches().get(0).prices()).isEmpty();
+    assertThat(ok.warnings()).containsExactly("1 incomplete or unusable 1X2 price sets were left out");
+
+    Instant k = Instant.parse("2020-10-10T14:00:00Z");
+    assertThatThrownBy(() -> MatchFile.of(name, EPL, List.of(
+        MatchFile.game(Instant.parse("2021-10-10T14:00:00Z"), "Northfield", "Harbour City", null, null, null),
+        MatchFile.game(k, "Kingsbridge", "Kingsbridge", null, null, null),
+        MatchFile.game(k, "Westmoor Rovers", "Ashvale", 1, null, null),
+        MatchFile.game(k, "Brookmere", "", null, null, null),
+        MatchFile.game(null, "Brookmere", "Ashvale", null, null, null),
+        MatchFile.game(k, "Ashvale", "Brookmere", 0, 0, Map.of("Bad Source", new MatchFile.Prices(2, 3, 4, null, null))))))
+        .isInstanceOfSatisfying(LoadException.class, e -> assertThat(e.problems()).containsExactly(
+            "game 1 (Northfield v Harbour City): date 10/10/2021 is outside season 2020/21",
+            "game 2 (Kingsbridge v Kingsbridge): a club cannot play itself",
+            "game 3 (Westmoor Rovers v Ashvale): only one side has a score",
+            "game 4 (Brookmere v ): no away club",
+            "game 5 (Brookmere v Ashvale): no kick-off time",
+            "game 6 (Ashvale v Brookmere): price source 'Bad Source' is not lower case letters, digits and hyphens"));
+  }
+
+  @Test
+  void renamedClubsAreCheckedAgain() {
+    var mf = MatchFile.of(new MatchFile.Name("feed", "EnglandPL", 2020), EPL, List.of(
+        MatchFile.game(Instant.parse("2020-10-03T14:00:00Z"), "Northfield FC", "Harbour City", 2, 0, null),
+        MatchFile.game(Instant.parse("2020-10-10T14:00:00Z"), "Northfield", "Harbour City", null, null, null)));
+    assertThat(mf.renamed(n -> n.replace(" FC", " Town")).matches()).extracting(MatchFile.Match::home)
+        .containsExactly("Northfield Town", "Northfield");
+    /* Two of the feed's names for one club would make one game twice. */
+    assertThatThrownBy(() -> mf.renamed(n -> n.replace(" FC", "")))
+        .isInstanceOfSatisfying(LoadException.class, e -> assertThat(e.problems())
+            .containsExactly("game 2 (Northfield v Harbour City): Northfield v Harbour City appears twice"));
   }
 
   @Test

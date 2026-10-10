@@ -4,9 +4,10 @@ import com.betonhistory.data.CatalogueService;
 import java.nio.file.Path;
 import java.sql.ResultSet;
 import java.sql.Timestamp;
+import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -24,6 +25,8 @@ import org.springframework.transaction.support.TransactionSynchronizationManager
  * the same league and season again replaces it: games are matched on club
  * pair, so a game keeps its id (live signals are keyed by it), its score and
  * prices are updated, and games no longer in the file are removed.
+ *
+ * {@link #refresh} is the scheduled import's gentler version; see there.
  */
 @Service
 public class SeasonLoader {
@@ -33,17 +36,21 @@ public class SeasonLoader {
   static final String DATASET_DESCRIPTION = "Match results and bookmaker prices loaded from season files.";
 
   private static final DateTimeFormatter DAY = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+  /* How long a refresh keeps a game that kicked off but has no result. Past
+     that it was most likely postponed, and it returns when rescheduled. */
+  static final Duration AWAITING_RESULT = Duration.ofDays(14);
 
   public record Result(String file, String competition, String competitionName, String season, int clubs, int games,
-      int played, int added, int updated, int removed, Map<String, Integer> priced, LocalDate from, LocalDate to,
-      List<String> warnings) {
+      int played, int added, int updated, int removed, int kept, Map<String, Integer> priced, LocalDate from,
+      LocalDate to, List<String> warnings) {
 
     public String describe() {
       String prices = priced.isEmpty() ? "none"
           : priced.entrySet().stream().map(e -> e.getKey() + " " + e.getValue()).collect(Collectors.joining(", "));
       return file + " -> " + competitionName + " (" + competition + ") " + season + ": " + games + " games, " + played
           + " played, " + clubs + " clubs, " + from.format(DAY) + " to " + to.format(DAY) + ". " + added + " added, "
-          + updated + " updated, " + removed + " removed. Prices: " + prices + "."
+          + updated + " updated, " + removed + " removed" + (kept == 0 ? "" : ", " + kept + " kept awaiting results")
+          + ". Prices: " + prices + "."
           + (warnings.isEmpty() ? "" : " Note: " + String.join("; ", warnings) + ".");
     }
   }
@@ -66,7 +73,27 @@ public class SeasonLoader {
       throw new LoadException(name.file() + ": unknown league '" + name.league() + "'. Add it to " + League.REGISTRY
           + " (known: " + String.join(", ", leagues.keySet()) + ")");
     }
-    MatchFile mf = MatchFile.read(file, league);
+    return write(MatchFile.read(file, league), null);
+  }
+
+  /**
+   * Writes a league season fetched from the feed. The feed's files only add
+   * up to the whole season when both arrived intact, so unlike {@link #load}
+   * this never removes a game that has a result: if one is missing, nothing
+   * changes. A game that kicked off without a result yet stays too, for up to
+   * {@link #AWAITING_RESULT}, because dropping it would let live alerts fire
+   * on form that is missing that game.
+   */
+  @Transactional
+  public Result refresh(MatchFile mf, Instant now) {
+    if (mf.matches().isEmpty()) throw new LoadException(mf.name().file() + ": no games found");
+    return write(mf, now);
+  }
+
+  /** @param now null to replace the season outright; otherwise the refresh rules above */
+  private Result write(MatchFile mf, Instant now) {
+    MatchFile.Name name = mf.name();
+    League league = mf.league();
     List<MatchFile.Match> matches = mf.matches();
     LocalDate from = matches.stream().map(MatchFile.Match::date).min(LocalDate::compareTo).orElseThrow();
     LocalDate to = matches.stream().map(MatchFile.Match::date).max(LocalDate::compareTo).orElseThrow();
@@ -77,19 +104,48 @@ public class SeasonLoader {
     Map<String, Long> clubs = clubs(dataset, league, matches);
     entries(dataset, competition, season, clubs);
 
-    Map<String, Long> existing = new HashMap<>();
-    jdbc.sql("SELECT id, external_ref FROM fixture WHERE competition_id = :c AND season_id = :s")
+    Map<String, Stored> existing = new HashMap<>();
+    jdbc.sql("""
+            SELECT id, external_ref, home_goals IS NOT NULL AS played, kickoff FROM fixture
+            WHERE competition_id = :c AND season_id = :s""")
         .param("c", competition).param("s", season)
-        .query((ResultSet rs) -> { existing.put(rs.getString("external_ref"), rs.getLong("id")); });
+        .query((ResultSet rs) -> {
+          existing.put(rs.getString("external_ref"),
+              new Stored(rs.getLong("id"), rs.getBoolean("played"), rs.getTimestamp("kickoff").toInstant()));
+        });
+    Map<String, MatchFile.Match> incoming = new LinkedHashMap<>();
+    for (MatchFile.Match m : matches) {
+      incoming.put(league.code() + ":" + name.season() + ":" + MatchFile.teamCode(m.home()) + ":"
+          + MatchFile.teamCode(m.away()), m);
+    }
+
+    int kept = 0;
+    if (now != null) {
+      long lost = existing.entrySet().stream().filter(e -> e.getValue().played())
+          .filter(e -> !incoming.containsKey(e.getKey()) || !incoming.get(e.getKey()).played()).count();
+      if (lost > 0) {
+        throw new LoadException(name.file() + ": " + lost + (lost == 1 ? " game" : " games")
+            + " would lose a stored result, so nothing was changed. If that is intended, load the season file by hand.");
+      }
+      Instant oldest = now.minus(AWAITING_RESULT);
+      List<String> awaiting = existing.entrySet().stream()
+          .filter(e -> !incoming.containsKey(e.getKey()))
+          .filter(e -> !e.getValue().kickoff().isAfter(now) && e.getValue().kickoff().isAfter(oldest))
+          .map(Map.Entry::getKey).toList();
+      awaiting.forEach(existing::remove);
+      kept = awaiting.size();
+    }
 
     int added = 0;
     int updated = 0;
     Map<String, Integer> priced = new TreeMap<>();
-    for (MatchFile.Match m : matches) {
+    for (var in : incoming.entrySet()) {
+      MatchFile.Match m = in.getValue();
+      String ref = in.getKey();
       String homeCode = MatchFile.teamCode(m.home());
       String awayCode = MatchFile.teamCode(m.away());
-      String ref = league.code() + ":" + name.season() + ":" + homeCode + ":" + awayCode;
-      Long id = existing.remove(ref);
+      Stored was = existing.remove(ref);
+      Long id = was == null ? null : was.id();
       if (id == null) {
         id = jdbc.sql("""
                 INSERT INTO fixture (dataset_id, competition_id, season_id, stage, round, kickoff, home_team_id,
@@ -124,17 +180,20 @@ public class SeasonLoader {
     }
 
     int removed = existing.isEmpty() ? 0 : jdbc.sql("DELETE FROM fixture WHERE id IN (:ids)")
-        .param("ids", new ArrayList<>(existing.values())).update();
+        .param("ids", existing.values().stream().map(Stored::id).toList()).update();
 
     TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
       @Override public void afterCommit() { catalogue.refresh(); }
     });
     Map<String, Integer> ordered = new LinkedHashMap<>();
     MatchFile.sources().forEach(s -> { if (priced.containsKey(s)) ordered.put(s, priced.get(s)); });
+    priced.forEach(ordered::putIfAbsent);
     return new Result(name.file(), league.code(), league.name(), name.season(), clubs.size(), matches.size(),
-        (int) matches.stream().filter(MatchFile.Match::played).count(), added, updated, removed, ordered, from, to,
+        (int) matches.stream().filter(MatchFile.Match::played).count(), added, updated, removed, kept, ordered, from, to,
         mf.warnings());
   }
+
+  private record Stored(long id, boolean played, Instant kickoff) {}
 
   private long dataset() {
     return jdbc.sql("""

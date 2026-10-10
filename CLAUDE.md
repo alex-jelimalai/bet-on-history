@@ -60,6 +60,16 @@ It is a port of `mockup/js/sim-engine.js` plus the feature code from
   writes it into the real dataset `history`, and `League` is the registry in
   `data-load/leagues.csv`. A league's `code` is what strategies store, so it
   never changes once data is loaded.
+- `data.feed` is the daily import of the current season, run by
+  `FeedSchedule` when `boh.feed.enabled`. `SeasonFeed` is provider-neutral: it
+  asks the `FeedProvider` named in `boh.feed.provider` for each league, maps
+  club names through `data-load/feeds/<id>/clubs.csv`, and writes through
+  `SeasonLoader.refresh`, which never drops a stored result and keeps games
+  awaiting results for 14 days. Providers only fetch and translate, each in
+  its own package (`footballdata/` today), building games with
+  `MatchFile.of`, which applies the same checks as a file. README, "Adding a
+  feed provider", has the steps. Tests replace the fetching and never use the
+  network.
 
 **Web** (`com.betonhistory.web`) has controllers per mode. `Dto` holds the wire
 types, field for field as in `docs/api.md`. `Validate` bounds every input;

@@ -1,5 +1,5 @@
-# Local development: offers the demo account and allows the session cookie
-# over plain http://localhost.
+# Local development: offers the demo account, imports the current season
+# daily, and allows the session cookie over plain http://localhost.
 server:
   servlet:
     session:
@@ -9,3 +9,5 @@ server:
 boh:
   demo:
     enabled: true
+  feed:
+    enabled: ${BOH_FEED_ENABLED:true}

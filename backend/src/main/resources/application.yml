@@ -57,6 +57,18 @@ boh:
     odds-source: ${BOH_ODDS_SOURCE:avg}
     # true deletes every synthetic dataset at start-up. See README.
     purge-synthetic: ${BOH_PURGE_SYNTHETIC:false}
+  # The daily import of the current season's played and upcoming games (see
+  # SeasonFeed). It also runs once at start-up.
+  feed:
+    enabled: ${BOH_FEED_ENABLED:false}
+    cron: ${BOH_FEED_CRON:0 0 7 * * *}
+    zone: Europe/London
+    # Which FeedProvider to import from. Each has its settings below, under its id.
+    provider: ${BOH_FEED_PROVIDER:football-data}
+    # League prefixes from data-load/leagues.csv. Blank means every one.
+    leagues: ${BOH_FEED_LEAGUES:}
+    football-data:
+      base-url: https://football-data.co.uk/
   demo:
     enabled: ${BOH_DEMO_ENABLED:false}
   auth:

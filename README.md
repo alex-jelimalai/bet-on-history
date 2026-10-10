@@ -152,6 +152,72 @@ Other sources can fill the reference tables directly. A few rules for them:
 Once the data is real, live alerts watch the latest stored season as it happens.
 The demo clock switches off and the server's own clock is used.
 
+### Daily import of the current season
+
+With `BOH_FEED_ENABLED=true` (the default in the `local` profile), the app
+imports the current season once a day, at 07:00 UK time by default, and once
+in the background at start-up. Prices move from day to day, so upcoming games
+are rewritten on every run until they are played. A new season starts in July.
+
+The data comes from the feed provider named in `BOH_FEED_PROVIDER`. Today that
+is `football-data`, the free football-data.co.uk service: for each league in
+the registry (or those in `BOH_FEED_LEAGUES`), the season file
+`mmz4281/<yyyy>/<division>.csv` gives the games played so far, and that
+league's rows in `fixtures.csv` give the next few days' games with today's
+prices. Whichever provider is used, the rules below hold.
+
+- **Never loses results:** if a game that has a stored result is missing from
+  the download, or comes back without one, that league is left unchanged for the
+  day and the log says why. If `fixtures.csv` cannot be fetched, nothing changes.
+- **Games awaiting results:** a game that kicked off but has no result yet stays
+  for up to 14 days, so live alerts for its clubs wait for it. After that it is
+  treated as postponed and removed until it is listed again.
+- **Other changes:** a future game that drops off the fixtures list is removed,
+  as it has most likely been moved. A running app picks the changes up without a
+  restart.
+
+football-data.co.uk publishes results a few times a week, so the newest results
+can lag the calendar by some days. Each run logs one `FEED` line per league.
+
+### Adding a feed provider
+
+The import is split so that a new service, such as a licensed data feed,
+touches only its own package and configuration. The shared part (the schedule,
+which leagues and season to ask for, club-name mapping, the checks and the
+rules above) stays as it is.
+
+1. **Write the provider.** Add a package under `data/feed/`, next to
+   `footballdata/`, with a Spring `@Component` that implements `FeedProvider`:
+   - `id()` is the name `BOH_FEED_PROVIDER` selects, for example `acme`.
+   - `open(seasonStart)` starts one run. Fetch anything all leagues share here.
+     If it throws, nothing is imported that day.
+   - `Run.league(league)` returns that league's games for the season, played
+     and upcoming, built with `MatchFile.game(...)` and `MatchFile.of(...)`.
+     Throwing skips only that league.
+2. **Fetch over HTTPS** with `FeedHttp`, which caps the size, refuses redirects
+   to plain HTTP and never logs headers. Pass an API key as a header.
+3. **Settings** go under `boh.feed.<id>` in `application.yml` with their own
+   `@ConfigurationProperties` record, as `FootballDataProperties` does. Read
+   secrets such as an API key from the environment, for example
+   `api-key: ${BOH_FEED_ACME_API_KEY:}`, and never commit them.
+4. **Map names** in `backend/src/main/resources/data-load/feeds/<id>/`:
+   - `clubs.csv` is read automatically. Each line holds the provider's name for
+     a club, then the name already stored, for example
+     `Manchester City,Man City`. That keeps each club's code, so its history,
+     form and saved strategies carry over. Without it, a renamed club arrives as
+     a new club.
+   - Other lookups, such as the provider's league ids by league code, can be
+     kept the same way and read with `FeedMapping.load(id(), "leagues")`.
+5. **Prices** are keyed by a source id of your choosing (lower case letters,
+   digits and hyphens). Point `BOH_ODDS_SOURCE` at it to price from it.
+6. **Test** the provider with its fetching replaced, as `FootballDataFeedTest`
+   does, and add a run to `FeedIT`. Tests never fetch from the network.
+
+Then set `BOH_FEED_PROVIDER=<id>`. The provider is checked again on every run:
+any bad game rejects that league for the day, and a league's stored results are
+never removed. Switching mid-season is safe, because games are matched on the
+two clubs, so they keep their ids.
+
 ## Configuration
 
 | Variable | Default | Meaning |
@@ -166,6 +232,10 @@ The demo clock switches off and the server's own clock is used.
 | `BOH_PURGE_SYNTHETIC` | `false` | Delete synthetic datasets at start-up |
 | `BOH_DEMO_ENABLED` | `false` | Offer the passwordless shared demo account |
 | `BOH_COOKIE_SECURE` | `true` | Session cookie only over HTTPS |
+| `BOH_FEED_ENABLED` | `false` (`true` in `local`) | Import the current season daily and at start-up |
+| `BOH_FEED_CRON` | `0 0 7 * * *` | When the daily import runs, as a Spring cron expression in UK time |
+| `BOH_FEED_PROVIDER` | `football-data` | Which feed provider the daily import uses |
+| `BOH_FEED_LEAGUES` | blank | League prefixes to import, comma separated. Blank means every registered league |
 
 ## Accounts and security
 
@@ -207,12 +277,13 @@ backend/              Spring Boot API: engine, data access, security, Liquibase 
     engine/           the simulator engine in plain Java: markets, features, patterns, backtest, live
     data/             loads the active dataset into memory, clears synthetic data
     data/load/        reads season files and writes them to the database
+    data/feed/        the daily import, with one package per feed provider
     account/          accounts, password policy, sign-in throttling
     strategy/         saved and live strategies
     web/              REST controllers and wire types
     config/           security, properties, clock
   src/main/resources/db/changelog/   Liquibase changelogs (schema only)
-  src/main/resources/data-load/      the league registry for season files
+  src/main/resources/data-load/      the league registry, and each feed provider's name mappings
   src/test/resources/seed/           synthetic CSV fixtures for the engine tests
 frontend/             React app, packaged into the backend jar
 docs/api.md           the HTTP contract between the two
