@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="en-AU" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Error')}"></head>
+<body>
+<header class="top"><a class="brand" th:href="@{/}">Bet on History <span>admin</span></a></header>
+<main class="narrow">
+  <h1 th:text="${status == 403 ? 'Not allowed' : (status == 404 ? 'Not found' : 'Something went wrong')}">Something went wrong</h1>
+  <p th:if="${status == 403}">This account cannot use the admin pages, or its session has expired. <a th:href="@{/login}">Sign in again</a>.</p>
+  <p th:unless="${status == 403}"><a th:href="@{/}">Back to the overview</a></p>
+</main>
+</body>
+</html>

@@ -1,5 +1,6 @@
 package com.betonhistory.account;
 
+import com.betonhistory.auth.LoginAttempts;
 import com.betonhistory.config.BohProperties;
 import com.betonhistory.data.Catalogue;
 import com.betonhistory.data.CatalogueService;

@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- How the web app learns that the admin app changed the football data. Every
+     write to the reference data bumps this counter in the same transaction, and
+     each web instance reloads its catalogue when the number it last read moves
+     on. It is a counter, not a timestamp: concurrent writers serialise on the
+     row, so a later commit always shows a higher number.
+
+     Not reference data, so it does not hang off a dataset, and it starts empty:
+     the first write inserts its row. -->
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+  <changeSet id="005-data-version" author="bet-on-history">
+    <sql>
+      CREATE TABLE data_version (
+        id      SMALLINT PRIMARY KEY CHECK (id = 1),
+        version BIGINT   NOT NULL
+      );
+    </sql>
+  </changeSet>
+</databaseChangeLog>

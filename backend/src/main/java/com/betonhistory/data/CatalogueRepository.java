@@ -1,5 +1,6 @@
 package com.betonhistory.data;
 
+import com.betonhistory.data.load.DataVersion;
 import com.betonhistory.engine.Fixture;
 import com.betonhistory.engine.FixtureBook;
 import com.betonhistory.engine.Odds;
@@ -17,13 +18,16 @@ import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Repository;
 
-/** Reads one dataset's reference data. Read-only; loading real data is a separate job. */
+/** Reads one dataset's reference data. Read-only; the admin app does all the writing. */
 @Repository
 public class CatalogueRepository {
 
   private final JdbcClient jdbc;
 
   public CatalogueRepository(JdbcClient jdbc) { this.jdbc = jdbc; }
+
+  /** Moves on whenever the admin app commits a change to the football data. */
+  public long dataVersion() { return DataVersion.current(jdbc); }
 
   /** The named dataset, or the newest real one, or failing that the newest synthetic one. */
   public Optional<Dataset> activeDataset(String code) {

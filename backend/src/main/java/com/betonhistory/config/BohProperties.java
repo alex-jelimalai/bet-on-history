@@ -7,11 +7,10 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 public record BohProperties(Data data, Demo demo, Auth auth) {
 
   /**
-   * @param activeDataset  dataset code to serve; blank picks the newest real one, else the synthetic one
-   * @param oddsSource     which fixture_odds.source to price from
-   * @param purgeSynthetic delete every synthetic dataset at start-up
+   * @param activeDataset dataset code to serve; blank picks the newest real one, else the synthetic one
+   * @param oddsSource    which fixture_odds.source to price from
    */
-  public record Data(String activeDataset, String oddsSource, boolean purgeSynthetic) {}
+  public record Data(String activeDataset, String oddsSource) {}
 
   /** The passwordless shared demo account. Keep it off anywhere real people sign in. */
   public record Demo(boolean enabled) {}

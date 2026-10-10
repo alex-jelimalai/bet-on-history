@@ -29,7 +29,7 @@ import tools.jackson.databind.JsonNode;
  */
 @SpringBootTest(properties = {"boh.demo.enabled=true"})
 @AutoConfigureMockMvc
-@Import(PostgresContainer.class)
+@Import({PostgresContainer.class, TestLoader.class})
 class ApiIT {
 
   @Autowired MockMvc mvc;
@@ -42,7 +42,10 @@ class ApiIT {
 
   @BeforeEach
   void loadSeasons() throws IOException {
-    if (current == null) current = SeasonFiles.load(loader, Files.createTempDirectory("seasons"), Instant.now());
+    if (current == null) {
+      current = SeasonFiles.load(loader, Files.createTempDirectory("seasons"), Instant.now());
+      catalogue.checkForChanges();
+    }
   }
 
   private static final String PASSWORD = "blue harbour lantern 7";

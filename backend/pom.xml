@@ -21,6 +21,13 @@
   </properties>
 
   <dependencies>
+    <!-- The schema. Its season-file classes are only used by the tests here:
+         the admin app does all the writing. -->
+    <dependency>
+      <groupId>com.betonhistory</groupId>
+      <artifactId>boh-common</artifactId>
+      <version>${project.version}</version>
+    </dependency>
     <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-webmvc</artifactId>

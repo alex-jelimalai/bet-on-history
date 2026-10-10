@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en-AU" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Overview')}"></head>
+<body>
+<header th:replace="~{fragments :: header}"></header>
+<main>
+  <div th:replace="~{fragments :: messages}"></div>
+  <p class="message notice" role="status" th:if="${busy}">A job is running. New jobs can start when it finishes.</p>
+
+  <section>
+    <h1>Football data</h1>
+    <p class="muted">
+      The web app reloads within a minute of each change
+      (data version <span th:text="${dataVersion}">0</span>).
+      Times are shown in <span th:text="${zone}">zone</span>.
+    </p>
+    <p th:if="${datasets.isEmpty()}">No football data yet. Upload season files or run the feed below.</p>
+    <div th:each="ds : ${datasets}" class="dataset">
+      <h2>
+        <span th:text="${ds.code}">history</span>
+        <span class="badge" th:if="${ds.synthetic}">Synthetic data</span>
+      </h2>
+      <p th:if="${ds.rows.isEmpty()}" class="muted">No games in this dataset.</p>
+      <div class="scroll" th:unless="${ds.rows.isEmpty()}">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Competition</th><th scope="col">Season</th><th scope="col" class="num">Clubs</th>
+              <th scope="col" class="num">Games</th><th scope="col" class="num">Played</th><th scope="col">From</th>
+              <th scope="col">Last result</th><th scope="col">Next game</th><th scope="col">Price sources</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr th:each="r : ${ds.rows}">
+              <td><span th:text="${r.competitionName}">Premier League</span> <span class="muted" th:text="${r.competition}">EPL</span></td>
+              <td th:text="${r.season}">2025/26</td>
+              <td class="num" th:text="${r.clubs}">20</td>
+              <td class="num" th:text="${r.games}">380</td>
+              <td class="num" th:text="${r.played}">380</td>
+              <td th:text="${r.from}">16/08/2025</td>
+              <td th:text="${r.lastResult}">24/05/2026</td>
+              <td th:text="${r.nextGame}"></td>
+              <td th:text="${r.sources}">avg, b365</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Daily feed</h2>
+    <dl class="facts">
+      <dt>Schedule</dt>
+      <dd th:if="${feed.enabled}">On: <code th:text="${feed.cron}">0 0 7 * * *</code> in <span th:text="${feed.zone}">Europe/London</span></dd>
+      <dd th:unless="${feed.enabled}">Off. Turn it on with <code>BOH_FEED_ENABLED=true</code>. Runs from this page still work.</dd>
+      <dt th:if="${feed.enabled}">Next run</dt>
+      <dd th:if="${feed.enabled}" th:text="${feed.nextRun}">11/10/2026 07:00</dd>
+      <dt>Provider</dt>
+      <dd th:text="${feed.provider}">football-data</dd>
+      <dt>Leagues</dt>
+      <dd th:text="${feed.leagues}">EnglandPL</dd>
+    </dl>
+    <form method="post" th:action="@{/feed/run}">
+      <button type="submit" th:disabled="${busy}">Run the feed now</button>
+    </form>
+    <p class="muted">A run never removes a stored result. It imports the current season's played and upcoming games for each league.</p>
+  </section>
+
+  <section>
+    <h2>Load season files</h2>
+    <p class="muted">
+      CSV files in the football-data.co.uk layout, named like <code>EnglandPL-2020-2021.csv</code>, up to
+      <span th:text="${maxFiles}">20</span> at a time. Leagues: <span th:text="${leagues}">EnglandPL</span>.
+      Loading a league season again replaces it. A file with any bad row is rejected whole.
+    </p>
+    <form method="post" th:action="@{/load}" enctype="multipart/form-data" class="row">
+      <input type="file" name="files" accept=".csv,text/csv" multiple required>
+      <button type="submit" th:disabled="${busy}">Load</button>
+    </form>
+  </section>
+
+  <section>
+    <h2>Recent jobs</h2>
+    <p th:if="${jobs.isEmpty()}">Nothing has run yet.</p>
+    <div class="scroll" th:unless="${jobs.isEmpty()}">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Started</th><th scope="col">Job</th><th scope="col">Started by</th>
+            <th scope="col">Outcome</th><th scope="col">Summary</th><th scope="col">Took</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr th:each="j : ${jobs}">
+            <td><a th:href="@{/jobs/{id}(id=${j.id})}" th:text="${j.started}">10/10/2026 07:00</a></td>
+            <td th:text="${j.kind}">Daily feed</td>
+            <td th:text="${j.startedBy}">Schedule</td>
+            <td><span class="outcome" th:classappend="${j.outcomeClass}" th:text="${j.outcome}">Done</span></td>
+            <td th:text="${j.summary}">Summary</td>
+            <td th:text="${j.took}">4 s</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <section th:if="${synthetic}">
+    <h2>Clear synthetic data</h2>
+    <p class="muted">
+      Deletes every synthetic dataset with its competitions, seasons, clubs, fixtures and prices. Accounts and
+      saved strategies stay. This cannot be undone.
+    </p>
+    <form method="post" th:action="@{/purge}" class="row">
+      <label class="check"><input type="checkbox" name="confirm" value="yes" required> I understand this cannot be undone</label>
+      <button type="submit" class="danger" th:disabled="${busy}">Clear synthetic data</button>
+    </form>
+  </section>
+</main>
+</body>
+</html>

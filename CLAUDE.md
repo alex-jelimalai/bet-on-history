@@ -9,8 +9,17 @@ play), let team-relative patterns place the bets (auto patterns), or take a patt
 strategy live and get alerts when it fires (live alerts). `usecases.txt` holds the
 original use cases.
 
-- **Backend:** `backend/`, Spring Boot 4.1 on Java 21 with Maven, Liquibase and
-  PostgreSQL. Data access is `JdbcClient`, not JPA.
+- **Backend:** `backend/`, the web app: Spring Boot 4.1 on Java 21 with Maven,
+  Liquibase and PostgreSQL. Data access is `JdbcClient`, not JPA. It is scaled
+  out and never writes football data.
+- **Admin:** `admin/`, a second Spring Boot app run as one instance, with
+  server-rendered pages (Thymeleaf, port 8081, localhost by default) for
+  accounts holding the admin flag. It owns every write to the football data:
+  season files, the daily feed and the synthetic purge.
+- **Common:** `common/`, a plain library both apps share: the Liquibase
+  changelog, the league registry, the season-file code, and the password
+  encoder and sign-in lockout (`auth/`). It holds no Spring components, so the
+  web app gains no write path by carrying it.
 - **Frontend:** `frontend/`, React 19 with TypeScript and Vite, TanStack Query
   and React Router. The Maven build packages it into the backend jar.
 - **Contract:** `docs/api.md` is the HTTP contract between the two. Change it
@@ -26,18 +35,23 @@ original use cases.
 ./mvnw -pl backend -DskipFrontend test    # engine tests only, fast, no Docker
 ./mvnw -pl backend -DskipFrontend test -Dtest=EngineTest   # one class; add #method for one test
 ./mvnw -pl backend -DskipFrontend verify -Dit.test=ApiIT -Dtest=none -Dsurefire.failIfNoSpecifiedTests=false
+./mvnw -pl admin -am verify               # admin app tests (Docker needed)
 ./mvnw -pl frontend verify                # typecheck, vite build, vitest
 cd frontend && PATH=$PWD/.node/node:$PATH npx vitest run src/lib   # some frontend tests
 docker compose up -d --wait               # local PostgreSQL (needs .env from .env.example)
 java -jar backend/target/boh-backend-*.jar --spring.profiles.active=local
+java -jar admin/target/boh-admin-*.jar --spring.profiles.active=local   # daily feed
 node tools/export-mock-data.js            # regenerate the engine test CSVs and the parity reference
 tools/load-data.sh <League>-<yyyy>-<yyyy>.csv ...   # load season files (skill: load-data)
+tools/admin-role.sh grant|revoke <email>            # the admin flag for the admin pages
 cd mockup && node tests/data.js           # mockup checks (also tests/simulator.js, tests/auth.js)
 ```
 
 The machine's own Node may be too old. Use the one Maven installs into
 `frontend/.node/node`, as above. `-DskipFrontend` builds the backend without the
-React jar, and `-DskipITs` skips the Testcontainers suites.
+React jar, and `-DskipITs` skips the Testcontainers suites. Add `clean` after
+moving resources between modules: a stale changelog left in `target/classes`
+makes Liquibase find two.
 
 ## Architecture
 
@@ -51,25 +65,50 @@ React jar, and `-DskipITs` skips the Testcontainers suites.
 It is a port of `mockup/js/sim-engine.js` plus the feature code from
 `mockup/js/data.js`, and `ReferenceParityTest` pins it to the mockup's numbers.
 
-**Data** (`com.betonhistory.data`):
+**Data** (web app, `com.betonhistory.data`): `CatalogueService` loads the
+active dataset into one immutable `Catalogue` snapshot. Every
+`boh.data.check-interval` it compares the `data_version` counter with the one
+its snapshot was built from, and if it moved, builds a new snapshot and swaps it
+in. This is the only link between the two apps: anything that writes football
+data must call `DataVersion.bump` in the same transaction.
 
-- `CatalogueService` loads the active dataset into one immutable `Catalogue`
-  snapshot. Call `refresh()` after the data changes.
-- `DatasetPurger` clears synthetic data.
-- `data.load`: `MatchFile` reads one season file (plain Java), `SeasonLoader`
-  writes it into the real dataset `history`, and `League` is the registry in
-  `data-load/leagues.csv`. A league's `code` is what strategies store, so it
-  never changes once data is loaded.
-- `data.feed` is the daily import of the current season, run by
-  `FeedSchedule` when `boh.feed.enabled`. `SeasonFeed` is provider-neutral: it
-  asks the `FeedProvider` named in `boh.feed.provider` for each league, maps
-  club names through `data-load/feeds/<id>/clubs.csv`, and writes through
+**Season files** (common, `com.betonhistory.data.load`): `MatchFile` reads one
+season file (plain Java), `SeasonLoader` writes it into the real dataset
+`history` and bumps the data version, and `League` is the registry in
+`data-load/leagues.csv`. A league's `code` is what strategies store, so it never
+changes once data is loaded. `SeasonLoader` is not a component; the admin app
+declares it as a bean, and the web app's ITs through `it/TestLoader`.
+
+**Admin** (`com.betonhistory.admin`):
+
+- `jobs`: every write runs through `Jobs`, one at a time, and is recorded in
+  `admin_job` whatever started it (schedule, start-up, command line or a
+  page). Pages are refused while a job runs; the schedule waits.
+- `web`: the pages (`Pages`), sign-in (`AdminSignIn`) and `AdminSecurity`.
+  English only: it is an internal tool, unlike the eight-language frontend.
+- `load`: `SeasonFileLoads` loads uploads and the files in `boh.load.files`;
+  `LoadOnStartup` runs the latter, then exits. `tools/load-data.sh` runs it.
+- `purge`: `DatasetPurger` clears synthetic data, from a page or at start-up
+  with `boh.data.purge-synthetic`.
+- `role`: `RoleCommand` sets the admin flag from `boh.admin.grant` or
+  `boh.admin.revoke`, then exits. `tools/admin-role.sh` runs it.
+- Command-line runs start with `--spring.main.web-application-type=none`, so
+  they can run beside the long-running app. Keep anything that must only
+  happen in the long-running app (such as `AbandonedJobs`) behind
+  `@ConditionalOnWebApplication`.
+- `feed` is the daily import of the current season, run by `FeedSchedule`
+  when `boh.feed.enabled`. `SeasonFeed` is provider-neutral: it asks the
+  `FeedProvider` named in `boh.feed.provider` for each league, maps club names
+  through `data-load/feeds/<id>/clubs.csv`, and writes through
   `SeasonLoader.refresh`, which never drops a stored result and keeps games
   awaiting results for 14 days. Providers only fetch and translate, each in
   its own package (`footballdata/` today), building games with
   `MatchFile.of`, which applies the same checks as a file. README, "Adding a
   feed provider", has the steps. Tests replace the fetching and never use the
   network.
+
+Keep import, scheduling and other administration jobs in the admin app. A job
+in the web app would run once per instance.
 
 **Web** (`com.betonhistory.web`) has controllers per mode. `Dto` holds the wire
 types, field for field as in `docs/api.md`. `Validate` bounds every input;
@@ -110,9 +149,10 @@ prices. Form, tables, streaks and rest days are computed in `FixtureBook`, so re
 data needs no feature columns. Don't add derived columns to `fixture`.
 
 **No seed data in any database.** Liquibase creates the schema only, and football
-data arrives through `tools/load-data.sh`. Don't add changesets that insert
-reference data. The integration suites load made-up seasons through the loader
-(`it/SeasonFiles`), never real files. The synthetic CSVs in
+data arrives through the admin app. Don't add changesets that insert reference
+data. The changelog lives in `common/` and both apps apply it. The integration
+suites load made-up seasons through the loader (`it/SeasonFiles` in the web
+app, inline files in the admin app), never real files. The synthetic CSVs in
 `backend/src/test/resources/seed` are in-memory engine test fixtures only. They
 come from `tools/export-mock-data.js`: change the generator in
 `mockup/js/data.js`, rerun the exporter, and never hand-edit the CSVs. Changing
@@ -156,6 +196,11 @@ Keep these, and flag any change that weakens one:
 - **Redirects:** the sign-in redirect allow-list (`SAFE_NEXT`) names only `/`.
 - **Secrets:** no hardcoded secrets. The database password comes from the
   environment, and `.env` is git-ignored.
+- **Admin pages:** the admin flag is set only from the command line, never by
+  a page, and is checked on every request. An account without it fails sign-in
+  exactly like a wrong password. The pages bind to localhost by default, allow
+  no scripts in their CSP, and register `AdminSignIn` once (as the only
+  `AuthenticationProvider` bean), so a failure is not counted twice.
 - **Demo account:** it is passwordless and only exists when `boh.demo.enabled`
   is true, as it is in the `local` profile.
 

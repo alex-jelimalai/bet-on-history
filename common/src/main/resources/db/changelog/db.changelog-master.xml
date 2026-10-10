@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Schema only. No changeset inserts football data: the admin app loads it
+     per dataset. Both apps apply this changelog at start-up; Liquibase's lock
+     table keeps concurrent starts from running a changeset twice. -->
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+  <include file="db/changelog/001-reference-data.xml"/>
+  <include file="db/changelog/002-accounts.xml"/>
+  <include file="db/changelog/003-strategies.xml"/>
+  <include file="db/changelog/004-live-strategy-names.xml"/>
+  <include file="db/changelog/005-data-version.xml"/>
+  <include file="db/changelog/006-admin.xml"/>
+</databaseChangeLog>

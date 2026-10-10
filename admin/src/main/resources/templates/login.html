@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en-AU" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Sign in')}"></head>
+<body>
+<header th:replace="~{fragments :: header}"></header>
+<main class="narrow">
+  <h1>Sign in</h1>
+  <p class="muted">For accounts that hold the admin flag. Use the email and password you use for Bet on History.</p>
+  <div th:replace="~{fragments :: messages}"></div>
+  <form method="post" th:action="@{/login}" class="stack">
+    <label>Email
+      <input type="email" name="email" autocomplete="username" maxlength="254" required autofocus>
+    </label>
+    <label>Password
+      <input type="password" name="password" autocomplete="current-password" maxlength="128" required>
+    </label>
+    <button type="submit">Sign in</button>
+  </form>
+</main>
+</body>
+</html>

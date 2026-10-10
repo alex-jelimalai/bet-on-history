@@ -7,9 +7,9 @@ argument-hint: <file or folder> [more files...]
 # Load season data
 
 Loads season files into the real (non-synthetic) dataset `history` through
-`tools/load-data.sh`. That script runs the backend's `SeasonLoader`, which reads
-each file, rejects it whole if any row is wrong, and writes it in one
-transaction. Loading a league season again replaces it in place: games keep
+`tools/load-data.sh`. That script runs the admin app once with the shared
+`SeasonLoader`, which reads each file, rejects it whole if any row is wrong,
+and writes it in one transaction. Loading a league season again replaces it in place: games keep
 their ids, scores and prices are updated, and games missing from the file are
 removed.
 
@@ -27,8 +27,8 @@ that matches the naming rule.
   price columns are optional. Check with `head -1 <file>`. An `.xlsx` or `.xls`
   file is not supported: ask the user to save it as CSV.
 - **League:** the prefix must be listed in
-  `backend/src/main/resources/data-load/leagues.csv`. Check with
-  `grep '^<prefix>,' backend/src/main/resources/data-load/leagues.csv`.
+  `common/src/main/resources/data-load/leagues.csv`. Check with
+  `grep '^<prefix>,' common/src/main/resources/data-load/leagues.csv`.
 
 ## 2. Add a new league, if needed
 
@@ -70,9 +70,9 @@ keys only (`cut -d= -f1 .env`).
 tools/load-data.sh <file> [more files...]
 ```
 
-Pass all the files in one call. The script compiles the backend without the
-frontend, loads each file, prints one `LOADED` or `FAILED` line per file, and
-exits non-zero if any file failed. Files load independently, so one failure
+Pass all the files in one call. The script compiles the admin app, loads each
+file, prints one `LOADED` or `FAILED` line per file, and exits non-zero if any
+file failed. Files load independently, so one failure
 does not undo the others.
 
 ## 5. Report
@@ -91,7 +91,10 @@ with a club from another country, ask the user how to rename one of them.
 
 Then remind the user of three things:
 
-- **Restart:** restart a running app so it reads the new data.
+- **Web app:** a running web app picks up the new data by itself at its next
+  check, within a minute by default (`BOH_DATA_CHECK_INTERVAL`). No restart is
+  needed. The run also shows in the admin pages' job history, and the pages
+  can load files too.
 - **Prices:** the app prices bets from `BOH_ODDS_SOURCE`, which defaults to
   `avg` (the market average before kick-off). The other stored sources are
   `max`, `b365` and `pinnacle`, and each of the four also has a closing-price

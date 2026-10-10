@@ -10,8 +10,11 @@ pattern triggers count every competition a club plays in, domestic and European.
 - **Frontend:** React 19, TypeScript, Vite, TanStack Query and React Router.
   There is no component library: the mockup's stylesheet is reused as is, which
   keeps its look.
-- **One deployable:** the Maven build packages the React app inside the Spring
-  Boot jar.
+- **Two deployables:** the web app (`backend/`), which serves the API and,
+  packaged inside its jar, the React app; and the admin app (`admin/`), which
+  owns every write to the football data and has its own pages for admins. The web app can be scaled out. The
+  admin app runs as a single instance, so a scheduled import never runs twice.
+  Both share the schema and season-file code in `common/`.
 
 The original interaction mockup is kept, working, under `mockup/`. It is the design
 reference, and its generator is the source of the synthetic dataset.
@@ -23,7 +26,7 @@ You need Java 21 and Docker. Node is not needed: the build downloads its own.
 ```
 cp .env.example .env            # then set your own BOH_DB_PASSWORD in .env
 docker compose up -d --wait     # PostgreSQL on localhost:5432
-./mvnw -DskipTests package      # builds the React app and the Spring Boot jar
+./mvnw -DskipTests package      # builds the React app and both Spring Boot jars
 set -a; . ./.env; set +a
 java -jar backend/target/boh-backend-0.1.0-SNAPSHOT.jar --spring.profiles.active=local
 open http://localhost:8080
@@ -33,6 +36,7 @@ The `local` profile turns on the passwordless demo account and allows the sessio
 cookie over plain http. The first start runs the Liquibase migrations, which
 create the schema only. The app starts with no football data until a dataset is
 loaded (see "Loading real data" below).
+
 If port 5432 is already taken, set `BOH_DB_PORT` in `.env` and point the app at it
 with `BOH_DB_URL=jdbc:postgresql://localhost:<port>/boh`.
 
@@ -51,12 +55,37 @@ PATH=$PWD/.node/node:$PATH npm run dev     # http://localhost:5173
 If you use nvm instead, `nvm use` in `frontend` picks the same Node version from
 `.nvmrc`. Older Node versions fail at start-up with a regular expression error.
 
+### The admin app
+
+The admin app imports the current season daily and has pages to see what is
+loaded, run the feed, upload season files, clear synthetic data and read the
+history of every run. Start it alongside the web app, in another terminal with
+the same `.env`, and run one instance only:
+
+```
+java -jar admin/target/boh-admin-0.1.0-SNAPSHOT.jar --spring.profiles.active=local
+open http://localhost:8081
+```
+
+Its `local` profile turns the daily import on and allows the session cookie over
+plain http. To sign in, an account needs the admin flag. Register the account in
+the web app, then give it the flag from the command line:
+
+```
+tools/admin-role.sh grant you@example.com
+tools/admin-role.sh revoke you@example.com   # takes effect on its next request
+```
+
+No page can set the flag, so signing in never lets anyone widen their own
+access. The passwordless demo account can never hold it.
+
 ## Tests
 
 ```
 ./mvnw verify                          # everything: frontend, engine, integration
 ./mvnw -pl frontend verify             # typecheck, build and vitest only
 ./mvnw -pl backend -DskipFrontend test # engine tests only, no Docker needed
+./mvnw -pl admin -am verify            # the admin app: season files, feed, purge
 ./mvnw verify -DskipITs                # skip the PostgreSQL integration tests
 ```
 
@@ -65,9 +94,10 @@ If you use nvm instead, `nvm use` in `frontend` picks the same Node version from
   compares its form, streaks, table positions and backtests with numbers the
   mockup's JavaScript engine computed on the same data.
 - **Integration tests** (`*IT`) start PostgreSQL in Docker through Testcontainers
-  and exercise the real application. They load made-up seasons through the
-  season loader (`SeasonFiles`), and cover the migrations, loading, sign-in and
-  its protections, CSRF, per-user isolation, the live board and clearing
+  and exercise the real applications. The web app's suites load made-up seasons
+  through the season loader (`SeasonFiles`) and cover the migrations, picking
+  up new data, sign-in and its protections, CSRF, per-user isolation and the
+  live board. The admin app's cover loading, the daily import and clearing
   synthetic data.
 - **Mockup tests** still run, with plain Node: `cd mockup && node tests/data.js`.
 
@@ -98,17 +128,24 @@ them with `node tools/export-mock-data.js` rather than editing them.
 A database from an older build may still hold a synthetic dataset. Any one of
 these clears it:
 
-- **At start-up:** start the app with `BOH_PURGE_SYNTHETIC=true` (or
+- **From the admin pages:** "Clear synthetic data" shows whenever there is
+  some. Tick the box to confirm.
+- **At start-up:** start the admin app with `BOH_PURGE_SYNTHETIC=true` (or
   `--boh.data.purge-synthetic=true`). This deletes every synthetic dataset in
   one transaction and logs how many fixtures went.
-- **In SQL:** run `DELETE FROM dataset WHERE synthetic;` by hand.
+- **In SQL:** run `DELETE FROM dataset WHERE synthetic;` by hand, then restart
+  the web app, since a hand-written delete does not move the data version (see
+  "How the web app sees new data").
 
 Either way, the cascades remove the dataset's competitions, seasons, clubs,
 entries, fixtures and prices. Accounts and saved strategies stay.
 
 ### Loading real data
 
-Season files load with one command (or the `load-data` Claude Code skill):
+Season files load from the admin pages ("Load season files"), or with one
+command (or the `load-data` Claude Code skill), which runs the admin app once
+and exits. It works while the admin app is running, and the run shows in its
+job history:
 
 ```bash
 tools/load-data.sh ~/Downloads/EnglandPL-2020-2021.csv [more files...]
@@ -118,7 +155,7 @@ tools/load-data.sh ~/Downloads/EnglandPL-2020-2021.csv [more files...]
   in the football-data.co.uk column layout. Columns are read by name, so older
   and newer layouts both work.
 - **Leagues:** the prefix must be listed in
-  `backend/src/main/resources/data-load/leagues.csv`, which maps it to the
+  `common/src/main/resources/data-load/leagues.csv`, which maps it to the
   competition code, name and country. A new league is a new line there.
 - **Where it goes:** everything loads into one real dataset, `history`. Club
   codes come from club names (`Nott'm Forest` becomes `nott-m-forest`), and
@@ -132,11 +169,13 @@ tools/load-data.sh ~/Downloads/EnglandPL-2020-2021.csv [more files...]
   `pinnacle`, and from the closing-price version of each (`avg-closing` and so
   on). The app reads the source named in `BOH_ODDS_SOURCE`, `avg` by default.
 
-Restart a running app afterwards. It serves the newest non-synthetic dataset, or
-the one named in `BOH_ACTIVE_DATASET`.
+A running web app picks the new data up by itself (see below). It serves the
+newest non-synthetic dataset, or the one named in `BOH_ACTIVE_DATASET`.
 
 Other sources can fill the reference tables directly. A few rules for them:
 
+- **Data version:** bump `data_version` in the same transaction (see
+  `DataVersion.bump`), or the web app keeps serving what it already holds.
 - **Codes:** strategies name competitions and clubs by `code`, not by id. Reusing
   the synthetic codes (`EPL`, `UCL`, `man-city` and so on) keeps existing saved
   strategies meaningful.
@@ -152,11 +191,20 @@ Other sources can fill the reference tables directly. A few rules for them:
 Once the data is real, live alerts watch the latest stored season as it happens.
 The demo clock switches off and the server's own clock is used.
 
+### How the web app sees new data
+
+Each web instance holds the active dataset in memory. Every write the admin app
+makes (a season file, a feed run, a purge) also bumps a counter in the
+one-row `data_version` table, in the same transaction. Each web instance reads
+that counter every `BOH_DATA_CHECK_INTERVAL` (a minute by default), and when it
+has moved on, builds a fresh copy of the dataset and swaps it in. Requests are
+served from the old copy until then, so nobody waits on the reload.
+
 ### Daily import of the current season
 
-With `BOH_FEED_ENABLED=true` (the default in the `local` profile), the app
-imports the current season once a day, at 07:00 UK time by default, and once
-in the background at start-up. Prices move from day to day, so upcoming games
+With `BOH_FEED_ENABLED=true` (the default in the admin app's `local` profile),
+the admin app imports the current season once a day, at 07:00 UK time by
+default, and once in the background at start-up. Prices move from day to day, so upcoming games
 are rewritten on every run until they are played. A new season starts in July.
 
 The data comes from the feed provider named in `BOH_FEED_PROVIDER`. Today that
@@ -173,8 +221,8 @@ prices. Whichever provider is used, the rules below hold.
   for up to 14 days, so live alerts for its clubs wait for it. After that it is
   treated as postponed and removed until it is listed again.
 - **Other changes:** a future game that drops off the fixtures list is removed,
-  as it has most likely been moved. A running app picks the changes up without a
-  restart.
+  as it has most likely been moved. Running web instances pick the changes up
+  without a restart.
 
 football-data.co.uk publishes results a few times a week, so the newest results
 can lag the calendar by some days. Each run logs one `FEED` line per league.
@@ -186,8 +234,8 @@ touches only its own package and configuration. The shared part (the schedule,
 which leagues and season to ask for, club-name mapping, the checks and the
 rules above) stays as it is.
 
-1. **Write the provider.** Add a package under `data/feed/`, next to
-   `footballdata/`, with a Spring `@Component` that implements `FeedProvider`:
+1. **Write the provider.** Add a package under `com.betonhistory.admin.feed`
+   in the admin app, next to `footballdata`, with a Spring `@Component` that implements `FeedProvider`:
    - `id()` is the name `BOH_FEED_PROVIDER` selects, for example `acme`.
    - `open(seasonStart)` starts one run. Fetch anything all leagues share here.
      If it throws, nothing is imported that day.
@@ -196,11 +244,12 @@ rules above) stays as it is.
      Throwing skips only that league.
 2. **Fetch over HTTPS** with `FeedHttp`, which caps the size, refuses redirects
    to plain HTTP and never logs headers. Pass an API key as a header.
-3. **Settings** go under `boh.feed.<id>` in `application.yml` with their own
+3. **Settings** go under `boh.feed.<id>` in the admin app's `application.yml`
+   with their own
    `@ConfigurationProperties` record, as `FootballDataProperties` does. Read
    secrets such as an API key from the environment, for example
    `api-key: ${BOH_FEED_ACME_API_KEY:}`, and never commit them.
-4. **Map names** in `backend/src/main/resources/data-load/feeds/<id>/`:
+4. **Map names** in `admin/src/main/resources/data-load/feeds/<id>/`:
    - `clubs.csv` is read automatically. Each line holds the provider's name for
      a club, then the name already stored, for example
      `Manchester City,Man City`. That keeps each club's code, so its history,
@@ -220,6 +269,8 @@ two clubs, so they keep their ids.
 
 ## Configuration
 
+Both apps read the database settings:
+
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `BOH_DB_URL` | `jdbc:postgresql://localhost:5432/boh` | Database URL |
@@ -227,11 +278,29 @@ two clubs, so they keep their ids.
 | `BOH_DB_USER` | `boh` | Database user |
 | `BOH_DB_PASSWORD` | none, required | Database password. Never commit it. |
 | `BOH_LIQUIBASE_CONTEXTS` | `main` | Liquibase contexts to run. Keep it explicit |
+
+Both apply the Liquibase changelog at start-up. Liquibase's lock table keeps
+concurrent starts from running a changeset twice.
+
+The web app:
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
 | `BOH_ACTIVE_DATASET` | blank | Dataset code to serve. Blank means newest real, else synthetic |
 | `BOH_ODDS_SOURCE` | `avg` | Which `fixture_odds.source` to price from |
-| `BOH_PURGE_SYNTHETIC` | `false` | Delete synthetic datasets at start-up |
+| `BOH_DATA_CHECK_INTERVAL` | `PT1M` | How often to look for new data, as an ISO-8601 duration |
 | `BOH_DEMO_ENABLED` | `false` | Offer the passwordless shared demo account |
 | `BOH_COOKIE_SECURE` | `true` | Session cookie only over HTTPS |
+
+The admin app:
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `BOH_ADMIN_ADDRESS` | `127.0.0.1` | Address the pages listen on. Widen it only behind a VPN or an internal network |
+| `BOH_ADMIN_PORT` | `8081` | Port the pages listen on |
+| `BOH_ADMIN_ZONE` | `Europe/London` | Time zone the pages show times in |
+| `BOH_COOKIE_SECURE` | `true` | Session cookie only over HTTPS |
+| `BOH_PURGE_SYNTHETIC` | `false` | Delete synthetic datasets at start-up |
 | `BOH_FEED_ENABLED` | `false` (`true` in `local`) | Import the current season daily and at start-up |
 | `BOH_FEED_CRON` | `0 0 7 * * *` | When the daily import runs, as a Spring cron expression in UK time |
 | `BOH_FEED_PROVIDER` | `football-data` | Which feed provider the daily import uses |
@@ -257,6 +326,22 @@ each covered by the integration tests:
 - **Per-user data:** every strategy query is scoped to the signed-in user.
 - **Input:** the API validates and bounds every request itself.
 
+The admin pages have the same sign-in protections and share the lockout, with
+these differences, each covered by `AdminPagesIT`:
+
+- **Who:** only accounts with the admin flag. An account without it fails with
+  the same message as a wrong password, and counts towards the lockout.
+- **Revoking:** the flag is checked on every request, not only at sign-in.
+- **Where:** the pages listen on localhost unless `BOH_ADMIN_ADDRESS` says
+  otherwise. Keep them off the public internet.
+- **Sessions:** held in the admin app's memory behind its own HttpOnly,
+  SameSite=Strict cookie (`BOH_ADMIN_SESSION`), ending after 30 idle minutes or
+  a restart.
+- **CSRF and headers:** a session-held token in every form, and a CSP that
+  allows no scripts at all.
+- **Uploads:** at most 20 files of 20 MB each. A file's name only picks the
+  league and season; it is never used as a path.
+
 Before any public deployment, the following are still needed:
 
 - HTTPS in front of the app.
@@ -272,24 +357,36 @@ Before any public deployment, the following are still needed:
 ## Layout
 
 ```
-backend/              Spring Boot API: engine, data access, security, Liquibase changelogs
+backend/              the web app: API, engine, data access, security (scaled out)
   src/main/java/com/betonhistory/
     engine/           the simulator engine in plain Java: markets, features, patterns, backtest, live
-    data/             loads the active dataset into memory, clears synthetic data
-    data/load/        reads season files and writes them to the database
-    data/feed/        the daily import, with one package per feed provider
+    data/             holds the active dataset in memory and reloads it when the data version moves
     account/          accounts, password policy, sign-in throttling
     strategy/         saved and live strategies
     web/              REST controllers and wire types
     config/           security, properties, clock
-  src/main/resources/db/changelog/   Liquibase changelogs (schema only)
-  src/main/resources/data-load/      the league registry, and each feed provider's name mappings
   src/test/resources/seed/           synthetic CSV fixtures for the engine tests
+admin/                the admin app: every write to the football data, and its pages (one instance)
+  src/main/java/com/betonhistory/admin/
+    web/              the pages, their sign-in and security
+    jobs/             runs writes one at a time and records each in admin_job
+    load/             loads season files from uploads or the command line (tools/load-data.sh)
+    feed/             the daily import, with one package per feed provider
+    purge/            clears synthetic data
+    role/             gives or takes the admin flag (tools/admin-role.sh)
+  src/main/resources/templates/         the pages (Thymeleaf, no scripts)
+  src/main/resources/data-load/feeds/   each feed provider's name mappings
+common/               a plain library both apps share
+  src/main/java/com/betonhistory/data/load/   reads season files and writes them to the database
+  src/main/java/com/betonhistory/auth/        password hashing and the sign-in lockout, for both sign-ins
+  src/main/resources/db/changelog/            Liquibase changelogs (schema only)
+  src/main/resources/data-load/               the league registry
 frontend/             React app, packaged into the backend jar
 docs/api.md           the HTTP contract between the two
 mockup/               the original vanilla-JS mockup and its tests
 tools/export-mock-data.js   regenerates the engine test fixtures from the mockup's generator
-tools/load-data.sh          loads season files into the database
+tools/load-data.sh          loads season files into the database through the admin app
+tools/admin-role.sh         gives or takes the admin flag
 .claude/skills/load-data/   the Claude Code skill that drives it
 docker-compose.yml    local PostgreSQL
 usecases.txt          the original use cases

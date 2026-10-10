@@ -1,15 +1,14 @@
 package com.betonhistory.config;
 
-import java.util.Map;
+import com.betonhistory.auth.LoginAttempts;
+import com.betonhistory.auth.Passwords;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
-import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.security.crypto.password.DelegatingPasswordEncoder;
+import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.crypto.password.Pbkdf2PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
@@ -52,17 +51,9 @@ public class SecurityConfig {
   @Bean
   SecurityContextRepository securityContextRepository() { return new HttpSessionSecurityContextRepository(); }
 
-  /**
-   * PBKDF2-SHA256 at 310,000 iterations for new hashes. BCrypt caps input at 72
-   * bytes, which would silently cut the 128 characters the policy allows. The
-   * algorithm prefix stored with each hash lets this change later without
-   * breaking existing accounts.
-   */
   @Bean
-  PasswordEncoder passwordEncoder() {
-    String id = "pbkdf2@SpringSecurity_v5_8";
-    return new DelegatingPasswordEncoder(id, Map.of(
-        id, Pbkdf2PasswordEncoder.defaultsForSpringSecurity_v5_8(),
-        "bcrypt", new BCryptPasswordEncoder()));
-  }
+  PasswordEncoder passwordEncoder() { return Passwords.encoder(); }
+
+  @Bean
+  LoginAttempts loginAttempts(JdbcClient jdbc) { return new LoginAttempts(jdbc); }
 }

@@ -1,0 +1,11 @@
+# Local development: imports the current season daily, and allows the session
+# cookie over plain http://localhost.
+server:
+  servlet:
+    session:
+      cookie:
+        secure: false
+
+boh:
+  feed:
+    enabled: ${BOH_FEED_ENABLED:true}

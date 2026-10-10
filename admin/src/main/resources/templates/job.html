@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en-AU" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head(${job.kind})}"></head>
+<body>
+<header th:replace="~{fragments :: header}"></header>
+<main>
+  <p><a th:href="@{/}">Back to the overview</a></p>
+  <div th:replace="~{fragments :: messages}"></div>
+  <h1 th:text="${job.kind}">Daily feed</h1>
+  <dl class="facts">
+    <dt>Outcome</dt>
+    <dd><span class="outcome" th:classappend="${job.outcomeClass}" th:text="${job.outcome}">Done</span></dd>
+    <dt>Started</dt>
+    <dd><span th:text="${job.started}">10/10/2026 07:00</span> (<span th:text="${zone}">zone</span>)</dd>
+    <dt>Started by</dt>
+    <dd th:text="${job.startedBy}">Schedule</dd>
+    <dt th:if="${job.took != ''}">Took</dt>
+    <dd th:if="${job.took != ''}" th:text="${job.took}">4 s</dd>
+    <dt>Summary</dt>
+    <dd th:text="${job.summary}">Summary</dd>
+  </dl>
+  <p th:if="${job.outcome == 'Running'}" class="muted">Still running. Reload this page to see how it finished.</p>
+  <h2 th:unless="${job.details.isEmpty()}">Details</h2>
+  <pre class="details" th:unless="${job.details.isEmpty()}"><th:block th:each="line : ${job.details}">[[${line}]]
+</th:block></pre>
+</main>
+</body>
+</html>

@@ -1,0 +1,73 @@
+# Base settings are the production-safe ones: pages on localhost only, secure
+# cookies, no feed, no purge. The `local` profile turns the feed on and allows
+# the cookie over plain http.
+spring:
+  application:
+    name: bet-on-history-admin
+  datasource:
+    url: ${BOH_DB_URL:jdbc:postgresql://localhost:5432/boh}
+    username: ${BOH_DB_USER:boh}
+    password: ${BOH_DB_PASSWORD}
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.xml
+    # Always explicit: with no contexts Liquibase would run every changeset,
+    # whatever context it names.
+    contexts: ${BOH_LIQUIBASE_CONTEXTS:main}
+  threads:
+    virtual:
+      enabled: true
+  servlet:
+    multipart:
+      # A season file may be up to 20 MB (MatchFile.MAX_BYTES).
+      max-file-size: 20MB
+      max-request-size: 100MB
+  thymeleaf:
+    cache: true
+
+server:
+  # The pages change the data everyone sees. Keep them off the public internet:
+  # widen BOH_ADMIN_ADDRESS only behind a VPN or an internal network.
+  address: ${BOH_ADMIN_ADDRESS:127.0.0.1}
+  port: ${BOH_ADMIN_PORT:8081}
+  servlet:
+    session:
+      # Its own name, so it never meets the web app's cookie on a shared host.
+      timeout: 30m
+      cookie:
+        name: BOH_ADMIN_SESSION
+        http-only: true
+        secure: ${BOH_COOKIE_SECURE:true}
+        same-site: strict
+  tomcat:
+    # Files allowed in one upload (see UploadLimits), plus the CSRF field.
+    max-part-count: 25
+  error:
+    include-message: never
+    include-stacktrace: never
+
+boh:
+  admin:
+    # Times on the pages are shown in this zone.
+    zone: ${BOH_ADMIN_ZONE:Europe/London}
+    # One-shot commands for tools/admin-role.sh: set or clear the admin flag on
+    # the account with this email, then exit.
+    grant: ""
+    revoke: ""
+  auth:
+    max-failures: 5
+    lockout: 15m
+  data:
+    # true deletes every synthetic dataset at start-up. See README.
+    purge-synthetic: ${BOH_PURGE_SYNTHETIC:false}
+  # The daily import of the current season's played and upcoming games (see
+  # SeasonFeed). It also runs once at start-up.
+  feed:
+    enabled: ${BOH_FEED_ENABLED:false}
+    cron: ${BOH_FEED_CRON:0 0 7 * * *}
+    zone: Europe/London
+    # Which FeedProvider to import from. Each has its settings below, under its id.
+    provider: ${BOH_FEED_PROVIDER:football-data}
+    # League prefixes from data-load/leagues.csv. Blank means every one.
+    leagues: ${BOH_FEED_LEAGUES:}
+    football-data:
+      base-url: https://football-data.co.uk/

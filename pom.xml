@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Aggregator only: builds the React app, then the Spring Boot app that serves it.
-     `./mvnw verify` runs every test in both. -->
+<!-- Aggregator only: builds the React app, the shared schema and season-file
+     code, the Spring Boot app that serves the React app, and the admin app that
+     imports data. `./mvnw verify` runs every test in all of them. -->
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
@@ -13,6 +14,8 @@
 
   <modules>
     <module>frontend</module>
+    <module>common</module>
     <module>backend</module>
+    <module>admin</module>
   </modules>
 </project>
