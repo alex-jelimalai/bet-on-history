@@ -41,7 +41,7 @@ public class StrategyController {
   @PostMapping
   ResponseEntity<SavedStrategy> save(@AuthenticationPrincipal SessionUser me, @RequestBody Dto.StrategyInput body) {
     Catalogue c = Validate.loaded(catalogue.current());
-    if (strategies.list(me.id()).size() >= MAX_SAVED) throw ApiException.badRequest("You have reached " + MAX_SAVED + " saved strategies.");
+    if (strategies.list(me.id()).size() >= MAX_SAVED) throw ApiException.badRequest("strategy.max", MAX_SAVED);
     String name = Validate.name(body.name());
     Scope scope = Validate.scope(c, body.scope());
     List<Pattern> patterns = Validate.patterns(body.patterns());
@@ -53,7 +53,7 @@ public class StrategyController {
 
   @DeleteMapping("/{id}")
   ResponseEntity<Void> delete(@AuthenticationPrincipal SessionUser me, @PathVariable long id) {
-    if (!strategies.delete(me.id(), id)) throw ApiException.notFound("No such strategy.");
+    if (!strategies.delete(me.id(), id)) throw ApiException.notFound("strategy.missing");
     return ResponseEntity.noContent().build();
   }
 }

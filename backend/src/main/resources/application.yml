@@ -21,6 +21,15 @@ spring:
       enabled: true
   jackson:
     default-property-inclusion: always
+  # API messages follow the request's Accept-Language (see ApiExceptionHandler).
+  # English when the header is missing or names a language with no bundle,
+  # whatever the server's own locale.
+  messages:
+    basename: i18n/messages
+    encoding: UTF-8
+    fallback-to-system-locale: false
+  web:
+    locale: en
 
 server:
   servlet:

@@ -66,7 +66,7 @@ public class ManualController {
     Dto.BetResult bet = null;
     if (body != null && body.market() != null) {
       Market m = Market.byId(body.market());
-      if (m.price(f) == null) throw ApiException.badRequest("That market is not priced for this game.");
+      if (m.price(f) == null) throw ApiException.badRequest("market.unpriced");
       double stake = Validate.stake(body.stake() == null ? 0 : body.stake());
       Settlement s = Settlement.of(f, m, stake);
       bet = new Dto.BetResult(m.id(), s.odds(), s.stake(), s.won(), s.pl());
@@ -78,14 +78,14 @@ public class ManualController {
   @PostMapping("/summary")
   Dto.SummaryDto summary(@RequestBody Dto.SummaryRequest body) {
     double bankroll = Validate.bankroll(body.bankroll());
-    if (body.bets() == null || body.bets().size() > 5000) throw ApiException.badRequest("Between 0 and 5,000 bets.");
+    if (body.bets() == null || body.bets().size() > 5000) throw ApiException.badRequest("summary.bets");
     return Views.summary(Summary.of(body.bets().stream()
         .map(b -> new Summary.Line(Validate.stake(b.stake()), b.odds(), b.won(), b.pl())).toList(), bankroll));
   }
 
   private static Fixture fixture(FixtureBook book, long id) {
     Fixture f = book.fixture(id);
-    if (f == null || !f.played()) throw ApiException.notFound("No such game.");
+    if (f == null || !f.played()) throw ApiException.notFound("game.missing");
     return f;
   }
 

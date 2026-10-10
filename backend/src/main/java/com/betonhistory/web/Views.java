@@ -21,7 +21,8 @@ final class Views {
 
   static Dto.FormGame form(Outcome o) {
     Fixture f = o.fixture();
-    return new Dto.FormGame(f.id(), f.kickoff(), f.competition(), f.roundLabel(), o.home(), f.neutral(),
+    return new Dto.FormGame(f.id(), f.kickoff(), f.competition(), f.stage().name(), f.round(), f.roundLabel(),
+        f.groupLabel(), f.leg(), o.home(), f.neutral(),
         o.opponent().name(), o.goalsFor(), o.goalsAgainst(), String.valueOf(o.result()));
   }
 
@@ -35,7 +36,8 @@ final class Views {
     if (g == null) return null;
     Fixture f = g.source();
     boolean over = g.settledAt(clock);
-    return new Dto.LiveGameDto(g.id(), f.competition(), f.stage().name(), f.roundLabel(), g.kickoff(), g.finish(),
+    return new Dto.LiveGameDto(g.id(), f.competition(), f.stage().name(), f.round(), f.roundLabel(), f.groupLabel(),
+        f.leg(), g.kickoff(), g.finish(),
         f.neutral(), team(f.home()), team(f.away()), over ? f.homeGoals() : null, over ? f.awayGoals() : null);
   }
 

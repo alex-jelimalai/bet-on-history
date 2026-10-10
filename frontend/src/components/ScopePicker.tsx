@@ -4,6 +4,7 @@ import { teamName } from '../api/teams';
 import { fitSeason, inScope, participants, seasonsFor, toggleAll, toggleCompetition, toggleTeam } from '../lib/scope';
 import { SearchIcon } from './Icons';
 import { useReference } from './Reference';
+import { useT } from '../i18n';
 
 interface Props {
   scope: Scope;
@@ -17,6 +18,7 @@ interface Props {
    season the chosen competitions do cover. */
 export function CompetitionChips({ scope, entrants, onChange, fixedSeason }: Props & { fixedSeason?: string }) {
   const { catalogue } = useReference();
+  const t = useT();
   const offered = catalogue.competitions.filter((c) => !fixedSeason || c.seasons.includes(fixedSeason));
   const toggle = (code: string) => {
     const next = toggleCompetition(scope, code, entrants);
@@ -37,16 +39,17 @@ export function CompetitionChips({ scope, entrants, onChange, fixedSeason }: Pro
   );
   return (
     <div className="comp-groups">
-      {group('Domestic leagues', offered.filter((c) => c.kind === 'LEAGUE'))}
-      {group('European competitions', offered.filter((c) => c.kind === 'EUROPE'))}
+      {group(t.scope.domestic, offered.filter((c) => c.kind === 'LEAGUE'))}
+      {group(t.scope.europe, offered.filter((c) => c.kind === 'EUROPE'))}
     </div>
   );
 }
 
 export function SeasonSeg({ scope, onChange }: { scope: Scope; onChange: (s: Scope) => void }) {
   const { catalogue } = useReference();
+  const t = useT();
   return (
-    <div className="seg" role="group" aria-label="Season">
+    <div className="seg" role="group" aria-label={t.scope.season}>
       {seasonsFor(catalogue, scope.competitions).map((s) => (
         <button key={s} type="button" aria-pressed={scope.season === s} onClick={() => onChange({ ...scope, season: s })}>{s}</button>
       ))}
@@ -59,32 +62,33 @@ export function SeasonSeg({ scope, onChange }: { scope: Scope; onChange: (s: Sco
 export function TeamPicker({ scope, entrants, onChange, seasonLabel }: Props & { seasonLabel: string }) {
   const { catalogue, isEurope } = useReference();
   const [query, setQuery] = useState('');
+  const t = useT();
   const q = query.trim().toLowerCase();
-  const idle = scope.teams.filter((t) => !inScope(t, scope.competitions, entrants)).length;
+  const idle = scope.teams.filter((code) => !inScope(code, scope.competitions, entrants)).length;
   const countryOf = new Map<string, string>();
   catalogue.competitions.filter((c) => c.kind === 'LEAGUE').forEach((c) => {
-    (entrants?.competitions[c.code] ?? []).forEach((t) => countryOf.set(t.code, t.countryCode));
+    (entrants?.competitions[c.code] ?? []).forEach((tm) => countryOf.set(tm.code, tm.countryCode));
   });
 
   const groups = catalogue.competitions.filter((c) => scope.competitions.includes(c.code)).map((c) => {
     const all = entrants?.competitions[c.code] ?? [];
-    const teams = all.filter((t) => !q || t.name.toLowerCase().includes(q));
+    const teams = all.filter((tm) => !q || tm.name.toLowerCase().includes(q));
     if (!teams.length) return null;
     const europe = isEurope(c.code);
-    const n = participants(entrants, c.code).filter((t) => scope.teams.includes(t)).length;
+    const n = participants(entrants, c.code).filter((code) => scope.teams.includes(code)).length;
     return (
       <div key={c.code}>
         <div className="team-group">
           {c.name + (europe ? ' ' + seasonLabel : '')}
-          <span className="count">{n + ' of ' + all.length}</span>
-          <button type="button" onClick={() => onChange(toggleAll(scope, c.code, entrants))}>{n === all.length ? 'Clear all' : 'Select all'}</button>
+          <span className="count">{t.scope.nOfM(n, all.length)}</span>
+          <button type="button" onClick={() => onChange(toggleAll(scope, c.code, entrants))}>{n === all.length ? t.scope.clearAll : t.scope.selectAll}</button>
         </div>
         <div className="team-grid">
-          {teams.map((t) => (
-            <button key={t.code} type="button" className="team-opt" aria-pressed={scope.teams.includes(t.code)}
-              onClick={() => onChange(toggleTeam(scope, t.code))}>
-              <span className="box"></span><span className="tn">{t.name}</span>
-              {europe && <span className="cc">{t.countryCode || countryOf.get(t.code) || ''}</span>}
+          {teams.map((tm) => (
+            <button key={tm.code} type="button" className="team-opt" aria-pressed={scope.teams.includes(tm.code)}
+              onClick={() => onChange(toggleTeam(scope, tm.code))}>
+              <span className="box"></span><span className="tn">{tm.name}</span>
+              {europe && <span className="cc">{tm.countryCode || countryOf.get(tm.code) || ''}</span>}
             </button>
           ))}
         </div>
@@ -97,33 +101,33 @@ export function TeamPicker({ scope, entrants, onChange, seasonLabel }: Props & {
       <div className="team-picked">
         {scope.teams.length ? (
           <>
-            {scope.teams.map((t) => {
-              const on = inScope(t, scope.competitions, entrants);
+            {scope.teams.map((code) => {
+              const on = inScope(code, scope.competitions, entrants);
               return (
-                <span key={t} className={'tag' + (on ? '' : ' off')} title={on ? undefined : 'Not in the chosen competitions in ' + seasonLabel}>
-                  {teamName(t)}
-                  <button type="button" aria-label={'Remove ' + teamName(t)} onClick={() => onChange(toggleTeam(scope, t))}>&times;</button>
+                <span key={code} className={'tag' + (on ? '' : ' off')} title={on ? undefined : t.scope.notInScope(seasonLabel)}>
+                  {teamName(code)}
+                  <button type="button" aria-label={t.scope.remove(teamName(code))} onClick={() => onChange(toggleTeam(scope, code))}>&times;</button>
                 </span>
               );
             })}
-            {scope.teams.length > 1 && <button type="button" className="btn btn-ghost btn-sm" onClick={() => onChange({ ...scope, teams: [] })}>Clear all</button>}
+            {scope.teams.length > 1 && <button type="button" className="btn btn-ghost btn-sm" onClick={() => onChange({ ...scope, teams: [] })}>{t.scope.clearAll}</button>}
           </>
-        ) : <span className="muted">No teams picked yet. Tick one or more below.</span>}
+        ) : <span className="muted">{t.scope.noTeams}</span>}
         {idle > 0 && (
           <span className="muted idle-note">
-            {(idle === 1 ? 'The greyed club is' : 'Greyed clubs are') + ' not in these competitions in ' + seasonLabel + ', so ' + (idle === 1 ? 'it is' : 'they are') + ' left out.'}
+            {t.scope.idle(idle, seasonLabel)}
           </span>
         )}
       </div>
       <div className="team-box">
         <label className="team-search">
           <span className="muted"><SearchIcon /></span>
-          <input type="search" placeholder="Search clubs" autoComplete="off" aria-label="Search clubs" value={query} onChange={(e) => setQuery(e.target.value)} />
+          <input type="search" placeholder={t.scope.search} autoComplete="off" aria-label={t.scope.search} value={query} onChange={(e) => setQuery(e.target.value)} />
         </label>
         <div className="team-list">
-          {!scope.competitions.length ? <div className="empty-note">Pick at least one competition to see its clubs.</div>
-            : !entrants ? <div className="empty-note">Loading clubs.</div>
-              : groups.length ? groups : <div className="empty-note">{'No clubs match "' + q + '".'}</div>}
+          {!scope.competitions.length ? <div className="empty-note">{t.scope.pickCompetition}</div>
+            : !entrants ? <div className="empty-note">{t.scope.loadingClubs}</div>
+              : groups.length ? groups : <div className="empty-note">{t.scope.noMatch(q)}</div>}
         </div>
       </div>
     </>

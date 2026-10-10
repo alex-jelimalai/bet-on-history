@@ -104,7 +104,11 @@ export interface FormGame {
   fixtureId: number;
   kickoff: string;
   competition: string;
+  stage: Stage;
+  round: number;
   roundLabel: string;
+  groupLabel: string | null;
+  leg: 1 | 2 | null;
   home: boolean;
   neutral: boolean;
   opponent: string;
@@ -213,7 +217,10 @@ export interface LiveGame {
   id: string;
   competition: string;
   stage: Stage;
+  round: number;
   roundLabel: string;
+  groupLabel: string | null;
+  leg: 1 | 2 | null;
   kickoff: string;
   finish: string;
   neutral: boolean;

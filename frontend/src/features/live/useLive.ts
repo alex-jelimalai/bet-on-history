@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from '../../api/endpoints';
 import { useLiveSeason } from '../../api/queries';
 import type { LiveBoard, LiveStrategy, Meta, Signal } from '../../api/types';
+import { msgs } from '../../i18n';
 import { money, odds, shortDay, timeLocal } from '../../lib/format';
 import { teamPick, triggerText } from '../../lib/text';
 import type { ToastInput } from '../../components/Toasts';
@@ -10,7 +11,19 @@ import type { ToastInput } from '../../components/Toasts';
 const HOUR = 3600000;
 export const DAY = 24 * HOUR;
 
-export interface Note { id: number; sigId: string; title: string; body: string; sub: string; ts: number; read: boolean }
+/* A note keeps the signal rather than its wording, so it reads in whatever
+   language is chosen when the panel opens. */
+export interface Note { id: number; sigId: string; sig: Signal; missed: boolean; strat: string; ts: number; read: boolean }
+
+export function alertText(meta: Meta, sig: Signal, missed: boolean, strat: string): { title: string; body: string; sub: string } {
+  const L = msgs().live, g = sig.game;
+  const fixture = msgs().results.vs(g.home.name, g.away.name);
+  return {
+    title: missed ? L.missedAlert(fixture) : L.betAlert(fixture),
+    body: L.alertBody(teamPick(sig.team.name, sig.pattern.bet), odds(sig.odds), money(sig.stake), shortDay(g.kickoff) + ' ' + timeLocal(g.kickoff)),
+    sub: (strat ? strat + ', ' : '') + triggerText(meta, sig.team.name, sig.pattern)
+  };
+}
 
 /* Everything the live tab and the header share: the demo clock, the board at
    that clock, and the notifications raised from it. Alerts are raised
@@ -70,12 +83,9 @@ export function useLive(meta: Meta, toast: (t: ToastInput) => void) {
       if (Date.parse(sig.notifyAt) > at || notified.current.has(sig.id)) return;
       notified.current.add(sig.id);
       const missed = sig.state !== 'due';
-      const g = sig.game;
-      const title = (missed ? 'Missed alert: ' : 'Bet alert: ') + g.home.name + ' v ' + g.away.name;
-      const body = teamPick(sig.team.name, sig.pattern.bet) + ' at ' + odds(sig.odds) + ', stake ' + money(sig.stake) +
-        '. Kick-off ' + shortDay(g.kickoff) + ' ' + timeLocal(g.kickoff) + '.';
-      const name = stratName(sig.strategyId);
-      add.push({ id: ++noteSeq.current, sigId: sig.id, title, body, sub: (name ? name + ', ' : '') + triggerText(meta, sig.team.name, sig.pattern), ts: at, read: false });
+      const strat = stratName(sig.strategyId);
+      const { title, body } = alertText(meta, sig, missed, strat);
+      add.push({ id: ++noteSeq.current, sigId: sig.id, sig, missed, strat, ts: at, read: false });
       if (!missed) {
         fresh++;
         toast({ title, body, sig: sig.id });

@@ -17,6 +17,7 @@ import { LivePanel } from './live/LivePanel';
 import { useLive } from './live/useLive';
 import { ManualPanel } from './manual/ManualPanel';
 import { SimCtx, type GoLiveSource, type Sim, type Tab } from './SimContext';
+import { useT } from '../i18n';
 
 const AUTO_DEFAULT = ['arsenal', 'liverpool', 'man-city', 'newcastle', 'tottenham'];
 
@@ -56,17 +57,18 @@ export function SimulatorPage() {
   const opening = catalogue.data && me.data ? initialCompetition(catalogue.data, me.data.user).season : undefined;
   const entrants = useEntrants(opening);
   const failed = catalogue.isError || meta.isError || entrants.isError;
+  const t = useT();
 
   if (failed) {
-    return <div className="main"><div className="notice"><span className="ic">!</span><div>The simulator could not load its reference data. Check that the server is running, then reload.</div></div></div>;
+    return <div className="main"><div className="notice"><span className="ic">!</span><div>{t.sim.loadFailed}</div></div></div>;
   }
   /* With no season there are no entrants to wait for, so say so instead of
      loading forever. */
   if (catalogue.data && me.data && !opening) {
-    return <div className="main"><div className="notice"><span className="ic">!</span><div>No football data is loaded yet. Load season files with the load-data tool, then reload this page.</div></div></div>;
+    return <div className="main"><div className="notice"><span className="ic">!</span><div>{t.sim.noData}</div></div></div>;
   }
   if (!catalogue.data || !meta.data || !entrants.data || !me.data) {
-    return <div className="main"><p className="muted">Loading the simulator.</p></div>;
+    return <div className="main"><p className="muted">{t.sim.loading}</p></div>;
   }
   return (
     <ReferenceProvider catalogue={catalogue.data} meta={meta.data}>
@@ -93,6 +95,7 @@ function Inner({ catalogue, meta, entrants, user, tab, setTab, gotoRef }: {
   tab: Tab; setTab: (t: Tab) => void; gotoRef: React.MutableRefObject<(id: string) => void>;
 }) {
   const toast = useToast();
+  const t = useT();
   const live = useLive(meta, toast);
   const { compName } = useReference();
   const navigate = useNavigate();
@@ -116,10 +119,10 @@ function Inner({ catalogue, meta, entrants, user, tab, setTab, gotoRef }: {
     greeted.current = true;
     const flash = (location.state as { flash?: string } | null)?.flash;
     if (flash) {
-      toast({ title: flash, body: user?.favTeam ? 'Both setups start on ' + teamName(user.favTeam) + '. Change the teams any time.' : 'Pick a mode above to get started.' });
+      toast({ title: flash, body: user?.favTeam ? t.sim.favStart(teamName(user.favTeam)) : t.sim.pickMode });
       navigate('.', { replace: true, state: null });
     }
-  }, [location.state, navigate, toast, user]);
+  }, [location.state, navigate, toast, user, t]);
 
   const sim: Sim = {
     tab, setTab: (t) => { setTab(t); setModal(null); window.scrollTo?.(0, 0); },
@@ -143,21 +146,21 @@ function Inner({ catalogue, meta, entrants, user, tab, setTab, gotoRef }: {
   }
 
   const tabs: { id: Tab; title: string; sub: string; icon: React.ReactNode }[] = [
-    { id: 'manual', title: 'Manual play', sub: 'Call every game yourself', icon: <PlayIcon size={20} /> },
-    { id: 'auto', title: 'Auto patterns', sub: 'Let rules place the bets', icon: <BoltIcon size={20} /> },
-    { id: 'live', title: 'Live alerts', sub: 'Get told when a pattern fires', icon: <LiveModeIcon /> }
+    { id: 'manual', title: t.sim.tabManual, sub: t.sim.tabManualSub, icon: <PlayIcon size={20} /> },
+    { id: 'auto', title: t.sim.tabAuto, sub: t.sim.tabAutoSub, icon: <BoltIcon size={20} /> },
+    { id: 'live', title: t.sim.tabLive, sub: t.sim.tabLiveSub, icon: <LiveModeIcon /> }
   ];
 
   return (
     <SimCtx.Provider value={sim}>
       <Header synthetic={catalogue.dataset.synthetic} user={user} unread={live.unread} pulse={live.pulse}
         bellOpen={bellOpen} onBell={() => setBellOpen((o) => !o)} onSignOut={signOut} compName={compName} teamName={teamName}>
-        <nav className="modes" role="tablist" aria-label="Simulation mode">
-          {tabs.map((t) => (
-            <button key={t.id} className="mode" role="tab" id={'tab-' + t.id} aria-selected={tab === t.id} aria-controls={'panel-' + t.id} onClick={() => sim.setTab(t.id)}>
-              <span className="mode-icon" aria-hidden="true">{t.icon}</span>
-              <span className="mode-text"><strong>{t.title}</strong><small>{t.sub}</small></span>
-              {t.id === 'live' && <span className="mode-count" hidden={!live.due}>{live.due}</span>}
+        <nav className="modes" role="tablist" aria-label={t.sim.modeLabel}>
+          {tabs.map((m) => (
+            <button key={m.id} className="mode" role="tab" id={'tab-' + m.id} aria-selected={tab === m.id} aria-controls={'panel-' + m.id} onClick={() => sim.setTab(m.id)}>
+              <span className="mode-icon" aria-hidden="true">{m.icon}</span>
+              <span className="mode-text"><strong>{m.title}</strong><small>{m.sub}</small></span>
+              {m.id === 'live' && <span className="mode-count" hidden={!live.due}>{live.due}</span>}
             </button>
           ))}
         </nav>

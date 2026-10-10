@@ -10,6 +10,8 @@ import jakarta.servlet.http.HttpSession;
 import java.time.Duration;
 import java.util.List;
 import java.util.Map;
+import org.springframework.context.MessageSource;
+import org.springframework.context.i18n.LocaleContextHolder;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -47,11 +49,14 @@ public class AuthController {
   private final AccountService accounts;
   private final SecurityContextRepository contexts;
   private final BohProperties props;
+  private final MessageSource messages;
 
-  public AuthController(AccountService accounts, SecurityContextRepository contexts, BohProperties props) {
+  public AuthController(AccountService accounts, SecurityContextRepository contexts, BohProperties props,
+                        MessageSource messages) {
     this.accounts = accounts;
     this.contexts = contexts;
     this.props = props;
+    this.messages = messages;
   }
 
   /** Touching the token makes the CSRF filter write the XSRF-TOKEN cookie. */
@@ -85,10 +90,10 @@ public class AuthController {
   /** The same answer whether or not the email has an account. No email is sent yet. */
   @PostMapping("/reset")
   ResponseEntity<Map<String, String>> reset(@RequestBody Reset body) {
-    if (!AccountService.validEmail(body.email())) throw ApiException.invalid(Map.of("email", "Enter a valid email address."));
+    if (!AccountService.validEmail(body.email())) throw ApiException.invalid(Map.of("email", "reg.email"));
     String e = AccountService.normalise(body.email());
-    return ResponseEntity.accepted().body(Map.of("message",
-        "If an account exists for " + e + ", a reset link would be on its way. Email is not switched on yet."));
+    String message = messages.getMessage("reset.sent", new Object[] {e}, LocaleContextHolder.getLocale());
+    return ResponseEntity.accepted().body(Map.of("message", message));
   }
 
   @PostMapping("/demo")

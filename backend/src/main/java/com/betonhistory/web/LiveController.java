@@ -64,7 +64,7 @@ public class LiveController {
   @PostMapping("/strategies")
   ResponseEntity<LiveStrategyRecord> create(@AuthenticationPrincipal SessionUser me, @RequestBody Dto.LiveStrategyInput body) {
     Catalogue c = Validate.loaded(catalogue.current());
-    if (live.list(me.id()).size() >= MAX_LIVE) throw ApiException.badRequest("You have reached " + MAX_LIVE + " live strategies.");
+    if (live.list(me.id()).size() >= MAX_LIVE) throw ApiException.badRequest("live.max", MAX_LIVE);
     List<String> comps = competitions(c, body.competitions());
     List<String> teams = teams(body.teams());
     List<Pattern> patterns = Validate.patterns(body.patterns());
@@ -76,7 +76,7 @@ public class LiveController {
   @PatchMapping("/strategies/{id}")
   LiveStrategyRecord patch(@AuthenticationPrincipal SessionUser me, @PathVariable long id, @RequestBody Dto.LiveStrategyPatch body) {
     Catalogue c = Validate.loaded(catalogue.current());
-    LiveStrategyRecord r = live.find(me.id(), id).orElseThrow(() -> ApiException.notFound("No such live strategy."));
+    LiveStrategyRecord r = live.find(me.id(), id).orElseThrow(() -> ApiException.notFound("live.missing"));
     LiveStrategyRecord next = new LiveStrategyRecord(r.id(), r.savedStrategyId(),
         body.name() == null ? r.name() : Validate.name(body.name()),
         body.competitions() == null ? r.competitions() : competitions(c, body.competitions()),
@@ -88,7 +88,7 @@ public class LiveController {
 
   @DeleteMapping("/strategies/{id}")
   ResponseEntity<Void> delete(@AuthenticationPrincipal SessionUser me, @PathVariable long id) {
-    if (!live.delete(me.id(), id)) throw ApiException.notFound("No such live strategy.");
+    if (!live.delete(me.id(), id)) throw ApiException.notFound("live.missing");
     return ResponseEntity.noContent().build();
   }
 
@@ -112,8 +112,8 @@ public class LiveController {
 
   @PutMapping("/marks/{signalId}")
   ResponseEntity<Void> mark(@AuthenticationPrincipal SessionUser me, @PathVariable String signalId, @RequestBody Dto.MarkRequest body) {
-    if (body == null || !("PLACED".equals(body.mark()) || "DISMISSED".equals(body.mark()))) throw ApiException.badRequest("A mark is PLACED or DISMISSED.");
-    if (!live.mark(me.id(), strategyOf(signalId), signalId, body.mark())) throw ApiException.notFound("No such live strategy.");
+    if (body == null || !("PLACED".equals(body.mark()) || "DISMISSED".equals(body.mark()))) throw ApiException.badRequest("live.mark");
+    if (!live.mark(me.id(), strategyOf(signalId), signalId, body.mark())) throw ApiException.notFound("live.missing");
     return ResponseEntity.noContent().build();
   }
 
@@ -133,7 +133,7 @@ public class LiveController {
   }
 
   private static LiveSeason season(Catalogue c) {
-    if (c.liveSeason() == null) throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "No live season is available.");
+    if (c.liveSeason() == null) throw new ApiException(HttpStatus.SERVICE_UNAVAILABLE, "live.season.none");
     return c.liveSeason();
   }
 
@@ -142,19 +142,19 @@ public class LiveController {
   }
 
   private static Duration lead(long ms) {
-    if (ms < 0 || ms > MAX_LEAD.toMillis()) throw ApiException.badRequest("Alert lead is 0 to 7 days.");
+    if (ms < 0 || ms > MAX_LEAD.toMillis()) throw ApiException.badRequest("live.lead");
     return Duration.ofMillis(ms);
   }
 
   private static List<String> competitions(Catalogue c, List<String> codes) {
-    if (codes == null || codes.isEmpty() || codes.size() > Validate.MAX_COMPETITIONS) throw ApiException.badRequest("Pick at least one competition.");
-    for (String code : codes) if (c.competition(code).isEmpty()) throw ApiException.badRequest("Unknown competition " + code + ".");
+    if (codes == null || codes.isEmpty() || codes.size() > Validate.MAX_COMPETITIONS) throw ApiException.badRequest("live.competitions");
+    for (String code : codes) if (c.competition(code).isEmpty()) throw ApiException.badRequest("competition.unknown", code);
     return List.copyOf(new LinkedHashSet<>(codes));
   }
 
   private static List<String> teams(List<String> codes) {
-    if (codes == null || codes.isEmpty() || codes.size() > Validate.MAX_TEAMS) throw ApiException.badRequest("Pick at least one team.");
-    for (String code : codes) if (code == null || code.isBlank() || code.length() > 60) throw ApiException.badRequest("Unknown team.");
+    if (codes == null || codes.isEmpty() || codes.size() > Validate.MAX_TEAMS) throw ApiException.badRequest("live.teams");
+    for (String code : codes) if (code == null || code.isBlank() || code.length() > 60) throw ApiException.badRequest("team.unknown");
     return List.copyOf(new LinkedHashSet<>(codes));
   }
 
@@ -164,7 +164,7 @@ public class LiveController {
     try {
       return Long.parseLong(bar < 0 ? signalId : signalId.substring(0, bar));
     } catch (NumberFormatException e) {
-      throw ApiException.badRequest("Unknown alert.");
+      throw ApiException.badRequest("alert.unknown");
     }
   }
 }

@@ -71,8 +71,8 @@ export const preview: FixturePreview = {
   home: {
     team: ARS, played: 7, ppg: 2.14, position: null,
     form: [
-      { fixtureId: 401, kickoff: '2024-03-09T15:00:00Z', competition: 'EPL', roundLabel: 'Matchweek 27', home: false, neutral: false, opponent: 'Liverpool', goalsFor: 2, goalsAgainst: 1, result: 'W' },
-      { fixtureId: 480, kickoff: '2024-02-20T20:00:00Z', competition: 'UCL', roundLabel: 'Round of 16, first leg', home: false, neutral: false, opponent: 'Bayern Munchen', goalsFor: 1, goalsAgainst: 1, result: 'D' }
+      { fixtureId: 401, kickoff: '2024-03-09T15:00:00Z', competition: 'EPL', stage: 'LEAGUE', round: 27, roundLabel: 'Matchweek 27', groupLabel: null, leg: null, home: false, neutral: false, opponent: 'Liverpool', goalsFor: 2, goalsAgainst: 1, result: 'W' },
+      { fixtureId: 480, kickoff: '2024-02-20T20:00:00Z', competition: 'UCL', stage: 'R16', round: 7, roundLabel: 'Round of 16, first leg', groupLabel: null, leg: 1, home: false, neutral: false, opponent: 'Bayern Munchen', goalsFor: 1, goalsAgainst: 1, result: 'D' }
     ]
   },
   away: { team: BAY, played: 7, ppg: 1.86, position: null, form: [] },
@@ -136,16 +136,16 @@ export function board(clock: number): LiveBoard {
     clock: new Date(clock).toISOString(), seasonWeek: 7,
     signals: [{
       id: '7|L401|arsenal|p1', strategyId: 7, patternIndex: 0, pattern: liveStrategy.patterns[0], team: ARS, home: true,
-      game: { id: 'L401', competition: 'EPL', stage: 'LEAGUE', roundLabel: 'Matchweek 7', kickoff, finish: new Date(clock + 4 * 3600000).toISOString(), neutral: false, home: ARS, away: LIV, homeGoals: null, awayGoals: null },
+      game: { id: 'L401', competition: 'EPL', stage: 'LEAGUE', round: 7, roundLabel: 'Matchweek 7', groupLabel: null, leg: null, kickoff, finish: new Date(clock + 4 * 3600000).toISOString(), neutral: false, home: ARS, away: LIV, homeGoals: null, awayGoals: null },
       market: '1', odds: 1.95, stake: 10, notifyAt: new Date(clock - 3600000).toISOString(), state: 'due', won: null, pl: null
     }],
     radar: {
       '7': [
-        { team: ARS, next: { id: 'L401', competition: 'EPL', stage: 'LEAGUE', roundLabel: 'Matchweek 7', kickoff, finish: kickoff, neutral: false, home: ARS, away: LIV, homeGoals: null, awayGoals: null }, waits: null, fires: [0], closest: null },
+        { team: ARS, next: { id: 'L401', competition: 'EPL', stage: 'LEAGUE', round: 7, roundLabel: 'Matchweek 7', groupLabel: null, leg: null, kickoff, finish: kickoff, neutral: false, home: ARS, away: LIV, homeGoals: null, awayGoals: null }, waits: null, fires: [0], closest: null },
         {
           team: LIV,
-          next: { id: 'L402', competition: 'EPL', stage: 'LEAGUE', roundLabel: 'Matchweek 8', kickoff, finish: kickoff, neutral: false, home: LIV, away: ARS, homeGoals: null, awayGoals: null },
-          waits: { id: 'L399', competition: 'UCL', stage: 'GROUP', roundLabel: 'Group A, matchday 2', kickoff, finish: kickoff, neutral: false, home: LIV, away: BAY, homeGoals: null, awayGoals: null },
+          next: { id: 'L402', competition: 'EPL', stage: 'LEAGUE', round: 8, roundLabel: 'Matchweek 8', groupLabel: null, leg: null, kickoff, finish: kickoff, neutral: false, home: LIV, away: ARS, homeGoals: null, awayGoals: null },
+          waits: { id: 'L399', competition: 'UCL', stage: 'GROUP', round: 2, roundLabel: 'Group A, matchday 2', groupLabel: 'A', leg: null, kickoff, finish: kickoff, neutral: false, home: LIV, away: BAY, homeGoals: null, awayGoals: null },
           fires: [], closest: null
         }
       ]

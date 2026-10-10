@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ago, countdown, dateUTC, dayUTC, money, money0, ordinal, pct, pct0, signed } from './format';
+import { ago, countdown, dateUTC, dayUTC, money, money0, pct, pct0, signed } from './format';
 
 describe('money', () => {
   it('formats with two decimals and a leading sign only when negative', () => {
@@ -31,8 +31,5 @@ describe('dates', () => {
     expect(countdown((26 * 60) * 60000)).toBe('in 1d 2h');
     expect(ago(20000)).toBe('just now');
     expect(ago(3 * 3600000)).toBe('3h ago');
-  });
-  it('ordinals', () => {
-    expect([1, 2, 3, 4, 11, 12, 13, 21, 22].map(ordinal)).toEqual(['1st', '2nd', '3rd', '4th', '11th', '12th', '13th', '21st', '22nd']);
   });
 });

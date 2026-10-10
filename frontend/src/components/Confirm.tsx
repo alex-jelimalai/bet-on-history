@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { XIcon } from './Icons';
+import { useT } from '../i18n';
 
 export interface ConfirmInput { title: string; body: string; action: string }
 type Ask = (c: ConfirmInput) => Promise<boolean>;
@@ -32,6 +33,7 @@ export function ConfirmProvider({ children }: { children: ReactNode }) {
 }
 
 function ConfirmDialog({ c, onSettle }: { c: ConfirmInput; onSettle: (ok: boolean) => void }) {
+  const t = useT();
   useEffect(() => {
     const esc = (ev: KeyboardEvent) => { if (ev.key === 'Escape') onSettle(false); };
     document.addEventListener('keydown', esc);
@@ -45,11 +47,11 @@ function ConfirmDialog({ c, onSettle }: { c: ConfirmInput; onSettle: (ok: boolea
             <h2 id="confirm-title">{c.title}</h2>
             <p id="confirm-body">{c.body}</p>
           </div>
-          <button type="button" className="icon-sm" aria-label="Close" onClick={() => onSettle(false)}><XIcon /></button>
+          <button type="button" className="icon-sm" aria-label={t.common.close} onClick={() => onSettle(false)}><XIcon /></button>
         </div>
         <div className="modal-foot">
           {/* Focus starts on Cancel so a stray Enter keeps the item. */}
-          <button type="button" className="btn" onClick={() => onSettle(false)} autoFocus>Cancel</button>
+          <button type="button" className="btn" onClick={() => onSettle(false)} autoFocus>{t.common.cancel}</button>
           <button type="button" className="btn btn-danger" onClick={() => onSettle(true)}>{c.action}</button>
         </div>
       </div>

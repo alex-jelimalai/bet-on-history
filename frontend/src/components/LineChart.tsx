@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { money0, signed } from '../lib/format';
+import { msgs, useT } from '../i18n';
 
 /* Single-series bankroll line: one hue, 2px, area wash at 10%, hairline grid,
    an end marker with a surface ring and the only direct label. The starting
@@ -94,7 +95,7 @@ export function LineChart(props: LineChartProps) {
   return (
     <div className="chart" ref={host} style={{ height: H }}>
       {drawable && (
-        <svg width={W} height={H} role="img" aria-label={props.label || 'Bankroll over time'}>
+        <svg width={W} height={H} role="img" aria-label={props.label || msgs().results.chartLabel}>
           {ticks.map((t) => {
             const y = Y(t).toFixed(1);
             return (
@@ -131,12 +132,13 @@ export function LineChart(props: LineChartProps) {
 
 /* The chart plus its legend, as the mockup's chartSlot rendered them. */
 export function BalanceChart(props: LineChartProps) {
+  const t = useT();
   return (
     <>
       <LineChart {...props} />
       <div className="chart-legend">
-        <span><i></i>Balance after each bet</span>
-        <span><i className="base"></i>Starting bankroll, {money0(props.base)}</span>
+        <span><i></i>{t.results.balanceAfterBet}</span>
+        <span><i className="base"></i>{t.results.startingBankroll(money0(props.base))}</span>
       </div>
     </>
   );

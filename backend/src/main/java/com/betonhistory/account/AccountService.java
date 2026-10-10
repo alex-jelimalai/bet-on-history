@@ -27,7 +27,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class AccountService {
 
-  public static final String GENERIC = "That email and password do not match an account.";
+  /** The one message key for every failed sign-in, whatever went wrong. */
+  public static final String GENERIC = "auth.failed";
   static final String DEMO_EMAIL = "demo@example.com";
   private static final Pattern EMAIL = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$");
 
@@ -59,7 +60,7 @@ public class AccountService {
   public UserAccount authenticate(String email, String password) {
     String key = normalise(email);
     if (!EMAIL.matcher(key).matches() || password == null || password.isEmpty()) {
-      throw ApiException.badRequest("Enter your email and password.");
+      throw ApiException.badRequest("auth.required");
     }
     Instant now = clock.instant();
     Optional<Instant> locked = attempts.lockedUntil(key, now);
@@ -78,8 +79,8 @@ public class AccountService {
 
   private static ApiException lockedOut(Instant until, Instant now) {
     long seconds = Math.max(1, Duration.between(now, until).toSeconds());
-    String wait = seconds > 90 ? Math.ceilDiv(seconds, 60) + " minutes" : seconds + " seconds";
-    return new ApiException(HttpStatus.TOO_MANY_REQUESTS, "Too many attempts. Try again in " + wait + ".", null, seconds);
+    return seconds > 90 ? ApiException.tooManyRequests(seconds, "auth.locked.minutes", Math.ceilDiv(seconds, 60))
+        : ApiException.tooManyRequests(seconds, "auth.locked.seconds", seconds);
   }
 
   @Transactional
@@ -87,31 +88,31 @@ public class AccountService {
     Map<String, String> errors = new LinkedHashMap<>();
     String name = r.name() == null ? "" : r.name().trim();
     String email = normalise(r.email());
-    if (name.length() < 2 || name.length() > 60) errors.put("name", "Enter your name, 2 to 60 characters.");
-    if (!EMAIL.matcher(email).matches() || email.length() > 254) errors.put("email", "Enter a valid email address.");
+    if (name.length() < 2 || name.length() > 60) errors.put("name", "reg.name");
+    if (!EMAIL.matcher(email).matches() || email.length() > 254) errors.put("email", "reg.email");
     String pw = PasswordPolicy.problem(r.password());
     if (pw != null) errors.put("password", pw);
-    if (!r.adult()) errors.put("adult", "You need to confirm you are 18 or older.");
-    if (!r.terms()) errors.put("terms", "Please confirm you understand the data is synthetic.");
+    if (!r.adult()) errors.put("adult", "reg.adult");
+    if (!r.terms()) errors.put("terms", "reg.terms");
     String comp = blankToNull(r.favCompetition()), team = blankToNull(r.favTeam());
-    if (comp != null && !isLeague(comp)) errors.put("favCompetition", "Pick a league from the list.");
-    if (team != null && (comp == null || !playsIn(team, comp))) errors.put("favTeam", "Pick a club from that league.");
+    if (comp != null && !isLeague(comp)) errors.put("favCompetition", "reg.favCompetition");
+    if (team != null && (comp == null || !playsIn(team, comp))) errors.put("favTeam", "reg.favTeam");
     if (!errors.containsKey("email") && (users.byEmail(email).isPresent() || email.equals(DEMO_EMAIL))) {
-      errors.put("email", "An account with this email already exists. Try signing in.");
+      errors.put("email", "reg.email.taken");
     }
     if (!errors.isEmpty()) throw ApiException.invalid(errors);
     try {
       long id = users.create(email, name, encoder.encode(r.password()), comp, team, false, clock.instant());
       return users.byId(id).orElseThrow();
     } catch (DuplicateKeyException e) {
-      throw ApiException.invalid(Map.of("email", "An account with this email already exists. Try signing in."));
+      throw ApiException.invalid(Map.of("email", "reg.email.taken"));
     }
   }
 
   /** The shared passwordless demo account, created on first use. Only when enabled. */
   @Transactional
   public UserAccount demo() {
-    if (!props.demo().enabled()) throw ApiException.notFound("Not found.");
+    if (!props.demo().enabled()) throw ApiException.notFound("error.notFound");
     return users.byEmail(DEMO_EMAIL).orElseGet(() -> {
       try {
         users.create(DEMO_EMAIL, "Demo Punter", null, "EPL", "arsenal", true, null);

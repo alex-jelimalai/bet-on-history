@@ -8,7 +8,8 @@ import { EmptyState } from '../../components/Results';
 import { useConfirm } from '../../components/Confirm';
 import { useToast } from '../../components/Toasts';
 import { countdown, dayLocal, money, odds, plClass, shortDay, signed, timeLocal } from '../../lib/format';
-import { describePattern, findTrigger, LEADS, leadLabel, marketLabel, teamPick, triggerText } from '../../lib/text';
+import { describePattern, LEADS, leadLabel, marketLabel, needText, roundText, teamPick, triggerText } from '../../lib/text';
+import { msgs, useT } from '../../i18n';
 import { makePattern } from '../auto/AutoPanel';
 import { useSim } from '../SimContext';
 import { DAY } from './useLive';
@@ -23,6 +24,8 @@ export function LivePanel() {
   const toast = useToast();
   const confirm = useConfirm();
   const qc = useQueryClient();
+  const t = useT();
+  const T = t.live;
   const label = L.season?.label ?? catalogue.liveSeason.label;
   const synthetic = L.season ? L.season.synthetic : catalogue.dataset.synthetic;
   const board = L.board;
@@ -34,7 +37,7 @@ export function LivePanel() {
   const markMut = useMutation({
     mutationFn: ({ id, mark }: { id: string; mark: Mark | null }) => (mark ? api.mark(id, mark) : api.unmark(id)),
     onSuccess: () => qc.invalidateQueries({ queryKey: ['board'] }),
-    onError: (e) => toast({ title: 'Could not update the alert', body: (e as Error).message })
+    onError: (e) => toast({ title: msgs().live.updateFailed, body: (e as Error).message })
   });
   const patchMut = useMutation({
     mutationFn: ({ id, active }: { id: number; active: boolean }) => api.patchLive(id, { active }),
@@ -43,30 +46,31 @@ export function LivePanel() {
   const removeMut = useMutation({
     mutationFn: (id: number) => api.deleteLive(id),
     onSuccess: L.refresh,
-    onError: (e) => toast({ title: 'Could not remove the strategy', body: (e as Error).message })
+    onError: (e) => toast({ title: msgs().live.removeFailed, body: (e as Error).message })
   });
   async function remove(st: LiveStrategy) {
     const ok = await confirm({
-      title: 'Stop and remove "' + st.name + '"?',
-      body: 'Its alerts stop straight away, and its alert history and placed marks are removed. This cannot be undone.' + (st.savedStrategyId != null ? ' The saved strategy it came from stays in your saved list.' : ''),
-      action: 'Stop and remove'
+      title: T.removeTitle(st.name),
+      body: T.removeText + (st.savedStrategyId != null ? T.removeSavedNote : ''),
+      action: T.removeAction
     });
     if (ok) removeMut.mutate(st.id);
   }
 
   async function sample() {
     try {
+      const name = T.sampleName;
       await api.createLive({
-        name: 'Big six streaks',
+        name,
         competitions: ['EPL', 'UCL', 'UEL'],
         teams: ['man-city', 'arsenal', 'liverpool', 'man-united', 'newcastle', 'tottenham', 'chelsea', 'aston-villa'],
         patterns: [0, 2, 5].filter((i) => meta.presets[i]).map((i) => makePattern(meta.presets[i].pattern)),
         clock: new Date(L.clock).toISOString()
       });
-      toast({ title: '"Big six streaks" is live', body: 'Watching the big six and friends. You will be alerted ' + leadLabel(L.lead) + ' before any game a pattern picks.' });
+      toast({ title: T.sampleLive(name), body: T.sampleText(leadLabel(L.lead)) });
       L.refresh();
     } catch (e) {
-      toast({ title: 'Could not start the sample', body: (e as Error).message });
+      toast({ title: T.sampleFailed, body: (e as Error).message });
     }
   }
 
@@ -74,14 +78,14 @@ export function LivePanel() {
     try {
       const res = await api.nextAlert(L.clock, L.lead);
       if (res.clock) L.setClock(Date.parse(res.clock));
-      else toast({ title: 'No alerts ahead', body: 'None of your live patterns fire in the next four weeks for the teams you follow.' });
+      else toast({ title: T.noAhead, body: T.noAheadText });
     } catch (e) {
-      toast({ title: 'Could not look ahead', body: (e as Error).message });
+      toast({ title: T.lookFailed, body: (e as Error).message });
     }
   }
 
   function backToNow() {
-    if (Date.now() < L.clock) toast({ title: 'Clock reset', body: 'Games after now are back to not yet played. Alerts already sent stay in your history.' });
+    if (Date.now() < L.clock) toast({ title: T.clockReset, body: T.clockResetText });
     L.setClock(Date.now());
   }
 
@@ -90,8 +94,8 @@ export function LivePanel() {
     if (L.desktop) { L.setDesktop(false); return; }
     const p = await Notification.requestPermission();
     L.setDesktop(p === 'granted');
-    toast(p === 'granted' ? { title: 'Desktop alerts on', body: 'Alerts will also appear as system notifications.' }
-      : { title: 'Desktop alerts blocked', body: 'Your browser declined. In-page alerts still work.' });
+    toast(p === 'granted' ? { title: T.desktopOn, body: T.desktopOnText }
+      : { title: T.desktopBlocked, body: T.desktopBlockedText });
   }
 
   /* Scroll to and highlight the alert a toast or notification pointed at. */
@@ -107,9 +111,8 @@ export function LivePanel() {
 
   const intro = (
     <div className="intro"><div>
-      <div className="eyebrow">Live alerts</div><h2>{'Your patterns, watching the ' + label + ' season'}</h2>
-      <p>{'A live strategy checks every upcoming game for the teams it follows and alerts you before kick-off when a pattern fires. Runs count every competition, so a result in Europe can set up an alert for the weekend.' +
-        (synthetic ? ' The ' + label + ' fixture list here is synthetic.' : '') + (L.demoClock ? ' Move the demo clock forward to watch alerts arrive.' : '')}</p>
+      <div className="eyebrow">{T.eyebrow}</div><h2>{T.title(label)}</h2>
+      <p>{T.intro + (synthetic ? T.introSynthetic(label) : '') + (L.demoClock ? T.introDemo : '')}</p>
     </div></div>
   );
 
@@ -118,23 +121,23 @@ export function LivePanel() {
       <span className="ico"><ClockIcon /></span>
       <div className="when">
         <strong>{dayLocal(L.clock) + ', ' + timeLocal(L.clock)}</strong>
-        <span>{(L.demoClock ? 'Demo clock, week ' : 'Week ') + week + ' of the ' + label + ' season'}</span>
+        <span>{L.demoClock ? T.demoWeek(week, label) : T.week(week, label)}</span>
       </div>
       <span className="spacer"></span>
-      <label>Alert me
+      <label>{T.alertMe}
         <select className="select" value={L.lead} onChange={(e) => L.setLead(Number(e.target.value))}>
-          {LEADS.map((o) => <option key={o[0]} value={o[0]}>{o[1] + ' before'}</option>)}
+          {LEADS.map((ms) => <option key={ms} value={ms}>{T.before(leadLabel(ms))}</option>)}
         </select>
       </label>
       {L.demoClock && (
         <>
-          <button type="button" className="btn" onClick={() => L.setClock(L.clock + HOUR)}>+1 hour</button>
-          <button type="button" className="btn" onClick={() => L.setClock(L.clock + DAY)}>+1 day</button>
-          <button type="button" className="btn btn-primary" disabled={!L.hasStrategies} onClick={nextAlert}><BellIcon />Skip to next alert</button>
-          <button type="button" className="btn" onClick={backToNow}>Back to now</button>
+          <button type="button" className="btn" onClick={() => L.setClock(L.clock + HOUR)}>{T.plusHour}</button>
+          <button type="button" className="btn" onClick={() => L.setClock(L.clock + DAY)}>{T.plusDay}</button>
+          <button type="button" className="btn btn-primary" disabled={!L.hasStrategies} onClick={nextAlert}><BellIcon />{T.skipNext}</button>
+          <button type="button" className="btn" onClick={backToNow}>{T.backToNow}</button>
         </>
       )}
-      {canDesk && <button type="button" className="btn" onClick={toggleDesktop}>{L.desktop ? 'Desktop alerts on' : 'Enable desktop alerts'}</button>}
+      {canDesk && <button type="button" className="btn" onClick={toggleDesktop}>{L.desktop ? T.desktopOn : T.enableDesktop}</button>}
     </div>
   );
 
@@ -142,10 +145,10 @@ export function LivePanel() {
     return (
       <>
         {intro}{clockBar}
-        <EmptyState icon={<RadioIcon />} title="No live strategies yet" text="Build and run a pattern in Auto patterns, then choose Go live. You can change the leagues and teams it follows at that point.">
+        <EmptyState icon={<RadioIcon />} title={T.noStrategies} text={T.noStrategiesText}>
           <div className="row" style={{ justifyContent: 'center' }}>
-            <button type="button" className="btn" onClick={() => sim.setTab('auto')}>Go to Auto patterns</button>
-            <button type="button" className="btn btn-primary" onClick={sample}><BoltIcon />Try a sample strategy</button>
+            <button type="button" className="btn" onClick={() => sim.setTab('auto')}>{T.gotoAuto}</button>
+            <button type="button" className="btn btn-primary" onClick={sample}><BoltIcon />{T.trySample}</button>
           </div>
         </EmptyState>
       </>
@@ -170,16 +173,16 @@ export function LivePanel() {
   return (
     <>
       {intro}{clockBar}
-      {!board && <p className="muted">Loading your alerts.</p>}
+      {!board && <p className="muted">{T.loadingAlerts}</p>}
       <div className="split">
         <div className="stack">
           <div className="card">
-            <div className="card-head"><h3>Alerts</h3><span className="spacer"></span><span className="muted" style={{ fontSize: 12.5 }}>Kick-off times in your local time</span></div>
+            <div className="card-head"><h3>{T.alerts}</h3><span className="spacer"></span><span className="muted" style={{ fontSize: 12.5 }}>{T.localTime}</span></div>
             <div className="feed">
-              {feed('Bet now', 'due', groups.due, 'Nothing needs a bet right now.')}
-              {groups.inplay.length > 0 && feed('In play', '', groups.inplay, '')}
-              {feed('Coming up', '', groups.upcoming, 'No pattern has fired for an upcoming game yet. Check the team radar to see who is close.')}
-              {settled.length > 0 && feed('Settled', '', settled, '')}
+              {feed(T.betNow, 'due', groups.due, T.betNowEmpty)}
+              {groups.inplay.length > 0 && feed(T.inPlay, '', groups.inplay, '')}
+              {feed(T.comingUp, '', groups.upcoming, T.comingUpEmpty)}
+              {settled.length > 0 && feed(T.settled, '', settled, '')}
             </div>
           </div>
         </div>
@@ -189,7 +192,7 @@ export function LivePanel() {
               onToggle={() => patchMut.mutate({ id: st.id, active: !st.active })}
               onEdit={() => sim.openEditLive(st)} onRemove={() => remove(st)} />
           ))}
-          <button type="button" className="btn btn-block" onClick={() => sim.setTab('auto')}><PlusIcon />Build another strategy</button>
+          <button type="button" className="btn btn-block" onClick={() => sim.setTab('auto')}><PlusIcon />{T.buildAnother}</button>
         </div>
       </div>
     </>
@@ -199,29 +202,31 @@ export function LivePanel() {
 function SignalRow({ s, mark, clock, stratName, onMark }: { s: Signal; mark: Mark | undefined; clock: number; stratName: string; onMark: (id: string, m: Mark | null) => void }) {
   const g = s.game;
   const { compName, meta } = useReference();
+  const t = useT();
+  const T = t.live, R = t.results;
   let when;
-  if (s.state === 'settled') when = <><b>FT</b><span>{shortDay(g.kickoff)}</span></>;
-  else if (s.state === 'inplay') when = <><b>Live</b><span>{timeLocal(g.kickoff)}</span></>;
+  if (s.state === 'settled') when = <><b>{T.ft}</b><span>{shortDay(g.kickoff)}</span></>;
+  else if (s.state === 'inplay') when = <><b>{T.liveNow}</b><span>{timeLocal(g.kickoff)}</span></>;
   else when = <><b>{timeLocal(g.kickoff)}</b><span>{shortDay(g.kickoff)}</span></>;
   let acts = null, pill = null;
   if (s.state === 'settled') {
     if (mark === 'PLACED') {
-      pill = <span className="state-pill placed">Placed</span>;
-      acts = <span className={plClass(s.pl ?? 0)} style={{ fontWeight: 700 }}>{(s.won ? 'Won ' : 'Lost ') + signed(s.pl ?? 0)}</span>;
+      pill = <span className="state-pill placed">{T.placed}</span>;
+      acts = <span className={plClass(s.pl ?? 0)} style={{ fontWeight: 700 }}>{s.won ? R.wonAmount(signed(s.pl ?? 0)) : R.lostAmount(signed(s.pl ?? 0))}</span>;
     } else {
-      acts = <span className="muted" style={{ fontSize: 12.5 }}>{'Not placed, would have ' + (s.won ? 'won ' + signed(s.pl ?? 0) : 'lost ' + money(s.stake))}</span>;
+      acts = <span className="muted" style={{ fontSize: 12.5 }}>{s.won ? T.notPlacedWon(signed(s.pl ?? 0)) : T.notPlacedLost(money(s.stake))}</span>;
     }
   } else if (mark === 'PLACED') {
-    pill = <span className="state-pill placed"><CheckIcon />Placed</span>;
-    acts = <button type="button" className="btn btn-sm btn-ghost" onClick={() => onMark(s.id, null)}>Undo</button>;
+    pill = <span className="state-pill placed"><CheckIcon />{T.placed}</span>;
+    acts = <button type="button" className="btn btn-sm btn-ghost" onClick={() => onMark(s.id, null)}>{T.undo}</button>;
   } else if (s.state !== 'inplay') {
     pill = s.state === 'upcoming'
-      ? <span className="state-pill"><BellIcon />{'Alert ' + countdown(Date.parse(s.notifyAt) - clock)}</span>
-      : <span className="state-pill">{'Kick-off ' + countdown(Date.parse(g.kickoff) - clock)}</span>;
+      ? <span className="state-pill"><BellIcon />{T.alertIn(countdown(Date.parse(s.notifyAt) - clock))}</span>
+      : <span className="state-pill">{T.kickoffIn(countdown(Date.parse(g.kickoff) - clock))}</span>;
     acts = (
       <>
-        <button type="button" className="btn btn-sm btn-ghost" onClick={() => onMark(s.id, 'DISMISSED')}>Dismiss</button>
-        <button type="button" className="btn btn-sm btn-primary" onClick={() => onMark(s.id, 'PLACED')}><CheckIcon />I placed it</button>
+        <button type="button" className="btn btn-sm btn-ghost" onClick={() => onMark(s.id, 'DISMISSED')}>{t.common.dismiss}</button>
+        <button type="button" className="btn btn-sm btn-primary" onClick={() => onMark(s.id, 'PLACED')}><CheckIcon />{T.iPlaced}</button>
       </>
     );
   }
@@ -230,13 +235,13 @@ function SignalRow({ s, mark, clock, stratName, onMark }: { s: Signal; mark: Mar
       <div className="when-box">{when}</div>
       <div className="sig-main">
         <div className="fx">
-          {s.home ? <><em>{g.home.name}</em>{' v ' + g.away.name}</> : <>{g.home.name + ' v '}<em>{g.away.name}</em></>}
+          {s.home ? <><em>{g.home.name}</em>{R.vs('', g.away.name)}</> : <>{R.vs(g.home.name, '')}<em>{g.away.name}</em></>}
           {s.state === 'settled' && g.homeGoals != null && <> <span className="num">{g.homeGoals + '-' + g.awayGoals}</span></>}
         </div>
-        <div className="why">{(stratName ? stratName + ': ' : '') + triggerText(meta, s.team.name, s.pattern) + ', ' + compName(g.competition) + (g.stage === 'LEAGUE' ? '' : ', ' + g.roundLabel)}</div>
+        <div className="why">{(stratName ? stratName + ': ' : '') + triggerText(meta, s.team.name, s.pattern) + ', ' + compName(g.competition) + (g.stage === 'LEAGUE' ? '' : ', ' + roundText(g))}</div>
         <div className="rec">
           <span className="pick-pill">{teamPick(s.team.name, s.pattern.bet) + ' · ' + marketLabel(meta, s.market) + ' @ ' + odds(s.odds)}</span>
-          <span className="muted">{'Stake ' + money(s.stake) + ', returns ' + money(s.stake * s.odds)}</span>
+          <span className="muted">{T.stakeReturns(money(s.stake), money(s.stake * s.odds))}</span>
           {pill}
         </div>
       </div>
@@ -250,6 +255,7 @@ function StrategyCard({ st, sigs, marks, clock, rows, onToggle, onEdit, onRemove
   onToggle: () => void; onEdit: () => void; onRemove: () => void;
 }) {
   const { meta, compShort } = useReference();
+  const T = useT().live;
   const mine = sigs.filter((s) => s.strategyId === st.id);
   const alerts = mine.filter((s) => Date.parse(s.notifyAt) <= clock).length;
   const placed = mine.filter((s) => marks[s.id] === 'PLACED');
@@ -259,49 +265,48 @@ function StrategyCard({ st, sigs, marks, clock, rows, onToggle, onEdit, onRemove
     <div className="card strat">
       <div className="strat-top">
         <span className={'live-dot' + (st.active ? '' : ' paused')}></span><h3>{st.name}</h3>
-        <button type="button" className="switch" role="switch" aria-checked={st.active} aria-label="Live on or off" onClick={onToggle}></button>
+        <button type="button" className="switch" role="switch" aria-checked={st.active} aria-label={T.onOff} onClick={onToggle}></button>
       </div>
       <div className="strat-rules">
         {st.patterns.filter((p) => p.on).map((p) => <div key={p.id}>{describePattern(meta, p) + ', ' + money(p.stake)}</div>)}
       </div>
       <div className="strat-stats">
-        <div><span>Alerts</span><strong>{alerts}</strong></div>
-        <div><span>Placed</span><strong>{placed.length}</strong></div>
-        <div><span>Placed P/L</span><strong className={plClass(pl)}>{signed(pl)}</strong></div>
+        <div><span>{T.statAlerts}</span><strong>{alerts}</strong></div>
+        <div><span>{T.statPlaced}</span><strong>{placed.length}</strong></div>
+        <div><span>{T.statPl}</span><strong className={plClass(pl)}>{signed(pl)}</strong></div>
       </div>
       <div>
-        <div className="label" style={{ marginBottom: 6 }}>Team radar</div>
+        <div className="label" style={{ marginBottom: 6 }}>{T.radar}</div>
         <div className="radar">
           {rows.length ? rows.map((r) => {
             let status;
-            if (!r.next) status = <span className="status muted">Season over</span>;
-            else if (r.waits) status = <span className="status muted" title="The pattern reads this result first">{'Waits on ' + compShort(r.waits.competition) + ' game, ' + shortDay(r.waits.kickoff)}</span>;
-            else if (r.fires.length) status = <span className="status fire"><BoltIcon /> Pattern fires</span>;
+            if (!r.next) status = <span className="status muted">{T.seasonOver}</span>;
+            else if (r.waits) status = <span className="status muted" title={T.waitsTitle}>{T.waitsOn(compShort(r.waits.competition), shortDay(r.waits.kickoff))}</span>;
+            else if (r.fires.length) status = <span className="status fire"><BoltIcon /> {T.fires}</span>;
             else if (r.closest) {
               const p = st.patterns[r.closest.pattern];
-              const t = findTrigger(meta, p ? p.trigger : '');
               const need = r.closest.need, n = p ? p.n : need;
               status = (
                 <span className="status muted">
                   <span className="meter" aria-hidden="true">{Array.from({ length: n }, (_, i) => <i key={i} className={i < n - need ? 'on' : ''}></i>)}</span>
-                  {'needs ' + need + ' more ' + (need === 1 ? t.one : t.many)}
+                  {needText(meta, p ? p.trigger : '', need)}
                 </span>
               );
-            } else status = <span className="status muted">No match</span>;
-            const nx = r.next ? (r.next.home.code === r.team.code ? 'v ' + r.next.away.name + ' (H)' : 'v ' + r.next.home.name + ' (A)') + ', ' + compShort(r.next.competition) + ', ' + shortDay(r.next.kickoff) : '';
+            } else status = <span className="status muted">{T.noMatch}</span>;
+            const nx = r.next ? (r.next.home.code === r.team.code ? T.nextHome(r.next.away.name) : T.nextAway(r.next.home.name)) + ', ' + compShort(r.next.competition) + ', ' + shortDay(r.next.kickoff) : '';
             return (
               <div className="radar-row" key={r.team.code}>
                 <div style={{ minWidth: 0 }}><strong>{r.team.name}</strong><div className="nx">{nx}</div></div>{status}
               </div>
             );
-          }) : <p className="muted">{st.teams.length ? 'No teams in the chosen competitions.' : 'No teams followed.'}</p>}
+          }) : <p className="muted">{st.teams.length ? T.noTeamsInComps : T.noTeams}</p>}
         </div>
       </div>
       <div className="strat-acts">
-        <button type="button" className="btn btn-sm" onClick={onEdit}>Edit leagues and teams</button>
-        <button type="button" className="btn btn-sm btn-danger" onClick={onRemove}>Stop and remove</button>
+        <button type="button" className="btn btn-sm" onClick={onEdit}>{T.editScope}</button>
+        <button type="button" className="btn btn-sm btn-danger" onClick={onRemove}>{T.removeAction}</button>
       </div>
-      {!st.active && <p className="muted" style={{ fontSize: 12.5 }}>Paused. No alerts until you switch it back on.</p>}
+      {!st.active && <p className="muted" style={{ fontSize: 12.5 }}>{T.paused}</p>}
     </div>
   );
 }

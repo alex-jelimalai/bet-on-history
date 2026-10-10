@@ -80,6 +80,12 @@ never trust the UI to have done it.
 - `components/` holds the shared pieces.
 - The CSS in `src/styles` is the mockup's, reused unchanged. Keep class names
   stable.
+- `i18n/` holds the UI text in eight languages (English, the default, plus
+  Romanian, Russian, French, Italian, Spanish, Portuguese and German).
+  Components read it through `useT()`, plain modules through `msgs()`. Add a
+  string to `en.ts` and to every other catalogue: each is typed as `Messages`,
+  and `i18n.test.ts` fails on a missing key or an untranslated sentence. The
+  API's own labels stay English; `lib/text.ts` translates them by id.
 
 ## Data rules
 
@@ -165,8 +171,12 @@ Code style: two-space indent everywhere.
 Copy style covers anything a user reads, including UI strings, API messages and
 these docs:
 
-- Australian English and DD/MM/YYYY dates.
+- Australian English and DD/MM/YYYY dates. Translations keep DD/MM/YYYY and
+  the dot-decimal numbers and odds, and read as natural copy in their own
+  language rather than word for word.
+- API error messages are keys into `backend/src/main/resources/i18n`, resolved
+  by `Accept-Language`. Add a key to every bundle; `MessagesTest` checks them.
 - No em or en dashes, so ranges read as "1.00 to 1.50". A vitest scans the
-  frontend for them.
+  frontend for them, in every language.
 - Code comments are not held to the dash rule.
 - Keep prose about betting measured.

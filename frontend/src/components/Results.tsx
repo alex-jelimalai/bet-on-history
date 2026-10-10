@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { Group, Summary } from '../api/types';
-import { money, num, odds, pct, pct0, plClass, plural, signed } from '../lib/format';
+import { money, num, odds, pct, pct0, plClass, signed } from '../lib/format';
+import { useT } from '../i18n';
 import { CheckIcon } from './Icons';
 
 export const LOW_SAMPLE = 25;
@@ -8,7 +9,8 @@ export const LOW_SAMPLE = 25;
 /* Signed bars are HTML so every value stays selectable text: the chart is its
    own table view. */
 export function Bars({ groups, label }: { groups: Group[]; label: (g: Group) => string }) {
-  if (!groups.length) return <p className="muted">Nothing to break down yet.</p>;
+  const t = useT();
+  if (!groups.length) return <p className="muted">{t.results.nothing}</p>;
   let max = 0;
   groups.forEach((g) => { if (Math.abs(g.pl) > max) max = Math.abs(g.pl); });
   max = max || 1;
@@ -18,13 +20,13 @@ export function Bars({ groups, label }: { groups: Group[]; label: (g: Group) => 
         <div className="bar-row" key={g.key}>
           <div className="k" title={label(g)}>
             {label(g)}
-            {g.n < LOW_SAMPLE && <span className="lowflag" title={'Fewer than ' + LOW_SAMPLE + ' bets, treat as noise'}>Low sample</span>}
-            <small>{plural(g.n, 'bet', 'bets') + ', ' + pct0(g.won / g.n) + ' won'}</small>
+            {g.n < LOW_SAMPLE && <span className="lowflag" title={t.results.lowSampleTitle(LOW_SAMPLE)}>{t.results.lowSample}</span>}
+            <small>{t.results.betsWon(g.n, pct0(g.won / g.n))}</small>
           </div>
           <div className="bar-track" aria-hidden="true">
             <span className={'bar-fill ' + (g.pl >= 0 ? 'pos' : 'neg')} style={{ width: (Math.abs(g.pl) / max * 50).toFixed(1) + '%' }}></span>
           </div>
-          <div className={'v ' + plClass(g.pl)}>{signed(g.pl)}<small>{pct(g.roi) + ' ROI'}</small></div>
+          <div className={'v ' + plClass(g.pl)}>{signed(g.pl)}<small>{t.results.roi(pct(g.roi))}</small></div>
         </div>
       ))}
     </div>
@@ -32,24 +34,26 @@ export function Bars({ groups, label }: { groups: Group[]; label: (g: Group) => 
 }
 
 export function Tiles({ r, skipped }: { r: Summary; skipped?: number }) {
+  const t = useT();
+  const R = t.results;
   const tiles: [string, string, string][] = [
-    ['Bets placed', num(r.n, 0), skipped != null ? plural(skipped, 'game skipped', 'games skipped') : plural(r.won, 'winner', 'winners')],
-    ['Win rate', r.n ? pct0(r.hit) : 'n/a', r.n ? 'at average odds ' + odds(r.avgOdds) : ''],
-    ['Total staked', money(r.staked), 'returned ' + money(r.returned)],
-    ['Return on stake', r.n ? pct(r.roi) : 'n/a', 'profit divided by stakes'],
-    ['Worst drawdown', money(-r.maxDrawdown), 'peak to trough'],
-    ['Longest losing run', plural(r.worstRun, 'bet', 'bets'), 'in a row']
+    [R.betsPlaced, num(r.n, 0), skipped != null ? R.gamesSkipped(skipped) : R.winners(r.won)],
+    [R.winRate, r.n ? pct0(r.hit) : t.common.na, r.n ? R.atAvgOdds(odds(r.avgOdds)) : ''],
+    [R.totalStaked, money(r.staked), R.returned(money(r.returned))],
+    [R.returnOnStake, r.n ? pct(r.roi) : t.common.na, R.profitOverStakes],
+    [R.worstDrawdown, money(-r.maxDrawdown), R.peakToTrough],
+    [R.losingRun, R.bets(r.worstRun), R.inARow]
   ];
   const luck = Math.abs(r.t) < 2;
   return (
     <div className="tiles">
-      {tiles.map((t) => (
-        <div className="tile" key={t[0]}><span>{t[0]}</span><strong className="num">{t[1]}</strong><small>{t[2]}</small></div>
+      {tiles.map((x) => (
+        <div className="tile" key={x[0]}><span>{x[0]}</span><strong className="num">{x[1]}</strong><small>{x[2]}</small></div>
       ))}
       {r.n >= 2 && (
-        <div className={'tile' + (luck ? ' flag' : '')} title="t-statistic of the return per bet. Below about 2, the result cannot be told apart from chance at this sample size.">
-          <span>Skill or luck?</span><strong className="num">{'t = ' + num(r.t, 2)}</strong>
-          <small>{luck ? 'Could easily be chance' : 'Unlikely to be pure chance'}</small>
+        <div className={'tile' + (luck ? ' flag' : '')} title={R.tTitle}>
+          <span>{R.skillOrLuck}</span><strong className="num">{'t = ' + num(r.t, 2)}</strong>
+          <small>{luck ? R.couldBeChance : R.unlikelyChance}</small>
         </div>
       )}
     </div>
@@ -67,13 +71,14 @@ export function Notice({ info, children, action }: { info?: boolean; children: R
 }
 
 export function Notices({ r }: { r: Summary }) {
+  const t = useT();
   return (
     <>
       {r.n > 0 && r.n < LOW_SAMPLE && (
-        <Notice><strong>Thin sample.</strong> {plural(r.n, 'bet is', 'bets are')} not enough to tell a pattern from luck. Widen the teams or leagues before trusting this.</Notice>
+        <Notice><strong>{t.results.thinSample}</strong> {t.results.thinSampleText(r.n)}</Notice>
       )}
       {r.ruinAt > 0 && (
-        <Notice><strong>{'Bankroll ran out at bet ' + r.ruinAt + '.'}</strong> Stakes stay level, so the balance kept going below zero after that. In real life you would have stopped there.</Notice>
+        <Notice><strong>{t.results.ranOut(r.ruinAt)}</strong> {t.results.ranOutText}</Notice>
       )}
     </>
   );

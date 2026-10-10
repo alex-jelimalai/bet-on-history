@@ -38,7 +38,7 @@ describe('auto patterns', () => {
     fireEvent.click(await screen.findByRole('tab', { name: /Auto patterns/ }));
     const when = (await screen.findAllByRole('combobox', { name: 'When to bet' }))[0];
     fireEvent.change(when, { target: { value: 'every' } });
-    expect(screen.getAllByRole('combobox', { name: 'trigger' })).toHaveLength(1);
+    expect(screen.getAllByRole('combobox', { name: 'Trigger' })).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: /Run simulation/ }));
 
     await screen.findByText('Skill or luck?');

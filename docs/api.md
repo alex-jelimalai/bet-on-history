@@ -14,6 +14,12 @@ strings in UTC (`2026-09-28T14:00:00Z`), and money is a plain number in dollars.
   cookie is set; call it once on boot and again after sign-in or sign-out.
 - **Errors.** Any 4xx or 5xx carries `ApiError`. Validation failures are `400` with
   `fieldErrors`.
+- **Language.** `message` and the `fieldErrors` texts, and the reset response's
+  `message`, follow the request's `Accept-Language`: English (the default),
+  Romanian, Russian, French, Italian, Spanish, Portuguese or German. Any other
+  language, or no header, gets English. Every other text the API returns
+  (meta labels, `roundLabel`, group labels) stays English; the client
+  translates by the stable ids next to it.
 
 ```ts
 interface ApiError { message: string; fieldErrors?: Record<string, string> }
@@ -120,7 +126,8 @@ interface ScopeFixtures { teams: string[] /* codes actually in scope */; fixture
 
 ```ts
 interface FormGame {
-  fixtureId: number; kickoff: string; competition: string; roundLabel: string;
+  fixtureId: number; kickoff: string; competition: string;
+  stage: Stage; round: number; roundLabel: string; groupLabel: string | null; leg: 1 | 2 | null;   // as in FixtureCard
   home: boolean; neutral: boolean; opponent: string;
   goalsFor: number; goalsAgainst: number; result: Result;
 }
@@ -231,7 +238,8 @@ marks.
 ```ts
 type SignalState = 'upcoming' | 'due' | 'inplay' | 'settled';
 interface LiveGame {
-  id: string; competition: string; stage: Stage; roundLabel: string;
+  id: string; competition: string;
+  stage: Stage; round: number; roundLabel: string; groupLabel: string | null; leg: 1 | 2 | null;   // as in FixtureCard
   kickoff: string; finish: string; neutral: boolean; home: TeamRef; away: TeamRef;
   homeGoals: number | null; awayGoals: number | null;   // only once finished at the clock
 }

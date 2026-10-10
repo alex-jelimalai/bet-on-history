@@ -9,6 +9,8 @@ import { Brand, SyntheticBadge } from '../components/Header';
 import { MoonIcon } from '../components/Icons';
 import { personInitials } from '../lib/format';
 import { toggleTheme } from '../lib/theme';
+import { LanguagePicker } from '../components/LanguagePicker';
+import { msgs, useT } from '../i18n';
 import { passwordRules, strength, validateRegistration } from './password';
 import { safeNext } from './safeNext';
 
@@ -18,7 +20,7 @@ const viewFromHash = (): View => {
   const h = window.location.hash.replace('#', '');
   return h === 'register' || h === 'reset' ? h : 'signin';
 };
-const firstName = (name: string) => name.trim().split(/\s+/)[0] || 'there';
+const firstName = (name: string) => name.trim().split(/\s+/)[0] || msgs().auth.there;
 
 export function LoginPage() {
   const [params] = useSearchParams();
@@ -30,6 +32,7 @@ export function LoginPage() {
   const [view, setView] = useState<View>(viewFromHash);
   const navigate = useNavigate();
   const qc = useQueryClient();
+  const t = useT();
 
   useEffect(() => {
     document.body.classList.add('auth-body');
@@ -42,8 +45,8 @@ export function LoginPage() {
   }, []);
   const user = me.data?.user ?? null;
   useEffect(() => {
-    document.title = user ? 'Signed In' : view === 'register' ? 'Create Account' : view === 'reset' ? 'Reset Password' : 'Sign In';
-  }, [user, view]);
+    document.title = user ? t.auth.titleSignedIn : view === 'register' ? t.auth.titleRegister : view === 'reset' ? t.auth.titleReset : t.auth.titleSignIn;
+  }, [user, view, t]);
 
   function go(v: View) {
     setView(v);
@@ -54,7 +57,7 @@ export function LoginPage() {
   async function succeed(u: User, welcome: string) {
     try { await api.csrf(); } catch { /* the next request will surface any problem */ }
     qc.setQueryData(['me'], { user: u, demoEnabled: me.data?.demoEnabled ?? false });
-    navigate(next, { replace: true, state: { flash: welcome + ', ' + firstName(u.name) + '.' } });
+    navigate(next, { replace: true, state: { flash: msgs().auth.greeting(welcome, firstName(u.name)) } });
   }
 
   async function signOut() {
@@ -66,14 +69,14 @@ export function LoginPage() {
   }
 
   let card: ReactNode;
-  if (me.isPending) card = <p className="muted">Checking your session.</p>;
+  if (me.isPending) card = <p className="muted">{t.common.checkingSession}</p>;
   else if (user) {
     card = (
       <div className="signed">
         <div className="avatar" aria-hidden="true">{personInitials(user.name)}</div>
-        <div><h1>You are signed in</h1><p className="lead" style={{ marginBottom: 0 }}>as <b>{user.name}</b>, {user.email}</p></div>
-        <Link className="btn btn-primary btn-auth" to={next}>Continue to the simulator</Link>
-        <button type="button" className="btn btn-ghost" onClick={signOut}>Sign out</button>
+        <div><h1>{t.auth.signedInTitle}</h1><p className="lead" style={{ marginBottom: 0 }}>{t.auth.signedInAs} <b>{user.name}</b>, {user.email}</p></div>
+        <Link className="btn btn-primary btn-auth" to={next}>{t.auth.continue}</Link>
+        <button type="button" className="btn btn-ghost" onClick={signOut}>{t.common.signOut}</button>
       </div>
     );
   } else if (view === 'register') card = <Register go={go} synthetic={synthetic} onDone={succeed} />;
@@ -88,12 +91,12 @@ export function LoginPage() {
           {synthetic && <SyntheticBadge />}
         </div>
         <div className="auth-pitch">
-          <h2>Try a betting idea on past seasons before you trust it</h2>
-          <p>Call games yourself, let patterns bet for you, or get told when a live pattern fires. Every result shows the thin samples and bad runs as well as the good ones.</p>
+          <h2>{t.auth.pitchTitle}</h2>
+          <p>{t.auth.pitchText}</p>
           <ul className="auth-features">
-            <li><span className="af-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M8 5v14l11-7z" fill="currentColor" /></svg></span><div><strong>Manual play</strong><span>Read the form, pick a market, stake or skip.</span></div></li>
-            <li><span className="af-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M13 3L5 13.5h6L10 21l8-10.5h-6z" fill="currentColor" /></svg></span><div><strong>Auto patterns</strong><span>"After 2 wins in a row, back the team."</span></div></li>
-            <li><span className="af-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="3" fill="currentColor" /><path d="M7.1 7.1a7 7 0 0 0 0 9.8M16.9 7.1a7 7 0 0 1 0 9.8" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg></span><div><strong>Live alerts</strong><span>A heads-up before any game a pattern picks.</span></div></li>
+            <li><span className="af-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M8 5v14l11-7z" fill="currentColor" /></svg></span><div><strong>{t.auth.featManual}</strong><span>{t.auth.featManualText}</span></div></li>
+            <li><span className="af-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M13 3L5 13.5h6L10 21l8-10.5h-6z" fill="currentColor" /></svg></span><div><strong>{t.auth.featAuto}</strong><span>{t.auth.featAutoText}</span></div></li>
+            <li><span className="af-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><circle cx="12" cy="12" r="3" fill="currentColor" /><path d="M7.1 7.1a7 7 0 0 0 0 9.8M16.9 7.1a7 7 0 0 1 0 9.8" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg></span><div><strong>{t.auth.featLive}</strong><span>{t.auth.featLiveText}</span></div></li>
           </ul>
         </div>
         <svg className="auth-art" viewBox="0 0 400 120" preserveAspectRatio="none" aria-hidden="true">
@@ -103,10 +106,11 @@ export function LoginPage() {
       </aside>
       <main className="auth-main">
         <div className="auth-tools">
-          <button className="icon-btn auth-theme" type="button" aria-label="Toggle dark mode" onClick={toggleTheme}><MoonIcon /></button>
+          <LanguagePicker />
+          <button className="icon-btn auth-theme" type="button" aria-label={t.common.toggleDark} onClick={toggleTheme}><MoonIcon /></button>
         </div>
         <div className="auth-card">{card}</div>
-        <p className="auth-foot">Please use a password you do not use on any other site.</p>
+        <p className="auth-foot">{t.auth.foot}</p>
       </main>
     </div>
   );
@@ -117,10 +121,11 @@ function Alert({ text, info }: { text: string; info?: boolean }) {
 }
 
 function Tabs({ view, go }: { view: View; go: (v: View) => void }) {
+  const t = useT();
   return (
-    <div className="auth-tabs" role="tablist" aria-label="Account">
-      <button type="button" role="tab" aria-selected={view === 'signin'} onClick={() => go('signin')}>Sign in</button>
-      <button type="button" role="tab" aria-selected={view === 'register'} onClick={() => go('register')}>Create account</button>
+    <div className="auth-tabs" role="tablist" aria-label={t.header.account}>
+      <button type="button" role="tab" aria-selected={view === 'signin'} onClick={() => go('signin')}>{t.auth.tabSignIn}</button>
+      <button type="button" role="tab" aria-selected={view === 'register'} onClick={() => go('register')}>{t.auth.tabRegister}</button>
     </div>
   );
 }
@@ -129,6 +134,7 @@ function PasswordField({ id, label, autoComplete, value, onChange, error, extra 
   id: string; label: string; autoComplete: string; value: string; onChange: (v: string) => void; error?: string; extra?: ReactNode;
 }) {
   const [show, setShow] = useState(false);
+  const t = useT();
   const errId = 'err-' + id;
   return (
     <div className="field">
@@ -136,14 +142,14 @@ function PasswordField({ id, label, autoComplete, value, onChange, error, extra 
       <div className="pw">
         <input className="input" id={id} type={show ? 'text' : 'password'} autoComplete={autoComplete} maxLength={128} value={value}
           onChange={(e) => onChange(e.target.value)} aria-invalid={error ? true : undefined} aria-describedby={error ? errId : undefined} />
-        <button type="button" className="pw-toggle" aria-label={show ? 'Hide password' : 'Show password'} aria-pressed={show} onClick={() => setShow(!show)}>{show ? 'Hide' : 'Show'}</button>
+        <button type="button" className="pw-toggle" aria-label={show ? t.auth.hidePassword : t.auth.showPassword} aria-pressed={show} onClick={() => setShow(!show)}>{show ? t.auth.hide : t.auth.show}</button>
       </div>
       {error && <p className="field-error" id={errId}>{error}</p>}
     </div>
   );
 }
 
-const busyLabel = (busy: boolean, text: string) => (busy ? <><span className="spinner" aria-hidden="true"></span>Checking</> : text);
+const busyLabel = (busy: boolean, text: string) => (busy ? <><span className="spinner" aria-hidden="true"></span>{msgs().auth.checking}</> : text);
 
 function SignIn({ go, cameFor, demoEnabled, onDone }: { go: (v: View) => void; cameFor: boolean; demoEnabled: boolean; onDone: (u: User, w: string) => void }) {
   const [email, setEmail] = useState('');
@@ -154,6 +160,7 @@ function SignIn({ go, cameFor, demoEnabled, onDone }: { go: (v: View) => void; c
   const [lockedUntil, setLockedUntil] = useState(0);
   const [, setNow] = useState(Date.now());
   const pwRef = useRef<HTMLInputElement>(null);
+  const t = useT();
 
   /* While an email is locked out, count down on the button. */
   const left = Math.max(0, lockedUntil - Date.now());
@@ -172,10 +179,10 @@ function SignIn({ go, cameFor, demoEnabled, onDone }: { go: (v: View) => void; c
     setBusy(true); setAlert(null);
     try {
       const u = await api.login(email, password, remember);
-      onDone(u, 'Welcome back');
+      onDone(u, msgs().auth.welcomeBack);
     } catch (err) {
       const ae = err as ApiError;
-      setAlert(ae.body?.message || 'Something went wrong while checking your details. Please try again.');
+      setAlert(ae.body?.message || msgs().auth.signInFailed);
       if (ae.status === 429 && ae.body?.retryAfterSeconds) setLockedUntil(Date.now() + ae.body.retryAfterSeconds * 1000);
       setBusy(false);
       pwRef.current?.focus();
@@ -184,52 +191,54 @@ function SignIn({ go, cameFor, demoEnabled, onDone }: { go: (v: View) => void; c
 
   async function demo() {
     setBusy(true); setAlert(null);
-    try { onDone(await api.demo(), 'Welcome'); } catch (err) { setAlert((err as Error).message); setBusy(false); }
+    try { onDone(await api.demo(), msgs().auth.welcome); } catch (err) { setAlert((err as Error).message); setBusy(false); }
   }
 
   return (
     <>
       <Tabs view="signin" go={go} />
-      <h1>Welcome back</h1><p className="lead">Sign in to pick up your strategies and live alerts.</p>
-      {cameFor && !alert && <div style={{ marginBottom: 14 }}><Alert info text="Sign in to open the simulator." /></div>}
+      <h1>{t.auth.welcomeBack}</h1><p className="lead">{t.auth.signInLead}</p>
+      {cameFor && !alert && <div style={{ marginBottom: 14 }}><Alert info text={t.auth.signInToOpen} /></div>}
       <form className="auth-form" noValidate onSubmit={submit}>
         {alert && <Alert text={alert} />}
         <div className="field">
-          <label htmlFor="si-email">Email</label>
+          <label htmlFor="si-email">{t.auth.email}</label>
           <input className="input" id="si-email" type="email" autoComplete="email" inputMode="email" maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)} autoFocus />
         </div>
         <div className="field">
-          <div className="label-row"><label htmlFor="si-password">Password</label><button type="button" className="text-btn" onClick={() => go('reset')}>Forgot password?</button></div>
+          <div className="label-row"><label htmlFor="si-password">{t.auth.password}</label><button type="button" className="text-btn" onClick={() => go('reset')}>{t.auth.forgot}</button></div>
           <PwInput id="si-password" value={password} onChange={setPassword} inputRef={pwRef} />
         </div>
-        <label className="check"><input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} /><span>Keep me signed in on this device for 14 days</span></label>
+        <label className="check"><input type="checkbox" checked={remember} onChange={(e) => setRemember(e.target.checked)} /><span>{t.auth.remember}</span></label>
         <button type="submit" className="btn btn-primary btn-auth" disabled={busy || left > 0}>
-          {left > 0 ? 'Try again in ' + Math.ceil(left / 1000) + 's' : busyLabel(busy, 'Sign in')}
+          {left > 0 ? t.auth.tryAgainIn(Math.ceil(left / 1000)) : busyLabel(busy, t.auth.signIn)}
         </button>
       </form>
       {demoEnabled && (
         <>
-          <div className="divider" style={{ marginTop: 14 }}>or</div>
-          <button type="button" className="btn btn-demo" disabled={busy} onClick={demo}>Explore with the demo account</button>
+          <div className="divider" style={{ marginTop: 14 }}>{t.auth.or}</div>
+          <button type="button" className="btn btn-demo" disabled={busy} onClick={demo}>{t.auth.demo}</button>
         </>
       )}
-      <p className="switch-line">New here? <button type="button" className="text-btn" onClick={() => go('register')}>Create an account</button></p>
+      <p className="switch-line">{t.auth.newHere} <button type="button" className="text-btn" onClick={() => go('register')}>{t.auth.createAnAccount}</button></p>
     </>
   );
 }
 
 function PwInput({ id, value, onChange, inputRef }: { id: string; value: string; onChange: (v: string) => void; inputRef: React.RefObject<HTMLInputElement | null> }) {
   const [show, setShow] = useState(false);
+  const t = useT();
   return (
     <div className="pw">
       <input className="input" id={id} ref={inputRef} type={show ? 'text' : 'password'} autoComplete="current-password" maxLength={128} value={value} onChange={(e) => onChange(e.target.value)} />
-      <button type="button" className="pw-toggle" aria-label={show ? 'Hide password' : 'Show password'} aria-pressed={show} onClick={() => setShow(!show)}>{show ? 'Hide' : 'Show'}</button>
+      <button type="button" className="pw-toggle" aria-label={show ? t.auth.hidePassword : t.auth.showPassword} aria-pressed={show} onClick={() => setShow(!show)}>{show ? t.auth.hide : t.auth.show}</button>
     </div>
   );
 }
 
 function Register({ go, synthetic, onDone }: { go: (v: View) => void; synthetic: boolean; onDone: (u: User, w: string) => void }) {
   const catalogue = useCatalogue();
+  const t = useT();
   const [f, setF] = useState({ name: '', email: '', password: '', confirm: '', favCompetition: '', favTeam: '', adult: false, terms: false });
   /* Clubs come from the favourite league's own latest season. */
   const favSeasons = catalogue.data?.competitions.find((c) => c.code === f.favCompetition)?.seasons ?? [];
@@ -261,12 +270,12 @@ function Register({ go, synthetic, onDone }: { go: (v: View) => void; synthetic:
         name: f.name.trim(), email: f.email.trim(), password: f.password, adult: f.adult, terms: f.terms,
         favCompetition: f.favCompetition || undefined, favTeam: f.favTeam || undefined
       });
-      onDone(u, 'Welcome');
+      onDone(u, msgs().auth.welcome);
     } catch (err) {
       const ae = err as ApiError;
       const fe = ae.body?.fieldErrors ?? {};
       setErrors(fe);
-      if (!Object.keys(fe).length) setAlert(ae.body?.message || 'Something went wrong while creating your account. Please try again.');
+      if (!Object.keys(fe).length) setAlert(ae.body?.message || msgs().auth.registerFailed);
       focusFirst(fe);
       setBusy(false);
     }
@@ -278,41 +287,41 @@ function Register({ go, synthetic, onDone }: { go: (v: View) => void; synthetic:
   return (
     <>
       <Tabs view="register" go={go} />
-      <h1>Create your account</h1>
-      <p className="lead">{synthetic ? 'Free to try. Every fixture and price is synthetic, so no real money is involved.' : 'Free to try. No real money is involved.'}</p>
+      <h1>{t.auth.registerTitle}</h1>
+      <p className="lead">{synthetic ? t.auth.registerLeadSynthetic : t.auth.registerLead}</p>
       <form className="auth-form" noValidate onSubmit={submit}>
         {alert && <Alert text={alert} />}
         <div className="field">
-          <label htmlFor="reg-name">Full name</label>
+          <label htmlFor="reg-name">{t.auth.fullName}</label>
           <input className="input" id="reg-name" autoComplete="name" maxLength={60} value={f.name} onChange={(e) => set({ name: e.target.value })} {...inv('name')} autoFocus />
           {err('name')}
         </div>
         <div className="field">
-          <label htmlFor="reg-email">Email</label>
+          <label htmlFor="reg-email">{t.auth.email}</label>
           <input className="input" id="reg-email" type="email" autoComplete="email" inputMode="email" maxLength={254} value={f.email} onChange={(e) => set({ email: e.target.value })} {...inv('email')} />
           {err('email')}
         </div>
-        <PasswordField id="reg-password" label="Password" autoComplete="new-password" value={f.password} onChange={(v) => set({ password: v })} error={errors.password} />
+        <PasswordField id="reg-password" label={t.auth.password} autoComplete="new-password" value={f.password} onChange={(v) => set({ password: v })} error={errors.password} />
         <div className="pw-strength" data-score={st.score} aria-hidden="true"><i></i><i></i><i></i><i></i><span>{st.label}</span></div>
         <ul className="rules" aria-live="polite">
           {passwordRules(f.password, f.email).map((r) => <li key={r.id} className={r.ok ? 'ok' : ''}>{r.label}</li>)}
         </ul>
-        <PasswordField id="reg-confirm" label="Confirm password" autoComplete="new-password" value={f.confirm} onChange={(v) => set({ confirm: v })} error={errors.confirm} />
+        <PasswordField id="reg-confirm" label={t.auth.confirmPassword} autoComplete="new-password" value={f.confirm} onChange={(v) => set({ confirm: v })} error={errors.confirm} />
         <fieldset className="optional">
-          <legend>Personalise (optional)</legend>
-          <p>We will open the simulator on your club.</p>
+          <legend>{t.auth.personalise}</legend>
+          <p>{t.auth.personaliseText}</p>
           <div className="grid-2">
             <div className="field">
-              <label htmlFor="reg-league">Favourite league</label>
+              <label htmlFor="reg-league">{t.auth.favLeague}</label>
               <select className="select" id="reg-league" value={f.favCompetition} onChange={(e) => set({ favCompetition: e.target.value, favTeam: '' })}>
-                <option value="">No preference</option>
+                <option value="">{t.auth.noPreference}</option>
                 {leagues.map((l) => <option key={l.code} value={l.code}>{l.name}</option>)}
               </select>
             </div>
             <div className="field">
-              <label htmlFor="reg-team">Favourite club</label>
+              <label htmlFor="reg-team">{t.auth.favClub}</label>
               <select className="select" id="reg-team" disabled={!f.favCompetition} value={f.favTeam} onChange={(e) => set({ favTeam: e.target.value })}>
-                {f.favCompetition ? <option value="">No preference</option> : <option value="">Pick a league first</option>}
+                {f.favCompetition ? <option value="">{t.auth.noPreference}</option> : <option value="">{t.auth.pickLeagueFirst}</option>}
                 {clubs.map((t) => <option key={t.code} value={t.code}>{t.name}</option>)}
               </select>
             </div>
@@ -320,15 +329,15 @@ function Register({ go, synthetic, onDone }: { go: (v: View) => void; synthetic:
         </fieldset>
         <label className="check">
           <input type="checkbox" id="reg-adult" checked={f.adult} onChange={(e) => set({ adult: e.target.checked })} {...inv('adult')} />
-          <span>I am 18 or older</span>{err('adult')}
+          <span>{t.auth.adult}</span>{err('adult')}
         </label>
         <label className="check">
           <input type="checkbox" id="reg-terms" checked={f.terms} onChange={(e) => set({ terms: e.target.checked })} {...inv('terms')} />
-          <span>{synthetic ? 'I understand this is a demo on synthetic data and nothing here is betting advice' : 'I understand this is a simulator and nothing here is betting advice'}</span>{err('terms')}
+          <span>{synthetic ? t.auth.termsSynthetic : t.auth.terms}</span>{err('terms')}
         </label>
-        <button type="submit" className="btn btn-primary btn-auth" disabled={busy}>{busyLabel(busy, 'Create account')}</button>
+        <button type="submit" className="btn btn-primary btn-auth" disabled={busy}>{busyLabel(busy, t.auth.createAccount)}</button>
       </form>
-      <p className="switch-line">Already have an account? <button type="button" className="text-btn" onClick={() => go('signin')}>Sign in</button></p>
+      <p className="switch-line">{t.auth.haveAccount} <button type="button" className="text-btn" onClick={() => go('signin')}>{t.auth.signIn}</button></p>
     </>
   );
 }
@@ -338,6 +347,7 @@ function Reset({ go }: { go: (v: View) => void }) {
   const [done, setDone] = useState<string | null>(null);
   const [alert, setAlert] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const t = useT();
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -356,24 +366,24 @@ function Reset({ go }: { go: (v: View) => void }) {
   if (done) {
     return (
       <>
-        <h1>Check your inbox</h1>
+        <h1>{t.auth.checkInbox}</h1>
         <div style={{ margin: '16px 0' }}><Alert info text={done} /></div>
-        <button type="button" className="btn btn-primary btn-auth" onClick={() => { setDone(null); go('signin'); }}>Back to sign in</button>
+        <button type="button" className="btn btn-primary btn-auth" onClick={() => { setDone(null); go('signin'); }}>{t.auth.backToSignIn}</button>
       </>
     );
   }
   return (
     <>
-      <h1>Reset your password</h1><p className="lead">Enter the email you signed up with and we will send a reset link.</p>
+      <h1>{t.auth.resetTitle}</h1><p className="lead">{t.auth.resetLead}</p>
       <form className="auth-form" noValidate onSubmit={submit}>
         {alert && <Alert text={alert} />}
         <div className="field">
-          <label htmlFor="rs-email">Email</label>
+          <label htmlFor="rs-email">{t.auth.email}</label>
           <input className="input" id="rs-email" type="email" autoComplete="email" inputMode="email" maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)} autoFocus />
         </div>
-        <button type="submit" className="btn btn-primary btn-auth" disabled={busy}>{busyLabel(busy, 'Send reset link')}</button>
+        <button type="submit" className="btn btn-primary btn-auth" disabled={busy}>{busyLabel(busy, t.auth.sendReset)}</button>
       </form>
-      <p className="switch-line"><button type="button" className="text-btn" onClick={() => go('signin')}>Back to sign in</button></p>
+      <p className="switch-line"><button type="button" className="text-btn" onClick={() => go('signin')}>{t.auth.backToSignIn}</button></p>
     </>
   );
 }

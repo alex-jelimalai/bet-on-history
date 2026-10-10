@@ -8,10 +8,11 @@ import { useReference } from '../../components/Reference';
 import { Notice, Step } from '../../components/Results';
 import { CompetitionChips, TeamPicker } from '../../components/ScopePicker';
 import { useToast } from '../../components/Toasts';
-import { money, plural } from '../../lib/format';
+import { money } from '../../lib/format';
 import { scopeTeams } from '../../lib/scope';
 import { describePattern, leadLabel, teamsSummary } from '../../lib/text';
 import type { LiveController } from './useLive';
+import { useT } from '../../i18n';
 
 export interface ModalState {
   kind: 'golive' | 'edit';
@@ -30,6 +31,8 @@ export function GoLiveModal({ state, live, onClose, onDone }: {
 }) {
   const { meta, catalogue } = useReference();
   const toast = useToast();
+  const t = useT();
+  const T = t.live;
   const source = catalogue.liveSeason.sourceSeason;
   const label = live.season?.label ?? catalogue.liveSeason.label;
   const entrants = useEntrants(source);
@@ -52,13 +55,13 @@ export function GoLiveModal({ state, live, onClose, onDone }: {
     try {
       if (golive) {
         const st = await api.createLive({
-          savedStrategyId: state.savedId ?? null, name: name || 'Live strategy',
+          savedStrategyId: state.savedId ?? null, name: name || T.defaultName,
           competitions: scope.competitions, teams, patterns: state.patterns, clock: new Date(live.clock).toISOString()
         });
-        toast({ title: '"' + st.name + '" is live', body: 'Watching ' + teamsSummary(teams.map(teamName)) + '. You will be alerted ' + leadLabel(live.lead) + ' before any game a pattern picks.' });
+        toast({ title: T.isLive(st.name), body: T.watching(teamsSummary(teams.map(teamName)), leadLabel(live.lead)) });
       } else if (state.stratId != null) {
         await api.patchLive(state.stratId, { name: name || state.name, competitions: scope.competitions, teams });
-        toast({ title: 'Live strategy updated', body: 'Now following ' + teamsSummary(teams.map(teamName)) + '.' });
+        toast({ title: T.updated, body: T.nowFollowing(teamsSummary(teams.map(teamName))) });
       }
       live.refresh();
       onDone();
@@ -73,25 +76,23 @@ export function GoLiveModal({ state, live, onClose, onDone }: {
       <div className="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
         <div className="modal-head">
           <div>
-            <h2 id="modal-title">{golive ? 'Take this strategy live' : 'Edit what this strategy follows'}</h2>
-            <p>{golive
-              ? 'Your patterns will watch upcoming games in the ' + label + ' season' + (catalogue.dataset.synthetic ? ' (synthetic)' : '') + '. Keep the backtest teams or pick different ones to follow live. European entrants are the ones drawn for that season.'
-              : 'Alerts already sent stay in your history. New alerts follow the leagues and teams below.'}</p>
+            <h2 id="modal-title">{golive ? T.goLiveTitle : T.editTitle}</h2>
+            <p>{golive ? T.goLiveText(label, catalogue.dataset.synthetic) : T.editText}</p>
           </div>
-          <button type="button" className="icon-sm" aria-label="Close" onClick={onClose}><XIcon /></button>
+          <button type="button" className="icon-sm" aria-label={t.common.close} onClick={onClose}><XIcon /></button>
         </div>
         <div className="modal-body">
           <div className="field" style={{ marginBottom: 6 }}>
-            <label htmlFor="md-name">Name</label>
+            <label htmlFor="md-name">{T.name}</label>
             <input className="input" id="md-name" maxLength={60} value={name} onChange={(e) => setName(e.target.value)} autoFocus />
           </div>
-          <Step n={1} done={scope.competitions.length > 0} title="Competitions to follow" hint="alerts only for games in these">
+          <Step n={1} done={scope.competitions.length > 0} title={T.compsToFollow} hint={T.compsHint}>
             <CompetitionChips scope={scope} entrants={entrants.data} onChange={setScope} fixedSeason={source} />
           </Step>
-          <Step n={2} done={teams.length > 0} title="Teams to follow" hint={teams.length ? plural(teams.length, 'club', 'clubs') : 'pick one or more'}>
+          <Step n={2} done={teams.length > 0} title={T.teamsToFollow} hint={teams.length ? t.scope.clubs(teams.length) : t.scope.pickOneOrMore}>
             <TeamPicker scope={scope} entrants={entrants.data} onChange={setScope} seasonLabel={label} />
           </Step>
-          <Step n={3} done title="Patterns" hint="unchanged from the backtest">
+          <Step n={3} done title={T.patterns} hint={T.patternsHint}>
             <div className="strat-rules">
               {state.patterns.filter((p) => p.on).map((p) => <div key={p.id}>{describePattern(meta, p) + ', ' + money(p.stake)}</div>)}
             </div>
@@ -99,9 +100,9 @@ export function GoLiveModal({ state, live, onClose, onDone }: {
           {error && <Notice>{error}</Notice>}
         </div>
         <div className="modal-foot">
-          <button type="button" className="btn" onClick={onClose}>Cancel</button>
+          <button type="button" className="btn" onClick={onClose}>{t.common.cancel}</button>
           <button type="button" className="btn btn-primary" disabled={!teams.length || busy} onClick={confirm}>
-            {golive ? <><RadioIcon />Go live</> : 'Save changes'}
+            {golive ? <><RadioIcon />{T.goLive}</> : T.saveChanges}
           </button>
         </div>
       </div>

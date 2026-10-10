@@ -27,11 +27,18 @@ final class Browser {
   private final MockMvc mvc;
   private final Map<String, String> cookies = new LinkedHashMap<>();
   private boolean sendCsrf = true;
+  private String language;
 
   Browser(MockMvc mvc) { this.mvc = mvc; }
 
   Browser withoutCsrf() {
     sendCsrf = false;
+    return this;
+  }
+
+  /** Sends Accept-Language, as the app does with the language picked in its header. */
+  Browser language(String tag) {
+    language = tag;
     return this;
   }
 
@@ -54,6 +61,7 @@ final class Browser {
       /* A URI, not a template string, so an already-encoded path is not encoded twice. */
       MockHttpServletRequestBuilder req = request(method, java.net.URI.create(url)).accept(MediaType.APPLICATION_JSON);
       if (!cookies.isEmpty()) req.cookie(cookies.entrySet().stream().map(e -> new Cookie(e.getKey(), e.getValue())).toArray(Cookie[]::new));
+      if (language != null) req.header("Accept-Language", language);
       if (sendCsrf && method != HttpMethod.GET && cookies.containsKey("XSRF-TOKEN")) req.header("X-XSRF-TOKEN", cookies.get("XSRF-TOKEN"));
       if (body != null) req.contentType(MediaType.APPLICATION_JSON).content(body instanceof String s ? s : JSON.writeValueAsString(body));
       MvcResult result = mvc.perform(req).andReturn();

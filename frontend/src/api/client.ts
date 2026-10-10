@@ -1,9 +1,10 @@
+import { langTag, msgs } from '../i18n';
 import type { ApiErrorBody } from './types';
 
 /* Thin fetch wrapper. The session is an HttpOnly cookie the browser sends on
-   its own; the only thing added by hand is the CSRF header, which Spring
-   Security expects to echo the readable XSRF-TOKEN cookie on every request
-   that can change state. */
+   its own; added by hand are the CSRF header, which Spring Security expects to
+   echo the readable XSRF-TOKEN cookie on every request that can change state,
+   and the chosen language, so the server's messages come back in it. */
 
 export class ApiError extends Error {
   readonly status: number;
@@ -30,7 +31,7 @@ export function readCookie(name: string): string | null {
 }
 
 export async function request<T>(method: string, path: string, body?: unknown): Promise<T> {
-  const headers: Record<string, string> = { Accept: 'application/json' };
+  const headers: Record<string, string> = { Accept: 'application/json', 'Accept-Language': langTag() };
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (!SAFE_METHODS.includes(method.toUpperCase())) {
     const token = readCookie('XSRF-TOKEN');
@@ -45,7 +46,7 @@ export async function request<T>(method: string, path: string, body?: unknown): 
       body: body === undefined ? undefined : JSON.stringify(body)
     });
   } catch {
-    throw new ApiError(0, { message: 'The server could not be reached. Check your connection and try again.' });
+    throw new ApiError(0, { message: msgs().common.unreachable });
   }
   const text = await res.text();
   let data: unknown = undefined;
@@ -55,7 +56,7 @@ export async function request<T>(method: string, path: string, body?: unknown): 
   if (!res.ok) {
     const errBody: ApiErrorBody = data && typeof data === 'object' && 'message' in (data as object)
       ? (data as ApiErrorBody)
-      : { message: 'Something went wrong. Please try again.' };
+      : { message: msgs().common.genericError };
     /* An expired session anywhere outside the sign-in endpoints sends the
        user back to sign in rather than leaving a dead page. */
     if (res.status === 401 && !path.startsWith('/api/auth/')) {

@@ -1,7 +1,11 @@
-/* Number and date formatting, ported from the mockup so every figure reads
-   the same. Money signs always ride in the text; colour is never the only cue. */
+import { msgs } from '../i18n';
 
-const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+/* Number and date formatting, ported from the mockup so every figure reads
+   the same. Money signs always ride in the text; colour is never the only cue.
+   Numbers and DD/MM/YYYY dates read the same in every language, matching the
+   decimal odds; only words such as weekdays follow the chosen language. */
+
+const weekday = (d: number) => msgs().weekdays[d];
 
 export function num(x: number, dp: number): string {
   return x.toLocaleString('en-AU', { minimumFractionDigits: dp, maximumFractionDigits: dp });
@@ -14,7 +18,6 @@ export const pct0 = (x: number) => num(x * 100, 0) + '%';
 export const odds = (x: number) => x.toFixed(2);
 export const pad2 = (n: number) => (n < 10 ? '0' : '') + n;
 export const plClass = (x: number) => (x > 0 ? 'gain' : x < 0 ? 'loss' : '');
-export const plural = (n: number, one: string, many: string) => n + ' ' + (n === 1 ? one : many);
 
 const ts = (t: string | number) => (typeof t === 'number' ? t : Date.parse(t));
 
@@ -24,15 +27,15 @@ export function dateUTC(t: string | number): string {
   const d = new Date(ts(t));
   return pad2(d.getUTCDate()) + '/' + pad2(d.getUTCMonth() + 1) + '/' + d.getUTCFullYear();
 }
-export const dayUTC = (t: string | number) => WEEKDAYS[new Date(ts(t)).getUTCDay()] + ' ' + dateUTC(t);
+export const dayUTC = (t: string | number) => weekday(new Date(ts(t)).getUTCDay()) + ' ' + dateUTC(t);
 export function dateLocal(t: string | number): string {
   const d = new Date(ts(t));
   return pad2(d.getDate()) + '/' + pad2(d.getMonth() + 1) + '/' + d.getFullYear();
 }
-export const dayLocal = (t: string | number) => WEEKDAYS[new Date(ts(t)).getDay()] + ' ' + dateLocal(t);
+export const dayLocal = (t: string | number) => weekday(new Date(ts(t)).getDay()) + ' ' + dateLocal(t);
 export function shortDay(t: string | number): string {
   const d = new Date(ts(t));
-  return WEEKDAYS[d.getDay()] + ' ' + pad2(d.getDate()) + '/' + pad2(d.getMonth() + 1);
+  return weekday(d.getDay()) + ' ' + pad2(d.getDate()) + '/' + pad2(d.getMonth() + 1);
 }
 export function timeLocal(t: string | number): string {
   const d = new Date(ts(t));
@@ -40,20 +43,22 @@ export function timeLocal(t: string | number): string {
 }
 
 export function countdown(ms: number): string {
-  if (ms <= 0) return 'now';
+  const T = msgs().time;
+  if (ms <= 0) return T.now;
   const m = Math.round(ms / 60000);
-  if (m < 60) return 'in ' + m + 'm';
+  if (m < 60) return T.inMinutes(m);
   const h = Math.floor(m / 60);
-  if (h < 24) return 'in ' + h + 'h ' + pad2(m % 60) + 'm';
-  return 'in ' + Math.floor(h / 24) + 'd ' + (h % 24) + 'h';
+  if (h < 24) return T.inHours(h, pad2(m % 60));
+  return T.inDays(Math.floor(h / 24), h % 24);
 }
 export function ago(ms: number): string {
+  const T = msgs().time;
   const m = Math.round(ms / 60000);
-  if (m < 1) return 'just now';
-  if (m < 60) return m + 'm ago';
+  if (m < 1) return T.justNow;
+  if (m < 60) return T.minutesAgo(m);
   const h = Math.floor(m / 60);
-  if (h < 24) return h + 'h ago';
-  return Math.floor(h / 24) + 'd ago';
+  if (h < 24) return T.hoursAgo(h);
+  return T.daysAgo(Math.floor(h / 24));
 }
 
 export function initials(team: string): string {
@@ -64,8 +69,4 @@ export function initials(team: string): string {
 export function personInitials(name: string): string {
   const w = name.trim().split(/\s+/).filter(Boolean);
   return (w.length > 1 ? w[0][0] + w[w.length - 1][0] : (w[0] || '?').slice(0, 2)).toUpperCase();
-}
-export function ordinal(n: number): string {
-  const s = ['th', 'st', 'nd', 'rd'], v = n % 100;
-  return n + (s[(v - 20) % 10] || s[v] || s[0]);
 }

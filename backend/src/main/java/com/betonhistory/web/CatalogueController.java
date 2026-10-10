@@ -38,7 +38,7 @@ public class CatalogueController {
   @GetMapping("/entrants")
   Dto.Entrants entrants(@RequestParam String season) {
     Catalogue c = catalogue.current();
-    if (!c.book().seasons().contains(season)) throw ApiException.notFound("Unknown season.");
+    if (!c.book().seasons().contains(season)) throw ApiException.notFound("season.unknown");
     Map<String, List<Dto.TeamRef>> out = new LinkedHashMap<>();
     for (Competition comp : c.competitions()) {
       out.put(comp.code(), c.book().entrants(comp.code(), season).stream().map(e -> Views.team(e.team())).toList());

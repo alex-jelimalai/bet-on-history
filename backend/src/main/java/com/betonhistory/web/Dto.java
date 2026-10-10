@@ -49,8 +49,9 @@ public final class Dto {
 
   public record ScopeFixtures(List<String> teams, List<FixtureCard> fixtures) {}
 
-  public record FormGame(long fixtureId, Instant kickoff, String competition, String roundLabel, boolean home,
-                         boolean neutral, String opponent, int goalsFor, int goalsAgainst, String result) {}
+  public record FormGame(long fixtureId, Instant kickoff, String competition, String stage, int round, String roundLabel,
+                         String groupLabel, Integer leg, boolean home, boolean neutral, String opponent, int goalsFor,
+                         int goalsAgainst, String result) {}
 
   public record SidePreview(TeamRef team, int played, double ppg, Integer position, List<FormGame> form) {}
 
@@ -100,9 +101,9 @@ public final class Dto {
 
   public record LiveStrategyPatch(String name, List<String> competitions, List<String> teams, Boolean active) {}
 
-  public record LiveGameDto(String id, String competition, String stage, String roundLabel, Instant kickoff,
-                            Instant finish, boolean neutral, TeamRef home, TeamRef away, Integer homeGoals,
-                            Integer awayGoals) {}
+  public record LiveGameDto(String id, String competition, String stage, int round, String roundLabel, String groupLabel,
+                            Integer leg, Instant kickoff, Instant finish, boolean neutral, TeamRef home, TeamRef away,
+                            Integer homeGoals, Integer awayGoals) {}
 
   public record SignalDto(String id, long strategyId, int patternIndex, Pattern pattern, TeamRef team, boolean home,
                           LiveGameDto game, String market, double odds, double stake, Instant notifyAt, String state,

@@ -16,10 +16,10 @@ public final class PasswordPolicy {
 
   private PasswordPolicy() {}
 
-  /** Null when acceptable, otherwise the message to show. */
+  /** Null when acceptable, otherwise the key of the message to show. */
   public static String problem(String password) {
-    if (password == null || password.length() < 12 || password.length() > 128) return "At least 12 characters is required.";
-    if (COMMON.contains(password.toLowerCase(Locale.ROOT))) return "Not a common password is required.";
+    if (password == null || password.length() < 12 || password.length() > 128) return "reg.password.length";
+    if (COMMON.contains(password.toLowerCase(Locale.ROOT))) return "reg.password.common";
     return null;
   }
 }

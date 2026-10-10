@@ -2,21 +2,25 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { User } from '../api/types';
 import { personInitials } from '../lib/format';
 import { toggleTheme } from '../lib/theme';
+import { useT } from '../i18n';
+import { LanguagePicker } from './LanguagePicker';
 import { BellIcon, BrandMark, MoonIcon } from './Icons';
 
 export function SyntheticBadge() {
+  const t = useT();
   return (
-    <span className="badge" title="Every fixture, score and price here is generated from a fixed seed. Club names are real only so the screens read naturally.">
-      <span className="badge-dot" aria-hidden="true"></span>Synthetic data
+    <span className="badge" title={t.common.syntheticTitle}>
+      <span className="badge-dot" aria-hidden="true"></span>{t.common.synthetic}
     </span>
   );
 }
 
 export function Brand() {
+  const t = useT();
   return (
     <div className="brand">
       <BrandMark />
-      <div><strong>Bet on History</strong><span>Simulator</span></div>
+      <div><strong>{t.common.brand}</strong><span>{t.common.brandSub}</span></div>
     </div>
   );
 }
@@ -36,6 +40,7 @@ interface HeaderProps {
 
 export function Header(props: HeaderProps) {
   const { user } = props;
+  const t = useT();
   const [open, setOpen] = useState(false);
   const menu = useRef<HTMLDivElement>(null);
   const count = useRef<HTMLSpanElement>(null);
@@ -58,11 +63,11 @@ export function Header(props: HeaderProps) {
     el.classList.add('pulse');
   }, [props.pulse]);
 
-  const name = user ? user.name : 'Guest';
+  const name = user ? user.name : t.header.guest;
   const words = name.trim().split(/\s+/);
   const fav = user && (user.favTeam || user.favCompetition)
-    ? 'Opens on ' + (user.favTeam ? props.teamName(user.favTeam) : props.compName(user.favCompetition as string)) +
-      (user.favTeam && user.favCompetition ? ', ' + props.compName(user.favCompetition) : '')
+    ? t.header.opensOn((user.favTeam ? props.teamName(user.favTeam) : props.compName(user.favCompetition as string)) +
+      (user.favTeam && user.favCompetition ? ', ' + props.compName(user.favCompetition) : ''))
     : '';
 
   return (
@@ -71,28 +76,29 @@ export function Header(props: HeaderProps) {
         <Brand />
         {props.synthetic && <SyntheticBadge />}
         <div className="hero-actions">
-          <button className="icon-btn" type="button" aria-label="Notifications" aria-haspopup="true" aria-expanded={props.bellOpen}
+          <button className="icon-btn" type="button" aria-label={t.header.notifications} aria-haspopup="true" aria-expanded={props.bellOpen}
             onClick={(e) => { e.stopPropagation(); props.onBell(); }} data-bell>
             <BellIcon size={20} />
             <span className="bell-count" ref={count} hidden={!props.unread}>{props.unread > 9 ? '9+' : String(props.unread)}</span>
           </button>
           <div className="user-menu" ref={menu}>
-            <button className="user-btn" type="button" aria-haspopup="true" aria-expanded={open} aria-label="Account"
+            <button className="user-btn" type="button" aria-haspopup="true" aria-expanded={open} aria-label={t.header.account}
               onClick={(e) => { e.stopPropagation(); setOpen(!open); }}>
-              <span className="user-avatar" aria-hidden="true">{personInitials(name)}</span><span className="user-name">{user ? words[0] : 'Guest'}</span>
+              <span className="user-avatar" aria-hidden="true">{personInitials(name)}</span><span className="user-name">{user ? words[0] : t.header.guest}</span>
             </button>
             <div className="user-panel" hidden={!open}>
               {user && (
                 <>
                   <div className="who"><strong>{user.name}</strong><span>{user.email}</span></div>
                   {fav && <div className="fav">{fav}</div>}
-                  {user.demo && <p className="note">You are using the shared demo account. Create your own to set a favourite club.</p>}
-                  <button type="button" className="btn btn-block" onClick={props.onSignOut}>Sign out</button>
+                  {user.demo && <p className="note">{t.header.demoNote}</p>}
+                  <button type="button" className="btn btn-block" onClick={props.onSignOut}>{t.common.signOut}</button>
                 </>
               )}
             </div>
           </div>
-          <button className="icon-btn" type="button" aria-label="Toggle dark mode" onClick={toggleTheme}><MoonIcon /></button>
+          <LanguagePicker />
+          <button className="icon-btn" type="button" aria-label={t.common.toggleDark} onClick={toggleTheme}><MoonIcon /></button>
         </div>
       </div>
       {props.children}

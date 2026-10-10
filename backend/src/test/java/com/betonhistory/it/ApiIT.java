@@ -127,6 +127,20 @@ class ApiIT {
   }
 
   @Test
+  void messagesFollowTheRequestedLanguage() {
+    Map<String, Object> bad = Map.of("email", "nobody-" + UUID.randomUUID() + "@example.com", "password", "x", "remember", false);
+    String english = new Browser(mvc).csrf().post("/api/auth/login", bad).body().get("message").asString();
+    String romanian = new Browser(mvc).language("ro-RO").csrf().post("/api/auth/login", bad).body().get("message").asString();
+    String unknown = new Browser(mvc).language("ja").csrf().post("/api/auth/login", bad).body().get("message").asString();
+    assertThat(english).isEqualTo("That email and password do not match an account.");
+    assertThat(romanian).isNotBlank().isNotEqualTo(english);
+    assertThat(unknown).isEqualTo(english);
+    var fields = new Browser(mvc).language("de-DE").csrf().post("/api/auth/register", Map.of("name", "A", "email", "nope",
+        "password", "password123", "adult", false, "terms", false)).body().get("fieldErrors");
+    assertThat(fields.get("email").asString()).isNotEqualTo("Enter a valid email address.").doesNotContain("reg.");
+  }
+
+  @Test
   void fiveFailuresLockTheEmailEvenForTheRightPassword() {
     Browser owner = signedIn();
     String email = owner.get("/api/auth/me").body().get("user").get("email").asString();
