@@ -45,6 +45,7 @@ export function Header(props: HeaderProps) {
   const [open, setOpen] = useState(false);
   const menu = useRef<HTMLDivElement>(null);
   const count = useRef<HTMLSpanElement>(null);
+  const hero = useRef<HTMLElement>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -54,6 +55,17 @@ export function Header(props: HeaderProps) {
     document.addEventListener('keydown', esc);
     return () => { document.removeEventListener('click', close); document.removeEventListener('keydown', esc); };
   }, [open]);
+
+  /* The header sticks to the top, so the columns that stick beside the page
+     need its height. It changes with the width, the language and the badge. */
+  useEffect(() => {
+    const el = hero.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const root = document.documentElement;
+    const ro = new ResizeObserver(() => root.style.setProperty('--hero-h', el.offsetHeight + 'px'));
+    ro.observe(el);
+    return () => { ro.disconnect(); root.style.removeProperty('--hero-h'); };
+  }, []);
 
   /* Restart the pulse animation whenever a fresh alert arrives. */
   useEffect(() => {
@@ -72,7 +84,7 @@ export function Header(props: HeaderProps) {
     : '';
 
   return (
-    <header className="hero">
+    <header className="hero" ref={hero}>
       <div className="hero-row">
         <Brand />
         {props.synthetic && <SyntheticBadge />}
