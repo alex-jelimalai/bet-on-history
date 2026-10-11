@@ -3,7 +3,10 @@ package com.betonhistory.web;
 import com.betonhistory.engine.Grouping;
 import com.betonhistory.engine.Pattern;
 import com.betonhistory.engine.Scope;
+import com.betonhistory.strategy.LiveStrategyRecord;
+import com.betonhistory.strategy.SavedStrategy;
 import com.fasterxml.jackson.annotation.JsonProperty;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
@@ -93,6 +96,15 @@ public final class Dto {
 
   public record StrategyInput(String name, Scope scope, List<Pattern> patterns, double bankroll) {}
 
+  /** `locked` when the account's plan no longer covers one of its competitions. Kept, but not run. */
+  public record SavedStrategyDto(long id, String name, Scope scope, List<Pattern> patterns, double bankroll,
+                                 double profit, double roi, int bets, Instant createdAt, boolean locked) {
+    static SavedStrategyDto of(SavedStrategy s, boolean locked) {
+      return new SavedStrategyDto(s.id(), s.name(), s.scope(), s.patterns(), s.bankroll(), s.profit(), s.roi(), s.bets(),
+          s.createdAt(), locked);
+    }
+  }
+
   public record LiveSeasonDto(String label, Instant firstKickoff, Instant lastKickoff, boolean synthetic,
                               boolean demoClock, Instant serverNow) {}
 
@@ -100,6 +112,15 @@ public final class Dto {
                                   List<Pattern> patterns, Instant clock) {}
 
   public record LiveStrategyPatch(String name, List<String> competitions, List<String> teams, Boolean active) {}
+
+  /** `locked` as for saved strategies; a locked live strategy raises no alerts. */
+  public record LiveStrategyDto(long id, Long savedStrategyId, String name, List<String> competitions, List<String> teams,
+                                List<Pattern> patterns, boolean active, Instant since, boolean locked) {
+    static LiveStrategyDto of(LiveStrategyRecord r, boolean locked) {
+      return new LiveStrategyDto(r.id(), r.savedStrategyId(), r.name(), r.competitions(), r.teams(), r.patterns(),
+          r.active(), r.since(), locked);
+    }
+  }
 
   public record LiveGameDto(String id, String competition, String stage, int round, String roundLabel, String groupLabel,
                             Integer leg, Instant kickoff, Instant finish, boolean neutral, TeamRef home, TeamRef away,
@@ -123,4 +144,15 @@ public final class Dto {
   public record NextAlertRequest(Instant clock, long lead) {}
 
   public record NextAlert(Instant clock) {}
+
+  /** @param competitions codes the plan covers; null for every one */
+  public record PlanInfo(String id, String status, Instant renewsAt, Instant endsAt, List<String> competitions) {}
+
+  public record PlanOffer(String id, BigDecimal price, String interval) {}
+
+  public record Plans(boolean available, String currency, List<String> freeCompetitions, List<PlanOffer> plans) {}
+
+  public record CheckoutRequest(String plan) {}
+
+  public record Redirect(String url) {}
 }

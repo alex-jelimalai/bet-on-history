@@ -44,7 +44,14 @@ export const de: Messages = {
     notifications: 'Benachrichtigungen',
     account: 'Konto',
     opensOn: (what: string) => 'Startet mit ' + what,
-    demoNote: 'Du nutzt das gemeinsame Demokonto. Erstelle ein eigenes, um einen Lieblingsverein festzulegen.'
+    demoNote: 'Du nutzt das gemeinsame Demokonto. Erstelle ein eigenes, um einen Lieblingsverein festzulegen.',
+    planFree: 'Kostenloser Tarif',
+    planMonthly: 'Monatstarif',
+    planYearly: 'Jahrestarif',
+    renews: (date: string) => 'Verlängert sich am ' + date,
+    ends: (date: string) => 'Endet am ' + date,
+    upgrade: 'Tarif wechseln',
+    plans: 'Tarife und Zahlung'
   },
 
   auth: {
@@ -160,7 +167,8 @@ export const de: Messages = {
     noMatch: (q: string) => 'Kein Verein passt zu "' + q + '".',
     clubs: (n: number) => n1(n, 'Verein', 'Vereine'),
     clubsPicked: (n: number) => n1(n, 'Verein', 'Vereine') + ' ausgewählt',
-    pickOneOrMore: 'einen oder mehrere wählen'
+    pickOneOrMore: 'einen oder mehrere wählen',
+    locked: (comp: string) => comp + ' gibt es in den kostenpflichtigen Tarifen'
   },
 
   results: {
@@ -514,6 +522,42 @@ export const de: Messages = {
     info: (home: string, away: string) => 'Letzte fünf Spiele von ' + home + ' und ' + away,
     loading: 'Form wird geladen.',
     failed: 'Die Form konnte nicht geladen werden.'
+  },
+
+  plans: {
+    title: 'Tarife',
+    back: 'Zurück zum Simulator',
+    intro: 'Jeder Tarif enthält manuelles Spiel, automatische Muster und Live-Hinweise. Die Tarife unterscheiden sich nur darin, welche Wettbewerbe du nutzen kannst.',
+    honest: 'Ein kostenpflichtiger Tarif öffnet mehr Wettbewerbe. Er macht keine Strategie erfolgreicher.',
+    free: 'Kostenlos',
+    monthly: 'Monatlich',
+    yearly: 'Jährlich',
+    perMonth: 'pro Monat',
+    perYear: 'pro Jahr',
+    saving: (pct: number) => pct + ' % gespart gegenüber 12 Monaten Monatstarif',
+    covers: (list: string) => 'Enthält ' + list,
+    everyCompetition: 'Alle Wettbewerbe im Simulator',
+    allModes: 'Manuelles Spiel, automatische Muster und Live-Hinweise',
+    current: 'Dein Tarif',
+    choose: 'Auswählen',
+    manage: 'Zahlung verwalten',
+    unavailable: 'Kostenpflichtige Tarife sind noch nicht verfügbar.',
+    demo: 'Das Demokonto bleibt im kostenlosen Tarif. Lege ein eigenes Konto an, um zu wechseln.',
+    taxNote: 'Die Preise sind in US-Dollar. Je nach Wohnort kann beim Bezahlen Steuer hinzukommen. Bezahlung und Abrechnung laufen über die Seiten unseres Zahlungsanbieters, deine Kartendaten erreichen diese Seite also nie.',
+    waiting: 'Zahlung eingegangen. Wir warten auf die Bestätigung des Zahlungsanbieters.',
+    confirmed: 'Dein kostenpflichtiger Tarif ist aktiv. Alle Wettbewerbe sind offen.',
+    slow: 'Die Bestätigung dauert länger als üblich. Lade die Seite in ein, zwei Minuten neu.',
+    pastDue: 'Deine letzte Zahlung ist fehlgeschlagen. Aktualisiere deine Karte unter Zahlung verwalten, um deinen Tarif zu behalten.',
+    cancelled: (date: string) => 'Gekündigt. Alle Wettbewerbe bleiben bis zum ' + date + ' offen.',
+    renewsOn: (date: string) => 'Verlängert sich am ' + date + '.',
+    checkoutFailed: 'Die Bezahlseite konnte nicht geöffnet werden',
+    portalFailed: 'Die Zahlungsverwaltung konnte nicht geöffnet werden',
+    loading: 'Tarife werden geladen.',
+    lockedTitle: 'Kostenpflichtiger Tarif nötig',
+    lockedBody: (comp: string, free: string) => comp + ' gibt es im Monats- und im Jahrestarif. Der kostenlose Tarif enthält ' + free + '.',
+    seePlans: 'Tarife ansehen',
+    lockedStrategy: 'Gesperrt: kostenpflichtiger Tarif nötig',
+    lockedLive: 'Pausiert: Diese Strategie enthält einen Wettbewerb, den dein Tarif nicht abdeckt. Nichts wird gelöscht, und die Hinweise kommen nach dem Wechsel zurück.'
   },
 
   football: {

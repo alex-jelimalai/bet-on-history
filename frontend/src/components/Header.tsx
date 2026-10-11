@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { User } from '../api/types';
-import { personInitials } from '../lib/format';
+import { dateLocal, personInitials } from '../lib/format';
 import { toggleTheme } from '../lib/theme';
 import { useT } from '../i18n';
 import { LanguagePicker } from './LanguagePicker';
@@ -33,6 +33,7 @@ interface HeaderProps {
   bellOpen: boolean;
   onBell: () => void;
   onSignOut: () => void;
+  onPlans: () => void;
   compName: (code: string) => string;
   teamName: (code: string) => string;
   children?: ReactNode;
@@ -92,6 +93,7 @@ export function Header(props: HeaderProps) {
                   <div className="who"><strong>{user.name}</strong><span>{user.email}</span></div>
                   {fav && <div className="fav">{fav}</div>}
                   {user.demo && <p className="note">{t.header.demoNote}</p>}
+                  <PlanRow user={user} onPlans={() => { setOpen(false); props.onPlans(); }} />
                   <button type="button" className="btn btn-block" onClick={props.onSignOut}>{t.common.signOut}</button>
                 </>
               )}
@@ -103,5 +105,23 @@ export function Header(props: HeaderProps) {
       </div>
       {props.children}
     </header>
+  );
+}
+
+/* The plan, when it renews or ends, and the way to the plans page. */
+function PlanRow({ user, onPlans }: { user: User; onPlans: () => void }) {
+  const t = useT();
+  const plan = user.plan;
+  if (!plan) return null;
+  const label = plan.id === 'YEARLY' ? t.header.planYearly : plan.id === 'MONTHLY' ? t.header.planMonthly : t.header.planFree;
+  const when = plan.status === 'cancelled' && plan.endsAt ? t.header.ends(dateLocal(plan.endsAt))
+    : plan.renewsAt ? t.header.renews(dateLocal(plan.renewsAt)) : '';
+  return (
+    <div className="plan-row">
+      <div><strong>{label}</strong>{when && <span>{when}</span>}</div>
+      {plan.id === 'FREE' && !user.demo
+        ? <button type="button" className="btn btn-sm btn-primary" onClick={onPlans}>{t.header.upgrade}</button>
+        : <button type="button" className="btn btn-sm" onClick={onPlans}>{t.header.plans}</button>}
+    </div>
   );
 }

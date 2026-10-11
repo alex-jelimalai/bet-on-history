@@ -1,5 +1,6 @@
 package com.betonhistory.web;
 
+import com.betonhistory.billing.Entitlement;
 import com.betonhistory.engine.Fixture;
 import com.betonhistory.engine.LiveEngine;
 import com.betonhistory.engine.LiveGame;
@@ -11,6 +12,10 @@ import java.time.Instant;
 /** Engine types to wire types. Results never leak into a view meant for before kick-off. */
 final class Views {
   private Views() {}
+
+  static Dto.PlanInfo plan(Entitlement e) {
+    return new Dto.PlanInfo(e.plan().name(), e.status(), e.renewsAt(), e.endsAt(), e.competitions());
+  }
 
   static Dto.TeamRef team(Team t) { return t == null ? null : new Dto.TeamRef(t.code(), t.name(), t.countryCode()); }
 

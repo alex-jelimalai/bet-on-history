@@ -9,3 +9,9 @@ server:
 boh:
   demo:
     enabled: true
+  # Lemon Squeezy test mode can be tried locally: set BOH_BILLING_PROVIDER and
+  # the BOH_LEMONSQUEEZY_* variables, and expose /api/billing/webhook through a
+  # tunnel. Test-mode purchases unlock plans here only.
+  billing:
+    return-url: ${BOH_BILLING_RETURN_URL:http://localhost:8080/plans?checkout=done}
+    accept-test-mode: true

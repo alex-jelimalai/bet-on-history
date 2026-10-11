@@ -291,6 +291,20 @@ The web app:
 | `BOH_DATA_CHECK_INTERVAL` | `PT1M` | How often to look for new data, as an ISO-8601 duration |
 | `BOH_DEMO_ENABLED` | `false` | Offer the passwordless shared demo account |
 | `BOH_COOKIE_SECURE` | `true` | Session cookie only over HTTPS |
+| `BOH_BILLING_PROVIDER` | `none` | `lemonsqueezy` to take payments. `none` keeps every account on the free plan |
+| `BOH_BILLING_FREE_COMPETITIONS` | `EPL` | Competition codes the free plan covers, comma separated |
+| `BOH_BILLING_RETURN_URL` | blank (`http://localhost:8080/plans?checkout=done` in `local`) | Where checkout returns the buyer. Required with a provider; https only, except `http://localhost` |
+| `BOH_BILLING_ACCEPT_TEST_MODE` | `false` (`true` in `local`) | Whether test-mode purchases unlock a plan. Never `true` in production |
+| `BOH_LEMONSQUEEZY_API_KEY` | blank | Lemon Squeezy API key. Never commit it |
+| `BOH_LEMONSQUEEZY_WEBHOOK_SECRET` | blank | The signing secret set on the store's webhook. Never commit it |
+| `BOH_LEMONSQUEEZY_STORE_ID` | blank | The store's numeric id |
+| `BOH_LEMONSQUEEZY_VARIANT_MONTHLY` | blank | The variant sold as the monthly plan |
+| `BOH_LEMONSQUEEZY_VARIANT_YEARLY` | blank | The variant sold as the yearly plan |
+
+With `BOH_BILLING_PROVIDER=lemonsqueezy` the web app refuses to start until
+every `BOH_LEMONSQUEEZY_*` setting and the return URL are set. The prices the
+plans page shows are `boh.billing.prices` in `application.yml` (10 and 70 US
+dollars); checkout charges what the variants say, so keep the two equal.
 
 The admin app:
 
@@ -305,6 +319,75 @@ The admin app:
 | `BOH_FEED_CRON` | `0 0 7 * * *` | When the daily import runs, as a Spring cron expression in UK time |
 | `BOH_FEED_PROVIDER` | `football-data` | Which feed provider the daily import uses |
 | `BOH_FEED_LEAGUES` | blank | League prefixes to import, comma separated. Blank means every registered league |
+
+## Plans and payments
+
+There are three plans. Free covers the Premier League (`BOH_BILLING_FREE_COMPETITIONS`).
+Monthly and yearly cover every competition. Every plan has all three modes.
+The plan limits only where bets go: form and pattern triggers still read every
+competition a team plays in. Strategies outside a plan, for example after a
+downgrade, are kept and marked locked, and their live alerts pause.
+
+Payments run through [Lemon Squeezy](https://www.lemonsqueezy.com/) as
+merchant of record, behind the provider-neutral `BillingProvider` interface
+in `com.betonhistory.billing`. To set it up:
+
+1. In Lemon Squeezy, create one subscription product with two variants:
+   monthly at 10 US dollars and yearly at 70.
+2. Add a webhook pointing at `https://<your host>/api/billing/webhook` with a
+   signing secret, sending at least the `subscription_*` events.
+3. Set the `BOH_BILLING_*` and `BOH_LEMONSQUEEZY_*` variables above and
+   restart the web app.
+
+Try it in test mode first: keep `BOH_BILLING_ACCEPT_TEST_MODE=true` outside
+production, and expose a local app to the webhook through a tunnel.
+
+How it works:
+
+- **Access** is worked out from the stored subscriptions on every request
+  (`Entitlements`), so every instance agrees as soon as a webhook lands. Paid
+  while `active`, `on_trial` or `past_due` (during the provider's card
+  retries), and while `cancelled` until the paid period ends.
+- **Checkout and the portal** are the provider's hosted pages. No card detail
+  reaches this app, and the strict CSP needs no change.
+- **Return from checkout** lands on `/plans?checkout=done`, which asks the
+  provider for the latest state, in case the webhook was lost.
+
+A second provider is one more `BillingProvider` implementation, chosen by
+`BOH_BILLING_PROVIDER`.
+
+### Open items before taking payments
+
+Noted on 11/10/2026, when plans were added. Remove each one once it is done.
+
+- **Provider approval.** Lemon Squeezy's prohibited-products list names
+  "gambling" as a regulated product, and also excludes anything its payment
+  partners restrict. This is a simulator with no real money at stake, but get
+  Lemon Squeezy's written confirmation that it accepts the product before
+  switching `BOH_BILLING_PROVIDER` on in production.
+- **Provider future.** Stripe owns Lemon Squeezy, and reports in 2026 say it
+  is being folded into Stripe Managed Payments. No official timeline was found.
+  If it changes, write another `BillingProvider`; nothing else needs to move.
+- **Vendor review and privacy notice.** Lemon Squeezy becomes a processor of
+  customer emails (checkout is pre-filled with the account's email) and
+  payment data. Take it through the ISMS / Security team's supplier review,
+  and name it in the privacy notice.
+- **Prices in two places.** The plans page shows `boh.billing.prices`, while
+  checkout charges the variants' prices in Lemon Squeezy. Keep them equal, or
+  read the price from the variant instead.
+- **Tax wording.** Lemon Squeezy adds tax as merchant of record, and the plans
+  page says tax may be added at checkout. Confirm that wording suits the
+  markets you sell in.
+- **Checkout rate limit.** Each press of Choose creates a checkout through the
+  Lemon Squeezy API, with no limit per account. Add one if it is abused.
+- **Reconciliation.** Webhooks are retried only three times, and a return to
+  the plans page catches up on a lost one. If lost webhooks turn out to matter
+  in practice, add a daily sync job to the admin app, not the web app, so it
+  runs once.
+- **End-to-end check in test mode.** Run one monthly purchase, a cancellation
+  and an expiry against a real Lemon Squeezy test store before going live. The
+  automated tests answer the provider's API in memory and never reach the
+  network.
 
 ## Accounts and security
 
@@ -325,6 +408,18 @@ each covered by the integration tests:
   frame denial.
 - **Per-user data:** every strategy query is scoped to the signed-in user.
 - **Input:** the API validates and bounds every request itself.
+- **Plans:** checked by the server on every request that names a competition,
+  fixture or live game. The UI only shows the locks.
+- **Payment webhooks:** the HMAC-SHA256 signature is checked in constant time
+  on the raw body before anything in it is read. Unsigned requests change
+  nothing and are not recorded. The account is taken only from the user id our
+  own server put in the checkout, never from an email, and a stored
+  subscription never moves to another account. Late or repeated deliveries
+  never overwrite newer state. Test-mode events are ignored in production.
+  `billing_event` keeps an audit trail without payloads or emails.
+- **Payment redirects:** checkout returns to the configured
+  `BOH_BILLING_RETURN_URL`, never to an address taken from the request, and
+  only https links from the provider are handed to the browser.
 
 The admin pages have the same sign-in protections and share the lockout, with
 these differences, each covered by `AdminPagesIT`:

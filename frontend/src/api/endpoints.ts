@@ -2,7 +2,7 @@ import { del, get, patch, post, put } from './client';
 import { registerTeams } from './teams';
 import type {
   BacktestPreview, BacktestResult, Catalogue, Entrants, FixturePreview, LiveBoard, LiveForm, LiveSeason,
-  LiveStrategy, LiveStrategyInput, LiveStrategyPatch, MarketId, Mark, Me, Meta, Pattern, RegisterInput,
+  LiveStrategy, LiveStrategyInput, LiveStrategyPatch, MarketId, Mark, Me, Meta, Pattern, Plan, PlanOffer, Plans, RegisterInput,
   Reveal, SavedStrategy, Scope, ScopeFixtures, StrategyInput, Summary, User
 } from './types';
 
@@ -50,5 +50,10 @@ export const api = {
   register: (input: RegisterInput) => post<User>('/api/auth/register', input),
   reset: (email: string) => post<{ message: string }>('/api/auth/reset', { email }),
   demo: () => post<User>('/api/auth/demo'),
-  logout: () => post<void>('/api/auth/logout')
+  logout: () => post<void>('/api/auth/logout'),
+
+  plans: () => get<Plans>('/api/billing/plans'),
+  checkout: (plan: PlanOffer['id']) => post<{ url: string }>('/api/billing/checkout', { plan }),
+  portal: () => post<{ url: string }>('/api/billing/portal'),
+  syncBilling: () => post<Plan>('/api/billing/sync')
 };

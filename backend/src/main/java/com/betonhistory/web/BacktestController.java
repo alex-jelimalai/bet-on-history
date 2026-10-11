@@ -1,5 +1,7 @@
 package com.betonhistory.web;
 
+import com.betonhistory.account.SessionUser;
+import com.betonhistory.billing.Entitlements;
 import com.betonhistory.data.Catalogue;
 import com.betonhistory.data.CatalogueService;
 import com.betonhistory.engine.Backtester;
@@ -13,6 +15,7 @@ import com.betonhistory.engine.Summary;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.stereotype.Service;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -25,25 +28,28 @@ public class BacktestController {
 
   private final CatalogueService catalogue;
   private final Backtests backtests;
+  private final Entitlements entitlements;
 
-  public BacktestController(CatalogueService catalogue, Backtests backtests) {
+  public BacktestController(CatalogueService catalogue, Backtests backtests, Entitlements entitlements) {
     this.catalogue = catalogue;
     this.backtests = backtests;
+    this.entitlements = entitlements;
   }
 
   @PostMapping("/preview")
-  Dto.BacktestPreview preview(@RequestBody Dto.PreviewRequest body) {
+  Dto.BacktestPreview preview(@AuthenticationPrincipal SessionUser me, @RequestBody Dto.PreviewRequest body) {
     Catalogue c = Validate.loaded(catalogue.current());
-    Scope scope = Validate.scope(c, body.scope());
+    Scope scope = Validate.scope(c, body.scope(), entitlements.of(me.id()));
     List<Pattern> patterns = Validate.patterns(body.patterns());
     int games = (int) c.book().scopeFixtures(scope).stream().filter(Fixture::played).count();
     return new Dto.BacktestPreview(games, c.book().scopeTeams(scope), Backtester.fires(c.book(), scope, patterns));
   }
 
   @PostMapping
-  Dto.BacktestResult run(@RequestBody Dto.BacktestRequest body) {
+  Dto.BacktestResult run(@AuthenticationPrincipal SessionUser me, @RequestBody Dto.BacktestRequest body) {
     Catalogue c = Validate.loaded(catalogue.current());
-    return backtests.run(c, Validate.scope(c, body.scope()), Validate.patterns(body.patterns()), Validate.bankroll(body.bankroll()));
+    return backtests.run(c, Validate.scope(c, body.scope(), entitlements.of(me.id())), Validate.patterns(body.patterns()),
+        Validate.bankroll(body.bankroll()));
   }
 
   /** Shared with saving a strategy, which records the same headline numbers. */

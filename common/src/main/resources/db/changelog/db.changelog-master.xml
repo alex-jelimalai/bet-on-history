@@ -13,4 +13,5 @@
   <include file="db/changelog/004-live-strategy-names.xml"/>
   <include file="db/changelog/005-data-version.xml"/>
   <include file="db/changelog/006-admin.xml"/>
+  <include file="db/changelog/007-billing.xml"/>
 </databaseChangeLog>

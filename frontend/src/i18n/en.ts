@@ -46,7 +46,14 @@ export const en = {
     notifications: 'Notifications',
     account: 'Account',
     opensOn: (what: string) => 'Opens on ' + what,
-    demoNote: 'You are using the shared demo account. Create your own to set a favourite club.'
+    demoNote: 'You are using the shared demo account. Create your own to set a favourite club.',
+    planFree: 'Free plan',
+    planMonthly: 'Monthly plan',
+    planYearly: 'Yearly plan',
+    renews: (date: string) => 'Renews ' + date,
+    ends: (date: string) => 'Ends ' + date,
+    upgrade: 'Upgrade',
+    plans: 'Plans and billing'
   },
 
   auth: {
@@ -162,7 +169,8 @@ export const en = {
     noMatch: (q: string) => 'No clubs match "' + q + '".',
     clubs: (n: number) => s(n, 'club', 'clubs'),
     clubsPicked: (n: number) => s(n, 'club', 'clubs') + ' picked',
-    pickOneOrMore: 'pick one or more'
+    pickOneOrMore: 'pick one or more',
+    locked: (comp: string) => comp + ' is on the paid plans'
   },
 
   results: {
@@ -516,6 +524,42 @@ export const en = {
   },
 
   /* Football and betting vocabulary, keyed by the API's stable ids. */
+  plans: {
+    title: 'Plans',
+    back: 'Back to the simulator',
+    intro: 'Every plan includes manual play, auto patterns and live alerts. The plans differ only in which competitions you can use.',
+    honest: 'A paid plan opens more competitions. It does not make any strategy more likely to win.',
+    free: 'Free',
+    monthly: 'Monthly',
+    yearly: 'Yearly',
+    perMonth: 'per month',
+    perYear: 'per year',
+    saving: (pct: number) => 'Save ' + pct + '% on 12 months of the monthly plan',
+    covers: (list: string) => 'Covers ' + list,
+    everyCompetition: 'Every competition the simulator holds',
+    allModes: 'Manual play, auto patterns and live alerts',
+    current: 'Your plan',
+    choose: 'Choose',
+    manage: 'Manage billing',
+    unavailable: 'Paid plans are not available yet.',
+    demo: 'The demo account stays on the free plan. Create your own account to upgrade.',
+    taxNote: 'Prices are in US dollars. Tax may be added at checkout, depending on where you live. Payment and billing run on our payment provider\'s pages, so card details never reach this site.',
+    waiting: 'Payment received. Waiting for the payment provider to confirm it.',
+    confirmed: 'Your paid plan is active. Every competition is open.',
+    slow: 'Confirmation is taking longer than usual. Refresh this page in a minute or two.',
+    pastDue: 'Your last payment failed. Update your card in Manage billing to keep your plan.',
+    cancelled: (date: string) => 'Cancelled. You keep every competition until ' + date + '.',
+    renewsOn: (date: string) => 'Renews on ' + date + '.',
+    checkoutFailed: 'Could not open checkout',
+    portalFailed: 'Could not open billing',
+    loading: 'Loading plans.',
+    lockedTitle: 'Paid plan needed',
+    lockedBody: (comp: string, free: string) => comp + ' is on the monthly and yearly plans. The free plan covers ' + free + '.',
+    seePlans: 'See plans',
+    lockedStrategy: 'Locked: needs a paid plan',
+    lockedLive: 'Paused: this strategy names a competition your plan does not cover. Nothing is deleted, and it raises alerts again once you upgrade.'
+  },
+
   football: {
     round: {
       league: (n: number) => 'Matchweek ' + n,

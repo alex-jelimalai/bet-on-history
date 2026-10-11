@@ -1,5 +1,7 @@
 package com.betonhistory.web;
 
+import com.betonhistory.account.SessionUser;
+import com.betonhistory.billing.Entitlements;
 import com.betonhistory.data.Catalogue;
 import com.betonhistory.data.CatalogueService;
 import com.betonhistory.engine.Fixture;
@@ -12,6 +14,7 @@ import com.betonhistory.engine.Team;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -28,22 +31,27 @@ import org.springframework.web.bind.annotation.RestController;
 public class ManualController {
 
   private final CatalogueService catalogue;
+  private final Entitlements entitlements;
 
-  public ManualController(CatalogueService catalogue) { this.catalogue = catalogue; }
+  public ManualController(CatalogueService catalogue, Entitlements entitlements) {
+    this.catalogue = catalogue;
+    this.entitlements = entitlements;
+  }
 
   @PostMapping("/scope/fixtures")
-  Dto.ScopeFixtures fixtures(@RequestBody Scope body) {
+  Dto.ScopeFixtures fixtures(@AuthenticationPrincipal SessionUser me, @RequestBody Scope body) {
     Catalogue c = Validate.loaded(catalogue.current());
-    Scope scope = Validate.scope(c, body);
+    Scope scope = Validate.scope(c, body, entitlements.of(me.id()));
     return new Dto.ScopeFixtures(c.book().scopeTeams(scope),
         c.book().scopeFixtures(scope).stream().filter(Fixture::played).map(Views::card).toList());
   }
 
   @GetMapping("/fixtures/{id}/preview")
-  Dto.FixturePreview preview(@PathVariable long id) {
+  Dto.FixturePreview preview(@AuthenticationPrincipal SessionUser me, @PathVariable long id) {
     Catalogue c = Validate.loaded(catalogue.current());
     FixtureBook book = c.book();
     Fixture f = fixture(book, id);
+    Validate.plan(c, entitlements.of(me.id()), List.of(f.competition()));
     FixtureBook.Pre pre = book.pre(id);
     Dto.FirstLeg firstLeg = null;
     if (f.firstLegId() != null) {
@@ -60,9 +68,10 @@ public class ManualController {
   }
 
   @PostMapping("/fixtures/{id}/reveal")
-  Dto.Reveal reveal(@PathVariable long id, @RequestBody Dto.RevealRequest body) {
+  Dto.Reveal reveal(@AuthenticationPrincipal SessionUser me, @PathVariable long id, @RequestBody Dto.RevealRequest body) {
     Catalogue c = Validate.loaded(catalogue.current());
     Fixture f = fixture(c.book(), id);
+    Validate.plan(c, entitlements.of(me.id()), List.of(f.competition()));
     Dto.BetResult bet = null;
     if (body != null && body.market() != null) {
       Market m = Market.byId(body.market());

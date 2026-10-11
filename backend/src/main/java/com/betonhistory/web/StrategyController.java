@@ -1,11 +1,12 @@
 package com.betonhistory.web;
 
 import com.betonhistory.account.SessionUser;
+import com.betonhistory.billing.Entitlement;
+import com.betonhistory.billing.Entitlements;
 import com.betonhistory.data.Catalogue;
 import com.betonhistory.data.CatalogueService;
 import com.betonhistory.engine.Pattern;
 import com.betonhistory.engine.Scope;
-import com.betonhistory.strategy.SavedStrategy;
 import com.betonhistory.strategy.StrategyRepository;
 import java.util.List;
 import org.springframework.http.HttpStatus;
@@ -28,27 +29,35 @@ public class StrategyController {
   private final StrategyRepository strategies;
   private final CatalogueService catalogue;
   private final BacktestController.Backtests backtests;
+  private final Entitlements entitlements;
 
-  public StrategyController(StrategyRepository strategies, CatalogueService catalogue, BacktestController.Backtests backtests) {
+  public StrategyController(StrategyRepository strategies, CatalogueService catalogue, BacktestController.Backtests backtests,
+                            Entitlements entitlements) {
     this.strategies = strategies;
     this.catalogue = catalogue;
     this.backtests = backtests;
+    this.entitlements = entitlements;
   }
 
+  /* Strategies the plan no longer covers stay listed, marked locked, so a downgrade loses nothing. */
   @GetMapping
-  List<SavedStrategy> list(@AuthenticationPrincipal SessionUser me) { return strategies.list(me.id()); }
+  List<Dto.SavedStrategyDto> list(@AuthenticationPrincipal SessionUser me) {
+    Entitlement e = entitlements.of(me.id());
+    return strategies.list(me.id()).stream()
+        .map(s -> Dto.SavedStrategyDto.of(s, !e.allowsAll(s.scope().competitions()))).toList();
+  }
 
   @PostMapping
-  ResponseEntity<SavedStrategy> save(@AuthenticationPrincipal SessionUser me, @RequestBody Dto.StrategyInput body) {
+  ResponseEntity<Dto.SavedStrategyDto> save(@AuthenticationPrincipal SessionUser me, @RequestBody Dto.StrategyInput body) {
     Catalogue c = Validate.loaded(catalogue.current());
     if (strategies.list(me.id()).size() >= MAX_SAVED) throw ApiException.badRequest("strategy.max", MAX_SAVED);
     String name = Validate.name(body.name());
-    Scope scope = Validate.scope(c, body.scope());
+    Scope scope = Validate.scope(c, body.scope(), entitlements.of(me.id()));
     List<Pattern> patterns = Validate.patterns(body.patterns());
     double bankroll = Validate.bankroll(body.bankroll());
     var r = backtests.run(c, scope, patterns, bankroll).summary();
     long id = strategies.create(me.id(), name, scope, patterns, bankroll, r.profit(), r.roi(), r.n());
-    return ResponseEntity.status(HttpStatus.CREATED).body(strategies.find(me.id(), id).orElseThrow());
+    return ResponseEntity.status(HttpStatus.CREATED).body(Dto.SavedStrategyDto.of(strategies.find(me.id(), id).orElseThrow(), false));
   }
 
   @DeleteMapping("/{id}")

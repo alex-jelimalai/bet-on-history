@@ -2,8 +2,9 @@ import { useState } from 'react';
 import type { Competition, Entrants, Scope } from '../api/types';
 import { teamName } from '../api/teams';
 import { fitSeason, inScope, participants, seasonsFor, toggleAll, toggleCompetition, toggleTeam } from '../lib/scope';
-import { SearchIcon } from './Icons';
+import { LockIcon, SearchIcon } from './Icons';
 import { useReference } from './Reference';
+import { useUpgradePrompt } from './Upgrade';
 import { useT } from '../i18n';
 
 interface Props {
@@ -15,9 +16,11 @@ interface Props {
 /* Only competitions with games are offered. With `fixedSeason` (the live
    picker) only those covering that season are, and the season never moves;
    otherwise a toggle that leaves the season uncovered moves it to the latest
-   season the chosen competitions do cover. */
+   season the chosen competitions do cover. A competition the plan does not
+   cover is still shown, with a lock, and offers the plans page instead. */
 export function CompetitionChips({ scope, entrants, onChange, fixedSeason }: Props & { fixedSeason?: string }) {
-  const { catalogue } = useReference();
+  const { catalogue, isLocked } = useReference();
+  const upgrade = useUpgradePrompt();
   const t = useT();
   const offered = catalogue.competitions.filter((c) => !fixedSeason || c.seasons.includes(fixedSeason));
   const toggle = (code: string) => {
@@ -28,7 +31,12 @@ export function CompetitionChips({ scope, entrants, onChange, fixedSeason }: Pro
     <div>
       <div className="comp-label">{label}</div>
       <div className="chips">
-        {list.map((c) => (
+        {list.map((c) => isLocked(c.code) ? (
+          <button key={c.code} type="button" className="chip locked" aria-disabled="true" title={t.scope.locked(c.name)}
+            onClick={() => upgrade(c.code)}>
+            <span className="code">{c.countryCode}</span>{c.name}<LockIcon />
+          </button>
+        ) : (
           <button key={c.code} type="button" className="chip" aria-pressed={scope.competitions.includes(c.code)}
             onClick={() => toggle(c.code)}>
             <span className="code">{c.countryCode}</span>{c.name}

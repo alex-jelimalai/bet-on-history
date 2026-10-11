@@ -10,7 +10,8 @@ export function mockApi(overrides: Record<string, Handler | unknown> = {}) {
   const calls: Call[] = [];
   const routes: Record<string, Handler | unknown> = {
     'GET /api/auth/csrf': null,
-    'GET /api/auth/me': { user: { id: 1, name: 'Demo Punter', email: 'demo@example.com', favCompetition: null, favTeam: null, demo: true }, demoEnabled: true },
+    'GET /api/auth/me': { user: { id: 1, name: 'Demo Punter', email: 'demo@example.com', favCompetition: null, favTeam: null, demo: true, plan: F.freePlan }, demoEnabled: true },
+    'GET /api/billing/plans': F.plans,
     'GET /api/catalogue': F.catalogue,
     'GET /api/meta': F.meta,
     'GET /api/entrants': F.entrants,

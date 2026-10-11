@@ -11,6 +11,7 @@ export interface ApiErrorBody {
   message: string;
   fieldErrors?: Record<string, string>;
   retryAfterSeconds?: number;
+  planRequired?: true;
 }
 
 export interface Competition {
@@ -181,6 +182,7 @@ export interface SavedStrategy extends StrategyInput {
   roi: number;
   bets: number;
   createdAt: string;
+  locked: boolean;
 }
 
 export interface LiveSeason {
@@ -201,6 +203,7 @@ export interface LiveStrategy {
   patterns: Pattern[];
   active: boolean;
   since: string;
+  locked: boolean;
 }
 export interface LiveStrategyInput {
   savedStrategyId?: number | null;
@@ -269,8 +272,25 @@ export interface User {
   favCompetition: string | null;
   favTeam: string | null;
   demo: boolean;
+  plan: Plan;
 }
 export interface Me { user: User | null; demoEnabled: boolean }
+
+export type PlanId = 'FREE' | 'MONTHLY' | 'YEARLY';
+export interface Plan {
+  id: PlanId;
+  status: string | null;
+  renewsAt: string | null;
+  endsAt: string | null;
+  competitions: string[] | null;
+}
+export interface PlanOffer { id: 'MONTHLY' | 'YEARLY'; price: number; interval: 'month' | 'year' }
+export interface Plans {
+  available: boolean;
+  currency: string;
+  freeCompetitions: string[];
+  plans: PlanOffer[];
+}
 
 export interface RegisterInput {
   name: string;

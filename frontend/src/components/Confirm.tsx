@@ -2,7 +2,9 @@ import { createContext, useCallback, useContext, useEffect, useRef, useState, ty
 import { XIcon } from './Icons';
 import { useT } from '../i18n';
 
-export interface ConfirmInput { title: string; body: string; action: string }
+/* `tone` is 'danger' (the default) for removing something, 'primary' for
+   going somewhere, such as the plans page. */
+export interface ConfirmInput { title: string; body: string; action: string; tone?: 'danger' | 'primary' }
 type Ask = (c: ConfirmInput) => Promise<boolean>;
 
 const Ctx = createContext<Ask>(async () => true);
@@ -52,7 +54,7 @@ function ConfirmDialog({ c, onSettle }: { c: ConfirmInput; onSettle: (ok: boolea
         <div className="modal-foot">
           {/* Focus starts on Cancel so a stray Enter keeps the item. */}
           <button type="button" className="btn" onClick={() => onSettle(false)} autoFocus>{t.common.cancel}</button>
-          <button type="button" className="btn btn-danger" onClick={() => onSettle(true)}>{c.action}</button>
+          <button type="button" className={'btn ' + (c.tone === 'primary' ? 'btn-primary' : 'btn-danger')} onClick={() => onSettle(true)}>{c.action}</button>
         </div>
       </div>
     </div>

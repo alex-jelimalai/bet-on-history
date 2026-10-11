@@ -42,7 +42,14 @@ export const it: Messages = {
     notifications: 'Notifiche',
     account: 'Account',
     opensOn: (what: string) => 'Si apre su ' + what,
-    demoNote: "Stai usando l'account demo condiviso. Creane uno tuo per impostare la tua squadra del cuore."
+    demoNote: "Stai usando l'account demo condiviso. Creane uno tuo per impostare la tua squadra del cuore.",
+    planFree: 'Piano gratuito',
+    planMonthly: 'Piano mensile',
+    planYearly: 'Piano annuale',
+    renews: (date: string) => 'Si rinnova il ' + date,
+    ends: (date: string) => 'Termina il ' + date,
+    upgrade: 'Passa a un piano a pagamento',
+    plans: 'Piani e pagamenti'
   },
 
   auth: {
@@ -158,7 +165,8 @@ export const it: Messages = {
     noMatch: (q: string) => 'Nessuna squadra corrisponde a "' + q + '".',
     clubs: (n: number) => s(n, 'squadra', 'squadre'),
     clubsPicked: (n: number) => s(n, 'squadra scelta', 'squadre scelte'),
-    pickOneOrMore: 'scegline una o più'
+    pickOneOrMore: 'scegline una o più',
+    locked: (comp: string) => comp + ' è inclusa nei piani a pagamento'
   },
 
   results: {
@@ -510,6 +518,42 @@ export const it: Messages = {
     info: (home: string, away: string) => 'Ultime cinque partite di ' + home + ' e ' + away,
     loading: 'Caricamento della forma.',
     failed: 'Impossibile caricare la forma.'
+  },
+
+  plans: {
+    title: 'Piani',
+    back: 'Torna al simulatore',
+    intro: 'Ogni piano include gioco manuale, schemi automatici e avvisi live. I piani cambiano solo nelle competizioni che puoi usare.',
+    honest: 'Un piano a pagamento apre più competizioni. Non rende nessuna strategia più probabilmente vincente.',
+    free: 'Gratuito',
+    monthly: 'Mensile',
+    yearly: 'Annuale',
+    perMonth: 'al mese',
+    perYear: 'all\'anno',
+    saving: (pct: number) => 'Risparmi il ' + pct + '% rispetto a 12 mesi del piano mensile',
+    covers: (list: string) => 'Include ' + list,
+    everyCompetition: 'Tutte le competizioni del simulatore',
+    allModes: 'Gioco manuale, schemi automatici e avvisi live',
+    current: 'Il tuo piano',
+    choose: 'Scegli',
+    manage: 'Gestisci pagamenti',
+    unavailable: 'I piani a pagamento non sono ancora disponibili.',
+    demo: 'L\'account demo resta sul piano gratuito. Crea un tuo account per passare a un piano a pagamento.',
+    taxNote: 'I prezzi sono in dollari statunitensi. Al pagamento potrebbero aggiungersi tasse, in base a dove vivi. Pagamento e fatturazione avvengono sulle pagine del nostro fornitore di pagamenti, quindi i dati della carta non arrivano mai su questo sito.',
+    waiting: 'Pagamento ricevuto. In attesa della conferma del fornitore di pagamenti.',
+    confirmed: 'Il tuo piano a pagamento è attivo. Tutte le competizioni sono aperte.',
+    slow: 'La conferma sta richiedendo più tempo del solito. Ricarica la pagina tra un paio di minuti.',
+    pastDue: 'L\'ultimo pagamento non è andato a buon fine. Aggiorna la carta da Gestisci pagamenti per mantenere il piano.',
+    cancelled: (date: string) => 'Annullato. Mantieni tutte le competizioni fino al ' + date + '.',
+    renewsOn: (date: string) => 'Si rinnova il ' + date + '.',
+    checkoutFailed: 'Impossibile aprire la pagina di pagamento',
+    portalFailed: 'Impossibile aprire la gestione pagamenti',
+    loading: 'Caricamento dei piani.',
+    lockedTitle: 'Serve un piano a pagamento',
+    lockedBody: (comp: string, free: string) => comp + ' è inclusa nei piani mensile e annuale. Il piano gratuito include ' + free + '.',
+    seePlans: 'Vedi i piani',
+    lockedStrategy: 'Bloccata: serve un piano a pagamento',
+    lockedLive: 'In pausa: questa strategia include una competizione che il tuo piano non copre. Non viene eliminato nulla e gli avvisi riprendono quando passi a un piano a pagamento.'
   },
 
   football: {

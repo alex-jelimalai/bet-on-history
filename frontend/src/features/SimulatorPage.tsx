@@ -22,10 +22,14 @@ import { useT } from '../i18n';
 const AUTO_DEFAULT = ['arsenal', 'liverpool', 'man-city', 'newcastle', 'tottenham'];
 
 /* The league both setups open on: the user's favourite if the data has it,
-   else the Premier League, else the first league. Its latest season is the
-   one opened, since leagues need not cover the same years. */
+   else the Premier League, else the first league, counting only leagues the
+   user's plan covers. Its latest season is the one opened, since leagues need
+   not cover the same years. */
 export function initialCompetition(catalogue: Catalogue, user: User | null): { comp: string; season: string | undefined } {
-  const leagues = catalogue.competitions.filter((c) => c.kind === 'LEAGUE');
+  const allowed = user?.plan?.competitions ?? null;
+  const all = catalogue.competitions.filter((c) => c.kind === 'LEAGUE');
+  const open = all.filter((c) => allowed === null || allowed.includes(c.code));
+  const leagues = open.length ? open : all;
   const pick = leagues.find((c) => c.code === user?.favCompetition) ?? leagues.find((c) => c.code === 'EPL') ?? leagues[0];
   const season = pick ? pick.seasons[pick.seasons.length - 1] : catalogue.seasons[catalogue.seasons.length - 1];
   return { comp: pick?.code ?? '', season };
@@ -71,7 +75,7 @@ export function SimulatorPage() {
     return <div className="main"><p className="muted">{t.sim.loading}</p></div>;
   }
   return (
-    <ReferenceProvider catalogue={catalogue.data} meta={meta.data}>
+    <ReferenceProvider catalogue={catalogue.data} meta={meta.data} allowed={me.data.user?.plan?.competitions ?? null}>
       <Shell catalogue={catalogue.data} meta={meta.data} entrants={entrants.data} user={me.data.user} />
     </ReferenceProvider>
   );
@@ -154,7 +158,8 @@ function Inner({ catalogue, meta, entrants, user, tab, setTab, gotoRef }: {
   return (
     <SimCtx.Provider value={sim}>
       <Header synthetic={catalogue.dataset.synthetic} user={user} unread={live.unread} pulse={live.pulse}
-        bellOpen={bellOpen} onBell={() => setBellOpen((o) => !o)} onSignOut={signOut} compName={compName} teamName={teamName}>
+        bellOpen={bellOpen} onBell={() => setBellOpen((o) => !o)} onSignOut={signOut} onPlans={() => navigate('/plans')}
+        compName={compName} teamName={teamName}>
         <nav className="modes" role="tablist" aria-label={t.sim.modeLabel}>
           {tabs.map((m) => (
             <button key={m.id} className="mode" role="tab" id={'tab-' + m.id} aria-selected={tab === m.id} aria-controls={'panel-' + m.id} onClick={() => sim.setTab(m.id)}>

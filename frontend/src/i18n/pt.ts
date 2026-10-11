@@ -44,7 +44,14 @@ export const pt: Messages = {
     notifications: 'Notificações',
     account: 'Conta',
     opensOn: (what: string) => 'Abre com ' + what,
-    demoNote: 'Estás a usar a conta de demonstração partilhada. Cria a tua própria conta para escolher um clube favorito.'
+    demoNote: 'Estás a usar a conta de demonstração partilhada. Cria a tua própria conta para escolher um clube favorito.',
+    planFree: 'Plano gratuito',
+    planMonthly: 'Plano mensal',
+    planYearly: 'Plano anual',
+    renews: (date: string) => 'Renova a ' + date,
+    ends: (date: string) => 'Termina a ' + date,
+    upgrade: 'Mudar de plano',
+    plans: 'Planos e pagamentos'
   },
 
   auth: {
@@ -160,7 +167,8 @@ export const pt: Messages = {
     noMatch: (q: string) => 'Nenhum clube corresponde a "' + q + '".',
     clubs: (n: number) => s(n, 'clube', 'clubes'),
     clubsPicked: (n: number) => s(n, 'clube escolhido', 'clubes escolhidos'),
-    pickOneOrMore: 'escolhe um ou mais'
+    pickOneOrMore: 'escolhe um ou mais',
+    locked: (comp: string) => comp + ' está nos planos pagos'
   },
 
   results: {
@@ -511,6 +519,42 @@ export const pt: Messages = {
     info: (home: string, away: string) => 'Últimos cinco jogos de ' + home + ' e ' + away,
     loading: 'A carregar a forma.',
     failed: 'Não foi possível carregar a forma.'
+  },
+
+  plans: {
+    title: 'Planos',
+    back: 'Voltar ao simulador',
+    intro: 'Todos os planos incluem jogo manual, padrões automáticos e alertas ao vivo. Só mudam as competições que podes usar.',
+    honest: 'Um plano pago abre mais competições. Não torna nenhuma estratégia mais provável de ganhar.',
+    free: 'Gratuito',
+    monthly: 'Mensal',
+    yearly: 'Anual',
+    perMonth: 'por mês',
+    perYear: 'por ano',
+    saving: (pct: number) => 'Poupas ' + pct + '% face a 12 meses do plano mensal',
+    covers: (list: string) => 'Inclui ' + list,
+    everyCompetition: 'Todas as competições do simulador',
+    allModes: 'Jogo manual, padrões automáticos e alertas ao vivo',
+    current: 'O teu plano',
+    choose: 'Escolher',
+    manage: 'Gerir pagamentos',
+    unavailable: 'Os planos pagos ainda não estão disponíveis.',
+    demo: 'A conta de demonstração fica no plano gratuito. Cria a tua própria conta para mudar de plano.',
+    taxNote: 'Os preços estão em dólares americanos. Podem ser acrescentados impostos no pagamento, conforme o local onde vives. O pagamento e a faturação são feitos nas páginas do nosso fornecedor de pagamentos, por isso os dados do cartão nunca chegam a este site.',
+    waiting: 'Pagamento recebido. À espera da confirmação do fornecedor de pagamentos.',
+    confirmed: 'O teu plano pago está ativo. Todas as competições estão abertas.',
+    slow: 'A confirmação está a demorar mais do que o habitual. Atualiza a página daqui a um ou dois minutos.',
+    pastDue: 'O teu último pagamento falhou. Atualiza o cartão em Gerir pagamentos para manteres o plano.',
+    cancelled: (date: string) => 'Cancelado. Manténs todas as competições até ' + date + '.',
+    renewsOn: (date: string) => 'Renova a ' + date + '.',
+    checkoutFailed: 'Não foi possível abrir o pagamento',
+    portalFailed: 'Não foi possível abrir a gestão de pagamentos',
+    loading: 'A carregar os planos.',
+    lockedTitle: 'É preciso um plano pago',
+    lockedBody: (comp: string, free: string) => comp + ' está nos planos mensal e anual. O plano gratuito inclui ' + free + '.',
+    seePlans: 'Ver planos',
+    lockedStrategy: 'Bloqueada: requer um plano pago',
+    lockedLive: 'Em pausa: esta estratégia inclui uma competição que o teu plano não cobre. Nada é apagado e os alertas voltam quando mudares de plano.'
   },
 
   football: {

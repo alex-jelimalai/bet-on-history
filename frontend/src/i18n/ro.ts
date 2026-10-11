@@ -48,7 +48,14 @@ export const ro: Messages = {
     notifications: 'Notificări',
     account: 'Cont',
     opensOn: (what: string) => 'Se deschide cu ' + what,
-    demoNote: 'Folosești contul demo comun. Creează-ți propriul cont ca să-ți alegi un club favorit.'
+    demoNote: 'Folosești contul demo comun. Creează-ți propriul cont ca să-ți alegi un club favorit.',
+    planFree: 'Abonament gratuit',
+    planMonthly: 'Abonament lunar',
+    planYearly: 'Abonament anual',
+    renews: (date: string) => 'Se reînnoiește pe ' + date,
+    ends: (date: string) => 'Se încheie pe ' + date,
+    upgrade: 'Treci la plătit',
+    plans: 'Abonamente și plată'
   },
 
   auth: {
@@ -164,7 +171,8 @@ export const ro: Messages = {
     noMatch: (q: string) => 'Niciun club nu se potrivește cu „' + q + '”.',
     clubs: (n: number) => p(n, 'club', 'cluburi'),
     clubsPicked: (n: number) => n === 1 ? '1 club ales' : p(n, 'club', 'cluburi') + ' alese',
-    pickOneOrMore: 'alege una sau mai multe'
+    pickOneOrMore: 'alege una sau mai multe',
+    locked: (comp: string) => comp + ' este inclusă în abonamentele plătite'
   },
 
   results: {
@@ -515,6 +523,42 @@ export const ro: Messages = {
     info: (home: string, away: string) => 'Ultimele cinci meciuri pentru ' + home + ' și ' + away,
     loading: 'Se încarcă forma.',
     failed: 'Forma nu a putut fi încărcată.'
+  },
+
+  plans: {
+    title: 'Abonamente',
+    back: 'Înapoi la simulator',
+    intro: 'Fiecare abonament include jocul manual, tiparele automate și alertele live. Abonamentele diferă doar prin competițiile pe care le poți folosi.',
+    honest: 'Un abonament plătit deschide mai multe competiții. Nu face nicio strategie mai probabil câștigătoare.',
+    free: 'Gratuit',
+    monthly: 'Lunar',
+    yearly: 'Anual',
+    perMonth: 'pe lună',
+    perYear: 'pe an',
+    saving: (pct: number) => 'Economisești ' + pct + '% față de 12 luni de abonament lunar',
+    covers: (list: string) => 'Include ' + list,
+    everyCompetition: 'Toate competițiile din simulator',
+    allModes: 'Joc manual, tipare automate și alerte live',
+    current: 'Abonamentul tău',
+    choose: 'Alege',
+    manage: 'Gestionează plata',
+    unavailable: 'Abonamentele plătite nu sunt încă disponibile.',
+    demo: 'Contul demo rămâne pe abonamentul gratuit. Creează-ți propriul cont ca să treci la plătit.',
+    taxNote: 'Prețurile sunt în dolari americani. La plată se poate adăuga o taxă, în funcție de locul în care locuiești. Plata și facturarea se fac pe paginile furnizorului nostru de plăți, așa că datele cardului nu ajung niciodată pe acest site.',
+    waiting: 'Plata a fost primită. Așteptăm confirmarea furnizorului de plăți.',
+    confirmed: 'Abonamentul plătit este activ. Toate competițiile sunt deschise.',
+    slow: 'Confirmarea durează mai mult decât de obicei. Reîncarcă pagina peste un minut sau două.',
+    pastDue: 'Ultima plată a eșuat. Actualizează cardul din Gestionează plata ca să-ți păstrezi abonamentul.',
+    cancelled: (date: string) => 'Anulat. Păstrezi toate competițiile până pe ' + date + '.',
+    renewsOn: (date: string) => 'Se reînnoiește pe ' + date + '.',
+    checkoutFailed: 'Pagina de plată nu s-a putut deschide',
+    portalFailed: 'Pagina de facturare nu s-a putut deschide',
+    loading: 'Se încarcă abonamentele.',
+    lockedTitle: 'Este nevoie de un abonament plătit',
+    lockedBody: (comp: string, free: string) => comp + ' este inclusă în abonamentele lunar și anual. Abonamentul gratuit include ' + free + '.',
+    seePlans: 'Vezi abonamentele',
+    lockedStrategy: 'Blocată: necesită un abonament plătit',
+    lockedLive: 'În pauză: strategia include o competiție pe care abonamentul tău nu o acoperă. Nu se șterge nimic, iar alertele revin după ce treci la plătit.'
   },
 
   football: {

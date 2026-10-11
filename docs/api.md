@@ -22,8 +22,14 @@ strings in UTC (`2026-09-28T14:00:00Z`), and money is a plain number in dollars.
   translates by the stable ids next to it.
 
 ```ts
-interface ApiError { message: string; fieldErrors?: Record<string, string> }
+interface ApiError { message: string; fieldErrors?: Record<string, string>; planRequired?: true }
 ```
+
+- **Plans.** An account on the free plan may only use the competitions its
+  plan lists (`User.plan.competitions`). Any request naming another one, or a
+  fixture or live game in one, gets `403` with `planRequired: true`; unknown
+  codes are still a plain `400`. The plan limits where bets go only: form and
+  pattern triggers keep reading every competition a team plays in.
 
 - **Identifiers.** Competitions are referenced by `code` (`EPL`, `UCL`), clubs by
   `code` (a slug such as `man-city`), seasons by label (`2023/24`). These are
@@ -198,6 +204,7 @@ Posting runs the backtest and records its headline numbers.
 interface StrategyInput { name: string; scope: Scope; patterns: Pattern[]; bankroll: number }
 interface SavedStrategy extends StrategyInput {
   id: number; profit: number; roi: number; bets: number; createdAt: string;
+  locked: boolean;             // the plan no longer covers one of its competitions; kept, but cannot be run
 }
 ```
 
@@ -225,6 +232,7 @@ interface LiveStrategy {
   id: number; savedStrategyId: number | null; name: string;
   competitions: string[]; teams: string[]; patterns: Pattern[];
   active: boolean; since: string;   // only games kicking off after this are signalled
+  locked: boolean;                  // as for saved strategies: raises no signals until the plan covers it again
 }
 interface LiveStrategyInput {
   savedStrategyId?: number | null; name: string;
@@ -236,7 +244,9 @@ interface LiveStrategyPatch { name?: string; competitions?: string[]; teams?: st
 
 `GET /api/live/board?clock=...&lead=10800000` (`lead` in milliseconds): every
 signal of the user's live strategies up to the clock, the radar and the user's
-marks.
+marks. Locked strategies are left out of the signals, the radar and
+`next-alert`. Patching a locked strategy's name or `active` is allowed;
+patching its competitions to ones the plan lacks is `403`.
 
 ```ts
 type SignalState = 'upcoming' | 'due' | 'inplay' | 'settled';
@@ -296,6 +306,15 @@ weeks, or null.
 interface User {
   id: number; name: string; email: string;
   favCompetition: string | null; favTeam: string | null; demo: boolean;
+  plan: Plan;
+}
+type PlanId = 'FREE' | 'MONTHLY' | 'YEARLY';
+interface Plan {
+  id: PlanId;
+  status: string | null;       // the payment provider's status ('active', 'cancelled', 'past_due'...); null on FREE
+  renewsAt: string | null;     // next charge
+  endsAt: string | null;       // set once cancelled: access lasts until then
+  competitions: string[] | null;   // codes the plan covers; null for every competition
 }
 ```
 
@@ -316,3 +335,39 @@ whether or not the email exists. No email is sent yet.
 the server runs with `boh.demo.enabled=true`.
 
 `POST /api/auth/logout` returns `204`.
+
+## Plans and billing
+
+Three plans: `FREE` covers the competitions in `boh.billing.free-competitions`
+(the Premier League by default); `MONTHLY` and `YEARLY` cover every
+competition. Payment runs on the provider's hosted pages, so no card detail
+reaches this API. A plan changes only when the provider tells the server, by
+a signed webhook or by the server asking it (`sync`).
+
+`GET /api/billing/plans`
+
+```ts
+interface Plans {
+  available: boolean;          // false when the server takes no payments: hide the upgrade buttons
+  currency: string;            // 'USD'
+  freeCompetitions: string[];
+  plans: { id: 'MONTHLY' | 'YEARLY'; price: number; interval: 'month' | 'year' }[];
+}
+```
+
+`POST /api/billing/checkout` body `{ plan: 'MONTHLY' | 'YEARLY' }` returns
+`{ url: string }`, the provider's checkout page, which returns the buyer to
+`/plans?checkout=done`. `409` if the account already has a paid plan (change it
+in the portal), `403` for the demo account, `503` when `available` is false.
+
+`POST /api/billing/portal` returns `{ url: string }`, the provider's page for
+managing the subscription. The link is short-lived, so ask for it on each
+click. `404` if the account has never subscribed.
+
+`POST /api/billing/sync` returns `Plan` after asking the provider for the
+latest state of the account's subscriptions. Call it on return from checkout
+or the portal; the webhook may land a few seconds after the buyer does.
+
+`POST /api/billing/webhook` *public, no CSRF*: for the payment provider only.
+The body must carry a valid `X-Signature`; anything else gets `401` and changes
+nothing.

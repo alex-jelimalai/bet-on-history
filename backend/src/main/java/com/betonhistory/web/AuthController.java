@@ -3,6 +3,7 @@ package com.betonhistory.web;
 import com.betonhistory.account.AccountService;
 import com.betonhistory.account.SessionUser;
 import com.betonhistory.account.UserAccount;
+import com.betonhistory.billing.Entitlements;
 import com.betonhistory.config.BohProperties;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -31,11 +32,8 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/auth")
 public class AuthController {
 
-  public record User(long id, String name, String email, String favCompetition, String favTeam, boolean demo) {
-    static User of(UserAccount u) {
-      return new User(u.id(), u.name(), u.email(), u.favCompetition(), u.favTeam(), u.demo());
-    }
-  }
+  public record User(long id, String name, String email, String favCompetition, String favTeam, boolean demo,
+                     Dto.PlanInfo plan) {}
 
   public record Me(User user, boolean demoEnabled) {}
 
@@ -50,13 +48,19 @@ public class AuthController {
   private final SecurityContextRepository contexts;
   private final BohProperties props;
   private final MessageSource messages;
+  private final Entitlements entitlements;
 
   public AuthController(AccountService accounts, SecurityContextRepository contexts, BohProperties props,
-                        MessageSource messages) {
+                        MessageSource messages, Entitlements entitlements) {
     this.accounts = accounts;
     this.contexts = contexts;
     this.props = props;
     this.messages = messages;
+    this.entitlements = entitlements;
+  }
+
+  private User user(UserAccount u) {
+    return new User(u.id(), u.name(), u.email(), u.favCompetition(), u.favTeam(), u.demo(), Views.plan(entitlements.of(u.id())));
   }
 
   /** Touching the token makes the CSRF filter write the XSRF-TOKEN cookie. */
@@ -68,7 +72,7 @@ public class AuthController {
 
   @GetMapping("/me")
   Me me(@AuthenticationPrincipal SessionUser me) {
-    User user = me == null ? null : accounts.byId(me.id()).map(User::of).orElse(null);
+    User user = me == null ? null : accounts.byId(me.id()).map(this::user).orElse(null);
     return new Me(user, props.demo().enabled());
   }
 
@@ -76,7 +80,7 @@ public class AuthController {
   User login(@RequestBody Login body, HttpServletRequest req, HttpServletResponse res) {
     UserAccount u = accounts.authenticate(body.email(), body.password());
     signIn(u, body.remember(), req, res);
-    return User.of(u);
+    return user(u);
   }
 
   @PostMapping("/register")
@@ -84,7 +88,7 @@ public class AuthController {
     UserAccount u = accounts.register(new AccountService.Registration(body.name(), body.email(), body.password(),
         body.adult(), body.terms(), body.favCompetition(), body.favTeam()));
     signIn(u, false, req, res);
-    return ResponseEntity.status(HttpStatus.CREATED).body(User.of(u));
+    return ResponseEntity.status(HttpStatus.CREATED).body(user(u));
   }
 
   /** The same answer whether or not the email has an account. No email is sent yet. */
@@ -100,7 +104,7 @@ public class AuthController {
   User demo(HttpServletRequest req, HttpServletResponse res) {
     UserAccount u = accounts.demo();
     signIn(u, false, req, res);
-    return User.of(u);
+    return user(u);
   }
 
   @PostMapping("/logout")

@@ -1,5 +1,6 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { api } from '../../api/endpoints';
 import type { LiveStrategy, Mark, RadarRow, Signal } from '../../api/types';
 import { BellIcon, BoltIcon, CheckIcon, ClockIcon, PlusIcon, RadioIcon } from '../../components/Icons';
@@ -19,7 +20,7 @@ const HOUR = 3600000;
 export const domId = (s: string) => s.replace(/[^A-Za-z0-9]/g, '-');
 
 export function LivePanel() {
-  const { meta, catalogue } = useReference();
+  const { meta, catalogue, isLocked } = useReference();
   const sim = useSim();
   const L = sim.live;
   const toast = useToast();
@@ -63,7 +64,7 @@ export function LivePanel() {
       const name = T.sampleName;
       await api.createLive({
         name,
-        competitions: ['EPL', 'UCL', 'UEL'],
+        competitions: ['EPL', 'UCL', 'UEL'].filter((c) => !isLocked(c)),
         teams: ['man-city', 'arsenal', 'liverpool', 'man-united', 'newcastle', 'tottenham', 'chelsea', 'aston-villa'],
         patterns: [0, 2, 5].filter((i) => meta.presets[i]).map((i) => makePattern(meta.presets[i].pattern)),
         clock: new Date(L.clock).toISOString()
@@ -261,6 +262,8 @@ function StrategyCard({ st, sigs, marks, clock, rows, onToggle, onEdit, onRemove
 }) {
   const { meta, compShort } = useReference();
   const T = useT().live;
+  const P = useT().plans;
+  const navigate = useNavigate();
   const mine = sigs.filter((s) => s.strategyId === st.id);
   const alerts = mine.filter((s) => Date.parse(s.notifyAt) <= clock).length;
   const placed = mine.filter((s) => marks[s.id] === 'PLACED');
@@ -269,9 +272,15 @@ function StrategyCard({ st, sigs, marks, clock, rows, onToggle, onEdit, onRemove
   return (
     <div className="card strat">
       <div className="strat-top">
-        <span className={'live-dot' + (st.active ? '' : ' paused')}></span><h3>{st.name}</h3>
+        <span className={'live-dot' + (st.active && !st.locked ? '' : ' paused')}></span><h3>{st.name}</h3>
         <button type="button" className="switch" role="switch" aria-checked={st.active} aria-label={T.onOff} onClick={onToggle}></button>
       </div>
+      {st.locked && (
+        <div className="notice">
+          <span className="ic">!</span>
+          <div>{P.lockedLive} <button type="button" className="btn btn-sm btn-primary" onClick={() => navigate('/plans')}>{P.seePlans}</button></div>
+        </div>
+      )}
       <div className="strat-rules">
         {st.patterns.filter((p) => p.on).map((p) => <div key={p.id}>{describePattern(meta, p) + ', ' + money(p.stake)}</div>)}
       </div>

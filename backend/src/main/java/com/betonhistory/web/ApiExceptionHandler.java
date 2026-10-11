@@ -38,13 +38,18 @@ public class ApiExceptionHandler {
   }
 
   @JsonInclude(JsonInclude.Include.NON_NULL)
-  public record ApiError(String message, Map<String, String> fieldErrors, Long retryAfterSeconds) {}
+  public record ApiError(String message, Map<String, String> fieldErrors, Long retryAfterSeconds, Boolean planRequired) {
+    ApiError(String message, Map<String, String> fieldErrors, Long retryAfterSeconds) {
+      this(message, fieldErrors, retryAfterSeconds, null);
+    }
+  }
 
   @ExceptionHandler(ApiException.class)
   ResponseEntity<ApiError> api(ApiException e) {
     Map<String, String> fields = e.fieldErrors() == null ? null : e.fieldErrors().entrySet().stream()
         .collect(Collectors.toMap(Map.Entry::getKey, f -> text(f.getValue()), (a, b) -> a, LinkedHashMap::new));
-    return ResponseEntity.status(e.status()).body(new ApiError(text(e.key(), e.args()), fields, e.retryAfterSeconds()));
+    return ResponseEntity.status(e.status())
+        .body(new ApiError(text(e.key(), e.args()), fields, e.retryAfterSeconds(), e.planRequired() ? Boolean.TRUE : null));
   }
 
   @ExceptionHandler(MethodArgumentNotValidException.class)

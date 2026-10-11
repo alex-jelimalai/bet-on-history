@@ -2,8 +2,10 @@ package com.betonhistory.config;
 
 import com.betonhistory.auth.LoginAttempts;
 import com.betonhistory.auth.Passwords;
+import com.betonhistory.web.BillingController;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configurers.AbstractHttpConfigurer;
@@ -31,9 +33,12 @@ public class SecurityConfig {
     http
         .authorizeHttpRequests(a -> a
             .requestMatchers("/api/auth/**", "/api/catalogue", "/api/entrants", "/actuator/health").permitAll()
+            /* The payment provider's webhook carries no session. Its HMAC
+               signature, checked in BillingService, is its authentication. */
+            .requestMatchers(HttpMethod.POST, BillingController.WEBHOOK).permitAll()
             .requestMatchers("/api/**", "/actuator/**").authenticated()
             .anyRequest().permitAll())
-        .csrf(c -> c.spa())
+        .csrf(c -> c.spa().ignoringRequestMatchers(BillingController.WEBHOOK))
         .securityContext(c -> c.securityContextRepository(contexts))
         .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
         .formLogin(AbstractHttpConfigurer::disable)

@@ -1,6 +1,8 @@
 package com.betonhistory.web;
 
 import com.betonhistory.account.SessionUser;
+import com.betonhistory.billing.Entitlement;
+import com.betonhistory.billing.Entitlements;
 import com.betonhistory.data.Catalogue;
 import com.betonhistory.data.CatalogueService;
 import com.betonhistory.engine.LiveEngine;
@@ -48,11 +50,13 @@ public class LiveController {
   private final CatalogueService catalogue;
   private final LiveStrategyRepository live;
   private final Clock clock;
+  private final Entitlements entitlements;
 
-  public LiveController(CatalogueService catalogue, LiveStrategyRepository live, Clock clock) {
+  public LiveController(CatalogueService catalogue, LiveStrategyRepository live, Clock clock, Entitlements entitlements) {
     this.catalogue = catalogue;
     this.live = live;
     this.clock = clock;
+    this.entitlements = entitlements;
   }
 
   @GetMapping("/season")
@@ -62,13 +66,17 @@ public class LiveController {
   }
 
   @GetMapping("/strategies")
-  List<LiveStrategyRecord> list(@AuthenticationPrincipal SessionUser me) { return live.list(me.id()); }
+  List<Dto.LiveStrategyDto> list(@AuthenticationPrincipal SessionUser me) {
+    Entitlement e = entitlements.of(me.id());
+    return live.list(me.id()).stream().map(r -> Dto.LiveStrategyDto.of(r, locked(e, r))).toList();
+  }
 
   @PostMapping("/strategies")
-  ResponseEntity<LiveStrategyRecord> create(@AuthenticationPrincipal SessionUser me, @RequestBody Dto.LiveStrategyInput body) {
+  ResponseEntity<Dto.LiveStrategyDto> create(@AuthenticationPrincipal SessionUser me, @RequestBody Dto.LiveStrategyInput body) {
     Catalogue c = Validate.loaded(catalogue.current());
     if (live.list(me.id()).size() >= MAX_LIVE) throw ApiException.badRequest("live.max", MAX_LIVE);
     List<String> comps = competitions(c, body.competitions());
+    Validate.plan(c, entitlements.of(me.id()), comps);
     List<String> teams = teams(body.teams());
     List<Pattern> patterns = Validate.patterns(body.patterns());
     String name = freeName(me, Validate.name(body.name()), null);
@@ -78,16 +86,18 @@ public class LiveController {
     } catch (DuplicateKeyException e) {
       throw nameTaken(name);
     }
-    return ResponseEntity.status(HttpStatus.CREATED).body(live.find(me.id(), id).orElseThrow());
+    return ResponseEntity.status(HttpStatus.CREATED).body(Dto.LiveStrategyDto.of(live.find(me.id(), id).orElseThrow(), false));
   }
 
+  /* Renaming or pausing a locked strategy is fine; pointing it at competitions the plan lacks is not. */
   @PatchMapping("/strategies/{id}")
-  LiveStrategyRecord patch(@AuthenticationPrincipal SessionUser me, @PathVariable long id, @RequestBody Dto.LiveStrategyPatch body) {
+  Dto.LiveStrategyDto patch(@AuthenticationPrincipal SessionUser me, @PathVariable long id, @RequestBody Dto.LiveStrategyPatch body) {
     Catalogue c = Validate.loaded(catalogue.current());
+    Entitlement plan = entitlements.of(me.id());
     LiveStrategyRecord r = live.find(me.id(), id).orElseThrow(() -> ApiException.notFound("live.missing"));
     LiveStrategyRecord next = new LiveStrategyRecord(r.id(), r.savedStrategyId(),
         body.name() == null ? r.name() : freeName(me, Validate.name(body.name()), r.id()),
-        body.competitions() == null ? r.competitions() : competitions(c, body.competitions()),
+        body.competitions() == null ? r.competitions() : planned(c, plan, competitions(c, body.competitions())),
         body.teams() == null ? r.teams() : teams(body.teams()),
         r.patterns(), body.active() == null ? r.active() : body.active(), r.since());
     try {
@@ -95,7 +105,7 @@ public class LiveController {
     } catch (DuplicateKeyException e) {
       throw nameTaken(next.name());
     }
-    return next;
+    return Dto.LiveStrategyDto.of(next, locked(plan, next));
   }
 
   @DeleteMapping("/strategies/{id}")
@@ -113,7 +123,7 @@ public class LiveController {
     Duration ahead = lead(lead);
     List<Dto.SignalDto> signals = new ArrayList<>();
     Map<String, List<Dto.RadarRowDto>> radar = new LinkedHashMap<>();
-    for (LiveStrategyRecord r : live.list(me.id())) {
+    for (LiveStrategyRecord r : unlocked(me)) {
       LiveEngine.Strategy st = r.engine();
       LiveEngine.signals(c.book(), season, st, at, ahead).forEach(s -> signals.add(Views.signal(s, at)));
       radar.put(String.valueOf(r.id()), LiveEngine.radar(c.book(), season, st, at).stream().map(x -> Views.radar(x, at)).toList());
@@ -123,11 +133,13 @@ public class LiveController {
   }
 
   @GetMapping("/games/{id}/form")
-  Dto.LiveForm form(@PathVariable String id, @RequestParam(required = false) Instant clock) {
+  Dto.LiveForm form(@AuthenticationPrincipal SessionUser me, @PathVariable String id,
+                    @RequestParam(required = false) Instant clock) {
     Catalogue c = Validate.loaded(catalogue.current());
     LiveSeason season = season(c);
     LiveGame g = season.game(id);
     if (g == null) throw ApiException.notFound("game.missing");
+    Validate.plan(c, entitlements.of(me.id()), List.of(g.competition()));
     Instant at = clockFor(season, clock);
     return new Dto.LiveForm(form(c, season, g, g.home().code(), at), form(c, season, g, g.away().code(), at));
   }
@@ -149,7 +161,7 @@ public class LiveController {
   Dto.NextAlert nextAlert(@AuthenticationPrincipal SessionUser me, @RequestBody Dto.NextAlertRequest body) {
     Catalogue c = Validate.loaded(catalogue.current());
     LiveSeason season = season(c);
-    List<LiveEngine.Strategy> strategies = live.list(me.id()).stream().map(LiveStrategyRecord::engine).toList();
+    List<LiveEngine.Strategy> strategies = unlocked(me).stream().map(LiveStrategyRecord::engine).toList();
     return new Dto.NextAlert(LiveEngine.nextAlert(c.book(), season, strategies, clockFor(season, body.clock()),
         lead(body.lead())).orElse(null));
   }
@@ -157,6 +169,19 @@ public class LiveController {
   private static List<Dto.FormGame> form(Catalogue c, LiveSeason season, LiveGame g, String code, Instant at) {
     return LiveEngine.form(c.book(), season, g, code, at, FORM_GAMES).stream()
         .map(x -> Views.form(x.outcome(), x.kickoff())).toList();
+  }
+
+  /* A downgrade pauses the strategies the plan no longer covers: no signals, no radar, no next alert. */
+  private List<LiveStrategyRecord> unlocked(SessionUser me) {
+    Entitlement e = entitlements.of(me.id());
+    return live.list(me.id()).stream().filter(r -> !locked(e, r)).toList();
+  }
+
+  private static boolean locked(Entitlement e, LiveStrategyRecord r) { return !e.allowsAll(r.competitions()); }
+
+  private static List<String> planned(Catalogue c, Entitlement e, List<String> codes) {
+    Validate.plan(c, e, codes);
+    return codes;
   }
 
   /* Every alert is labelled with its strategy's name, so two strategies of

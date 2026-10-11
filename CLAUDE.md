@@ -110,6 +110,17 @@ declares it as a bean, and the web app's ITs through `it/TestLoader`.
 Keep import, scheduling and other administration jobs in the admin app. A job
 in the web app would run once per instance.
 
+**Billing** (web app, `com.betonhistory.billing`): paid plans. `Entitlements`
+is the one place that decides what an account may use, read from the
+`subscription` rows on every request. `BillingService` runs checkout, the
+portal, sync and webhooks; `BillingProvider` is provider-neutral, with
+Lemon Squeezy in `lemonsqueezy/` and `NoBilling` for `boh.billing.provider=none`.
+The free plan covers `boh.billing.free-competitions` (`EPL`). Plans limit only
+the scope's competitions: triggers and form still read every competition.
+Every endpoint that takes a competition, fixture or live game checks the plan
+through `Validate.scope(c, s, entitlement)` or `Validate.plan`; a new one must
+too. Strategies outside the plan are kept and listed `locked`, never deleted.
+
 **Web** (`com.betonhistory.web`) has controllers per mode. `Dto` holds the wire
 types, field for field as in `docs/api.md`. `Validate` bounds every input;
 never trust the UI to have done it.
@@ -202,7 +213,15 @@ Keep these, and flag any change that weakens one:
   no scripts in their CSP, and register `AdminSignIn` once (as the only
   `AuthenticationProvider` bean), so a failure is not counted twice.
 - **Demo account:** it is passwordless and only exists when `boh.demo.enabled`
-  is true, as it is in the `local` profile.
+  is true, as it is in the `local` profile. It can never buy a plan.
+- **Payment webhooks:** the signature is checked on the raw body before
+  anything is read; the account comes from our own checkout custom data,
+  never an email; a stored subscription never changes account; older states
+  never overwrite newer ones; test-mode events unlock nothing unless
+  `boh.billing.accept-test-mode`. `/api/billing/webhook` is the only path
+  exempt from CSRF and sessions.
+- **Plans:** enforced by the server on every request. Checkout returns to the
+  configured return URL only.
 
 ## Conventions
 

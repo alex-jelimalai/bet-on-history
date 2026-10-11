@@ -4,7 +4,7 @@ import { api } from '../../api/endpoints';
 import { useEntrants } from '../../api/queries';
 import { teamName } from '../../api/teams';
 import type { BacktestResult, Pattern, SavedStrategy, Scope } from '../../api/types';
-import { BoltIcon, ChartIcon, CopyIcon, EyeIcon, PlusIcon, RadioIcon, TrashIcon } from '../../components/Icons';
+import { BoltIcon, ChartIcon, CopyIcon, EyeIcon, LockIcon, PlusIcon, RadioIcon, TrashIcon } from '../../components/Icons';
 import { BalanceChart } from '../../components/LineChart';
 import { NumberField } from '../../components/NumberField';
 import { FormInfo } from '../../components/FormInfo';
@@ -13,6 +13,7 @@ import { Bars, EmptyState, Notice, Notices, Step, Tiles } from '../../components
 import { CompetitionChips, SeasonSeg, TeamPicker } from '../../components/ScopePicker';
 import { useConfirm } from '../../components/Confirm';
 import { useToast } from '../../components/Toasts';
+import { useUpgradePrompt } from '../../components/Upgrade';
 import { dateUTC, money, odds, plClass, signed } from '../../lib/format';
 import { copyScope, scopeTeams } from '../../lib/scope';
 import { betLabel, describePattern, findBet, marketLabel, presetText, teamPick, teamsSummary, triggerLabel, triggerText, venueLabel } from '../../lib/text';
@@ -34,7 +35,9 @@ export const clonePatterns = (list: Pattern[]) => list.map((p) => makePattern(p)
 interface Snapshot { name: string; scope: Scope; patterns: Pattern[]; bankroll: number }
 
 export function AutoPanel({ initialScope }: { initialScope: Scope }) {
-  const { meta, catalogue } = useReference();
+  const { meta, catalogue, isLocked } = useReference();
+  const upgrade = useUpgradePrompt();
+  const P = useT().plans;
   const sim = useSim();
   const toast = useToast();
   const confirm = useConfirm();
@@ -257,16 +260,20 @@ export function AutoPanel({ initialScope }: { initialScope: Scope }) {
               <div className="saved">
                 {(saved.data as SavedStrategy[]).map((sv) => {
                   const live = liveFor(sv.id);
+                  /* Kept after a downgrade, but it can only be looked at until the plan covers it again. */
+                  const lockedBy = sv.locked ? sv.scope.competitions.find(isLocked) ?? sv.scope.competitions[0] : null;
                   return (
-                    <div className="saved-item" key={sv.id}>
+                    <div className={'saved-item' + (lockedBy ? ' locked' : '')} key={sv.id}>
                       <div>
-                        <strong>{live && <span className={'live-dot' + (live.active ? '' : ' paused')}></span>}{sv.name}</strong>
+                        <strong>{live && <span className={'live-dot' + (live.active && !live.locked ? '' : ' paused')}></span>}{sv.name}</strong>
                         <span>{A.savedLine(sv.patterns.length, teamsSummary(sv.scope.teams.map(teamName)))}<b className={plClass(sv.profit)}>{signed(sv.profit)}</b>{A.inSeason(sv.scope.season)}</span>
+                        {lockedBy && <span className="lock-note"><LockIcon />{P.lockedStrategy}</span>}
                       </div>
                       <div className="acts">
-                        <button type="button" className="btn btn-sm" onClick={() => load(sv)}>{A.load}</button>
+                        {lockedBy ? <button type="button" className="btn btn-sm btn-primary" onClick={() => upgrade(lockedBy)}>{P.seePlans}</button>
+                          : <button type="button" className="btn btn-sm" onClick={() => load(sv)}>{A.load}</button>}
                         {live ? <button type="button" className="btn btn-sm" onClick={() => sim.setTab('live')}>{A.viewLive}</button>
-                          : <button type="button" className="btn btn-sm btn-primary" onClick={() => sim.openGoLive({ name: sv.name, scope: sv.scope, patterns: sv.patterns, savedId: sv.id })}><RadioIcon />{A.goLive}</button>}
+                          : !lockedBy && <button type="button" className="btn btn-sm btn-primary" onClick={() => sim.openGoLive({ name: sv.name, scope: sv.scope, patterns: sv.patterns, savedId: sv.id })}><RadioIcon />{A.goLive}</button>}
                         <button type="button" className="icon-sm" aria-label={A.deleteSaved} onClick={() => deleteSaved(sv)}><TrashIcon /></button>
                       </div>
                     </div>

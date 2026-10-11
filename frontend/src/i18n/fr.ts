@@ -44,7 +44,14 @@ export const fr: Messages = {
     notifications: 'Notifications',
     account: 'Compte',
     opensOn: (what: string) => 'S\'ouvre sur ' + what,
-    demoNote: 'Vous utilisez le compte de démonstration partagé. Créez votre propre compte pour choisir un club favori.'
+    demoNote: 'Vous utilisez le compte de démonstration partagé. Créez votre propre compte pour choisir un club favori.',
+    planFree: 'Formule gratuite',
+    planMonthly: 'Formule mensuelle',
+    planYearly: 'Formule annuelle',
+    renews: (date: string) => 'Renouvellement le ' + date,
+    ends: (date: string) => 'Prend fin le ' + date,
+    upgrade: 'Passer à une formule payante',
+    plans: 'Formules et facturation'
   },
 
   auth: {
@@ -160,7 +167,8 @@ export const fr: Messages = {
     noMatch: (q: string) => 'Aucun club ne correspond à « ' + q + ' ».',
     clubs: (n: number) => s(n, 'club', 'clubs'),
     clubsPicked: (n: number) => s(n, 'club choisi', 'clubs choisis'),
-    pickOneOrMore: 'choisissez-en un ou plusieurs'
+    pickOneOrMore: 'choisissez-en un ou plusieurs',
+    locked: (comp: string) => comp + ' fait partie des formules payantes'
   },
 
   results: {
@@ -511,6 +519,42 @@ export const fr: Messages = {
     info: (home: string, away: string) => 'Cinq derniers matchs : ' + home + ' et ' + away,
     loading: 'Chargement de la forme.',
     failed: 'Impossible de charger la forme.'
+  },
+
+  plans: {
+    title: 'Formules',
+    back: 'Retour au simulateur',
+    intro: 'Chaque formule comprend le jeu manuel, les schémas automatiques et les alertes en direct. Les formules ne diffèrent que par les compétitions accessibles.',
+    honest: 'Une formule payante ouvre plus de compétitions. Elle ne rend aucune stratégie plus susceptible de gagner.',
+    free: 'Gratuite',
+    monthly: 'Mensuelle',
+    yearly: 'Annuelle',
+    perMonth: 'par mois',
+    perYear: 'par an',
+    saving: (pct: number) => pct + ' % d\'économie par rapport à 12 mois de formule mensuelle',
+    covers: (list: string) => 'Comprend ' + list,
+    everyCompetition: 'Toutes les compétitions du simulateur',
+    allModes: 'Jeu manuel, schémas automatiques et alertes en direct',
+    current: 'Votre formule',
+    choose: 'Choisir',
+    manage: 'Gérer la facturation',
+    unavailable: 'Les formules payantes ne sont pas encore disponibles.',
+    demo: 'Le compte de démonstration reste en formule gratuite. Créez votre propre compte pour passer à une formule payante.',
+    taxNote: 'Les prix sont en dollars américains. Une taxe peut s\'ajouter au paiement selon votre lieu de résidence. Le paiement et la facturation se font sur les pages de notre prestataire de paiement : vos données de carte n\'arrivent jamais sur ce site.',
+    waiting: 'Paiement reçu. En attente de la confirmation du prestataire de paiement.',
+    confirmed: 'Votre formule payante est active. Toutes les compétitions sont ouvertes.',
+    slow: 'La confirmation prend plus de temps que d\'habitude. Actualisez la page dans une minute ou deux.',
+    pastDue: 'Votre dernier paiement a échoué. Mettez à jour votre carte dans Gérer la facturation pour garder votre formule.',
+    cancelled: (date: string) => 'Résiliée. Vous gardez toutes les compétitions jusqu\'au ' + date + '.',
+    renewsOn: (date: string) => 'Renouvellement le ' + date + '.',
+    checkoutFailed: 'Impossible d\'ouvrir la page de paiement',
+    portalFailed: 'Impossible d\'ouvrir la facturation',
+    loading: 'Chargement des formules.',
+    lockedTitle: 'Formule payante requise',
+    lockedBody: (comp: string, free: string) => comp + ' fait partie des formules mensuelle et annuelle. La formule gratuite comprend ' + free + '.',
+    seePlans: 'Voir les formules',
+    lockedStrategy: 'Verrouillée : formule payante requise',
+    lockedLive: 'En pause : cette stratégie inclut une compétition que votre formule ne couvre pas. Rien n\'est supprimé, et les alertes reprendront une fois votre formule changée.'
   },
 
   football: {

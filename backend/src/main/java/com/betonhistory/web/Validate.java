@@ -1,5 +1,6 @@
 package com.betonhistory.web;
 
+import com.betonhistory.billing.Entitlement;
 import com.betonhistory.data.Catalogue;
 import com.betonhistory.engine.BetType;
 import com.betonhistory.engine.Pattern;
@@ -7,6 +8,7 @@ import com.betonhistory.engine.Scope;
 import com.betonhistory.engine.Trigger;
 import com.betonhistory.engine.Venue;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.LinkedHashSet;
 import java.util.List;
 
@@ -34,6 +36,18 @@ final class Validate {
     for (String code : s.competitions()) if (c.competition(code).isEmpty()) throw ApiException.badRequest("competition.unknown", code);
     if (!c.book().seasons().contains(s.season())) throw ApiException.badRequest("season.unknown");
     return new Scope(List.copyOf(new LinkedHashSet<>(s.competitions())), s.season(), List.copyOf(new LinkedHashSet<>(s.teams())));
+  }
+
+  /** As {@link #scope(Catalogue, Scope)}, and every competition must be on the account's plan. */
+  static Scope scope(Catalogue c, Scope s, Entitlement e) {
+    Scope checked = scope(c, s);
+    plan(c, e, checked.competitions());
+    return checked;
+  }
+
+  /* Run after the unknown-code checks, so a plan error always names a real competition. */
+  static void plan(Catalogue c, Entitlement e, Collection<String> competitions) {
+    for (String code : competitions) if (!e.allows(code)) throw ApiException.planRequired(c.competitionName(code));
   }
 
   static List<Pattern> patterns(List<Pattern> list) {

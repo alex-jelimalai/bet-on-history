@@ -65,3 +65,25 @@ boh:
     lockout: 15m
     session: 8h
     remembered-session: 14d
+  # Paid plans (see BillingService). With provider `none` nobody can buy and
+  # every account is on the free plan. Secrets come from the environment only.
+  billing:
+    provider: ${BOH_BILLING_PROVIDER:none}
+    # Competition codes the free plan covers.
+    free-competitions: ${BOH_BILLING_FREE_COMPETITIONS:EPL}
+    # Where checkout returns the buyer: the app's own /plans page.
+    return-url: ${BOH_BILLING_RETURN_URL:}
+    # Whether test-mode purchases unlock a plan. Never in production.
+    accept-test-mode: ${BOH_BILLING_ACCEPT_TEST_MODE:false}
+    # What the plans page shows. Keep these equal to the provider's variant prices.
+    currency: USD
+    prices:
+      monthly: 10
+      yearly: 70
+    lemonsqueezy:
+      api-url: https://api.lemonsqueezy.com/v1/
+      api-key: ${BOH_LEMONSQUEEZY_API_KEY:}
+      webhook-secret: ${BOH_LEMONSQUEEZY_WEBHOOK_SECRET:}
+      store-id: ${BOH_LEMONSQUEEZY_STORE_ID:}
+      variant-monthly: ${BOH_LEMONSQUEEZY_VARIANT_MONTHLY:}
+      variant-yearly: ${BOH_LEMONSQUEEZY_VARIANT_YEARLY:}

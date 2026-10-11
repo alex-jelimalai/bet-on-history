@@ -1,6 +1,4 @@
-import type {
-  BacktestResult, Catalogue, Entrants, FixtureCard, FixturePreview, LiveBoard, LiveSeason, LiveStrategy, Meta, Reveal, SavedStrategy, Summary, TeamRef
-} from '../api/types';
+import type { BacktestResult, Catalogue, Entrants, FixtureCard, FixturePreview, LiveBoard, LiveSeason, LiveStrategy, Meta, Plan, Plans, Reveal, SavedStrategy, Summary, TeamRef } from '../api/types';
 
 /* Small, hand-made API responses for render tests. Shapes follow
    docs/api.md; the numbers are made up and only need to be consistent. */
@@ -121,13 +119,22 @@ export const liveSeason: LiveSeason = {
 export const savedStrategy: SavedStrategy = {
   id: 3, name: 'Arsenal bounces', scope: { competitions: ['EPL'], season: '2023/24', teams: ['arsenal'] },
   patterns: [{ id: 'p1', on: true, n: 2, trigger: 'W', venue: 'any', bet: 'win', stake: 10, exclude: [] }],
-  bankroll: 1000, profit: 42.5, roi: 0.08, bets: 12, createdAt: '2026-09-01T00:00:00Z'
+  bankroll: 1000, profit: 42.5, roi: 0.08, bets: 12, createdAt: '2026-09-01T00:00:00Z', locked: false
 };
 
 export const liveStrategy: LiveStrategy = {
   id: 7, savedStrategyId: null, name: 'Big six streaks', competitions: ['EPL', 'UCL'], teams: ['arsenal', 'liverpool'],
   patterns: [{ id: 'p1', on: true, n: 2, trigger: 'W', venue: 'any', bet: 'win', stake: 10, exclude: [] }],
-  active: true, since: '2026-09-01T00:00:00Z'
+  active: true, since: '2026-09-01T00:00:00Z', locked: false
+};
+
+export const freePlan: Plan = { id: 'FREE', status: null, renewsAt: null, endsAt: null, competitions: ['EPL'] };
+export const monthlyPlan: Plan = {
+  id: 'MONTHLY', status: 'active', renewsAt: '2026-11-11T09:00:00Z', endsAt: null, competitions: null
+};
+export const plans: Plans = {
+  available: true, currency: 'USD', freeCompetitions: ['EPL'],
+  plans: [{ id: 'MONTHLY', price: 10, interval: 'month' }, { id: 'YEARLY', price: 70, interval: 'year' }]
 };
 
 export function board(clock: number): LiveBoard {
