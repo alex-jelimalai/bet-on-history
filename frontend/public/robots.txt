@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /api/
+Disallow: /actuator/
+Disallow: /plans
+
+Sitemap: https://pastpitch.com/sitemap.xml

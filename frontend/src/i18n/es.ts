@@ -9,8 +9,8 @@ export const es: Messages = {
   common: {
     synthetic: 'Datos sintéticos',
     syntheticTitle: 'Todos los partidos, resultados y cuotas se generan a partir de una semilla fija. Los nombres de los clubes son reales solo para que las pantallas resulten naturales.',
-    brand: 'Bet on History',
-    brandSub: 'Simulador',
+    brand: 'PastPitch',
+    brandSub: 'Simulador de apuestas de fútbol',
     language: 'Idioma',
     toggleDark: 'Activar o desactivar el modo oscuro',
     close: 'Cerrar',

@@ -50,9 +50,10 @@ export const EyeIcon = () => (
 export const MoonIcon = () => (
   <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" /></svg>
 );
+/* PastPitch: a football inside a rewind arrow, a season played back. */
 export const BrandMark = () => (
   <span className="brand-mark" aria-hidden="true">
-    <svg viewBox="0 0 24 24" width="22" height="22"><circle cx="12" cy="12" r="9.5" fill="none" stroke="currentColor" strokeWidth="1.6" /><path d="M12 6.5l3.3 2.4-1.3 3.9h-4l-1.3-3.9z" fill="currentColor" /><path d="M12 2.5v4M20.8 9l-5.5-.1M17.6 19.7l-3.6-6.9M6.4 19.7l3.6-6.9M3.2 9l5.5-.1" fill="none" stroke="currentColor" strokeWidth="1.3" /></svg>
+    <svg viewBox="0 0 24 24" width="22" height="22"><path d="M3.5 12A8.5 8.5 0 1 1 5.99 18.01" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" /><path d="M1.4 9.7L3.5 12l2.3-2.1" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" /><path d="M12 8.2l3.61 2.63-1.38 4.24h-4.46l-1.38-4.24z" fill="currentColor" /></svg>
   </span>
 );
 export const LiveModeIcon = () => (

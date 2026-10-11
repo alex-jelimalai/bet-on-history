@@ -11,8 +11,8 @@ export const de: Messages = {
   common: {
     synthetic: 'Synthetische Daten',
     syntheticTitle: 'Alle Spiele, Ergebnisse und Quoten hier werden aus einem festen Startwert erzeugt. Die Vereinsnamen sind nur echt, damit sich die Ansichten natürlich lesen.',
-    brand: 'Bet on History',
-    brandSub: 'Simulator',
+    brand: 'PastPitch',
+    brandSub: 'Fußball-Wettsimulator',
     language: 'Sprache',
     toggleDark: 'Dunkelmodus umschalten',
     close: 'Schließen',

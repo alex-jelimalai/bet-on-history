@@ -11,8 +11,8 @@ export const fr: Messages = {
   common: {
     synthetic: 'Données synthétiques',
     syntheticTitle: 'Tous les matchs, scores et cotes affichés ici sont générés à partir d\'une graine fixe. Les noms des clubs sont réels uniquement pour que les écrans se lisent naturellement.',
-    brand: 'Bet on History',
-    brandSub: 'Simulateur',
+    brand: 'PastPitch',
+    brandSub: 'Simulateur de paris sur le football',
     language: 'Langue',
     toggleDark: 'Activer ou désactiver le mode sombre',
     close: 'Fermer',

@@ -13,8 +13,8 @@ export const en = {
   common: {
     synthetic: 'Synthetic data',
     syntheticTitle: 'Every fixture, score and price here is generated from a fixed seed. Club names are real only so the screens read naturally.',
-    brand: 'Bet on History',
-    brandSub: 'Simulator',
+    brand: 'PastPitch',
+    brandSub: 'Football betting simulator',
     language: 'Language',
     toggleDark: 'Toggle dark mode',
     close: 'Close',

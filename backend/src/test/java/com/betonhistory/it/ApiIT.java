@@ -1,6 +1,7 @@
 package com.betonhistory.it;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 
 import com.betonhistory.data.CatalogueService;
 import com.betonhistory.data.load.SeasonLoader;
@@ -83,6 +84,17 @@ class ApiIT {
     JsonNode e = new Browser(mvc).get("/api/entrants?season=" + SeasonFiles.PAST).body();
     assertThat(e.get("competitions").get("EPL")).extracting(t -> t.get("code").asString())
         .containsExactlyInAnyOrderElementsOf(SeasonFiles.CODES);
+  }
+
+  @Test
+  void onlyTheAppsOwnPagesServeTheApp() throws Exception {
+    for (String page : List.of("/", "/login", "/plans")) {
+      assertThat(mvc.perform(get(page)).andReturn().getResponse().getForwardedUrl()).as(page).isEqualTo("/index.html");
+    }
+    /* Anything else is a real 404, so search engines see no copies of the app. */
+    for (String page : List.of("/no-such-page", "/plans/extra")) {
+      assertThat(mvc.perform(get(page)).andReturn().getResponse().getStatus()).as(page).isEqualTo(404);
+    }
   }
 
   @Test

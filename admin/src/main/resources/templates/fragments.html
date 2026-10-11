@@ -4,12 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex, nofollow">
-  <title th:text="${title} + ' | Bet on History admin'">Bet on History admin</title>
+  <title th:text="${title} + ' | PastPitch admin'">PastPitch admin</title>
   <link rel="stylesheet" th:href="@{/admin.css}">
 </head>
 <body>
 <header class="top" th:fragment="header">
-  <a class="brand" th:href="@{/}">Bet on History <span>admin</span></a>
+  <a class="brand" th:href="@{/}">PastPitch <span>admin</span></a>
   <div class="who" th:if="${me != null}">
     <span th:text="${me.name} + ' (' + ${me.email} + ')'">Name (email)</span>
     <form method="post" th:action="@{/logout}">

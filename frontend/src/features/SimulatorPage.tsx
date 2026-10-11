@@ -18,6 +18,7 @@ import { useLive } from './live/useLive';
 import { ManualPanel } from './manual/ManualPanel';
 import { SimCtx, type GoLiveSource, type Sim, type Tab } from './SimContext';
 import { useT } from '../i18n';
+import { useDocumentTitle } from '../lib/title';
 
 const AUTO_DEFAULT = ['arsenal', 'liverpool', 'man-city', 'newcastle', 'tottenham'];
 
@@ -62,6 +63,7 @@ export function SimulatorPage() {
   const entrants = useEntrants(opening);
   const failed = catalogue.isError || meta.isError || entrants.isError;
   const t = useT();
+  useDocumentTitle();
 
   if (failed) {
     return <div className="main"><div className="notice"><span className="ic">!</span><div>{t.sim.loadFailed}</div></div></div>;

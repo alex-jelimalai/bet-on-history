@@ -8,6 +8,7 @@ import { Brand, SyntheticBadge } from '../../components/Header';
 import { CheckIcon } from '../../components/Icons';
 import { LanguagePicker } from '../../components/LanguagePicker';
 import { dateLocal, money0 } from '../../lib/format';
+import { useDocumentTitle } from '../../lib/title';
 import { useT } from '../../i18n';
 
 /* Checkout returns here with ?checkout=done. The provider's webhook can land
@@ -21,6 +22,7 @@ type Phase = 'idle' | 'waiting' | 'confirmed' | 'slow';
 export function PlansPage() {
   const t = useT();
   const P = t.plans;
+  useDocumentTitle(P.title);
   const qc = useQueryClient();
   const me = useMe();
   const catalogue = useCatalogue();

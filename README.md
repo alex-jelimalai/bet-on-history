@@ -1,9 +1,13 @@
-# Bet on History
+# PastPitch
 
-A soccer betting simulator over historical seasons. You can call games yourself
-(manual play), let team-relative patterns place the bets (auto patterns), or take a
-pattern strategy live and get alerts when it fires (live alerts). Stats and
-pattern triggers count every competition a club plays in, domestic and European.
+A football betting simulator over historical seasons, at
+[pastpitch.com](https://pastpitch.com). It began as "Bet on History", which
+is why code, packages and settings still say `betonhistory` and `boh`.
+
+You can call games yourself (manual play), let team-relative patterns place the
+bets (auto patterns), or take a pattern strategy live and get alerts when it
+fires (live alerts). Stats and pattern triggers count every competition a club
+plays in, domestic and European.
 
 - **Backend:** Java 21, Spring Boot 4.1, Spring Security, Spring Session JDBC,
   Liquibase, PostgreSQL, Maven.
@@ -477,6 +481,7 @@ common/               a plain library both apps share
   src/main/resources/db/changelog/            Liquibase changelogs (schema only)
   src/main/resources/data-load/               the league registry
 frontend/             React app, packaged into the backend jar
+  public/             robots.txt, sitemap.xml, the favicon and the 404 page
 docs/api.md           the HTTP contract between the two
 mockup/               the original vanilla-JS mockup and its tests
 tools/export-mock-data.js   regenerates the engine test fixtures from the mockup's generator
@@ -486,6 +491,23 @@ tools/admin-role.sh         gives or takes the admin flag
 docker-compose.yml    local PostgreSQL
 usecases.txt          the original use cases
 ```
+
+## Search engines
+
+Only the front page is public, so it is the one page meant for search
+results. Signed out, `/` shows the pitch and sign-in directly rather than
+redirecting to `/login`. The rest follows from that:
+
+- `frontend/index.html` carries the title, description, canonical URL
+  (`https://pastpitch.com/`), Open Graph tags and a `<noscript>` summary for
+  crawlers that run no JavaScript. Every page sets its own title through
+  `useDocumentTitle`, so a tab reads "Plans | PastPitch".
+- `frontend/public/robots.txt` and `sitemap.xml` name the production domain.
+  Change them with the domain.
+- `SpaController` serves the app only for the routes in `App.tsx` (`/`,
+  `/login`, `/plans`). Any other page path is a real 404 with
+  `public/404.html`, so search engines never index copies of the app. A new
+  route goes in both places.
 
 ## Known simplifications
 

@@ -138,6 +138,10 @@ never trust the UI to have done it.
 - `features/manual|auto|live` are the three modes. `live/useLive.ts` owns the
   demo clock and the notification logic.
 - `components/` holds the shared pieces.
+- `public/` holds robots.txt, sitemap.xml, the favicon and the 404 page. The
+  product is PastPitch at pastpitch.com; internal names keep `betonhistory`
+  and `boh`. A new route goes in `App.tsx` and in `SpaController`, which
+  404s every other page path (README, "Search engines").
 - The CSS in `src/styles` is the mockup's, reused unchanged. Keep class names
   stable.
 - `i18n/` holds the UI text in eight languages (English, the default, plus

@@ -23,7 +23,7 @@ function leaves(m: unknown, path = ''): [string, string][] {
    Italian "Password", Romanian "Profit"). A new entry should be one of those,
    not a missed translation. */
 const SAME_OK = /^(\d|[12X]{1,2}|1X|X2|12|\+1|ROI|Enter|VS|FT|Live|Bankroll|n\/a|Over 2\.5|Under 2\.5|.*\(H\)|.*\(A\)|Arsenal|, |: )/;
-const SHARED = new Set(['Bet on History', 'Simulator', 'Teams', 'Start', 'Name', 'Final', 'Notifications', 'Date', 'Score',
+const SHARED = new Set(['PastPitch', 'Teams', 'Start', 'Name', 'Final', 'Notifications', 'Date', 'Score',
   'NEUT', 'Double chance', 'Account', 'Email', 'Password', 'Profit']);
 
 describe('catalogues', () => {

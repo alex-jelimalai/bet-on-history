@@ -8,6 +8,7 @@ import type { User } from '../api/types';
 import { Brand, SyntheticBadge } from '../components/Header';
 import { MoonIcon } from '../components/Icons';
 import { personInitials } from '../lib/format';
+import { useDocumentTitle } from '../lib/title';
 import { toggleTheme } from '../lib/theme';
 import { LanguagePicker } from '../components/LanguagePicker';
 import { msgs, useT } from '../i18n';
@@ -22,7 +23,9 @@ const viewFromHash = (): View => {
 };
 const firstName = (name: string) => name.trim().split(/\s+/)[0] || msgs().auth.there;
 
-export function LoginPage() {
+/* `home` is the public front page at /, the one page search engines index:
+   the same pitch and sign-in, without a redirect in front of it. */
+export function LoginPage({ home = false }: { home?: boolean }) {
   const [params] = useSearchParams();
   const next = safeNext(params.get('next'));
   const cameFor = !!params.get('next');
@@ -44,9 +47,8 @@ export function LoginPage() {
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
   const user = me.data?.user ?? null;
-  useEffect(() => {
-    document.title = user ? t.auth.titleSignedIn : view === 'register' ? t.auth.titleRegister : view === 'reset' ? t.auth.titleReset : t.auth.titleSignIn;
-  }, [user, view, t]);
+  useDocumentTitle(user ? t.auth.titleSignedIn : view === 'register' ? t.auth.titleRegister : view === 'reset' ? t.auth.titleReset
+    : home ? undefined : t.auth.titleSignIn);
 
   function go(v: View) {
     setView(v);
@@ -74,7 +76,7 @@ export function LoginPage() {
     card = (
       <div className="signed">
         <div className="avatar" aria-hidden="true">{personInitials(user.name)}</div>
-        <div><h1>{t.auth.signedInTitle}</h1><p className="lead" style={{ marginBottom: 0 }}>{t.auth.signedInAs} <b>{user.name}</b>, {user.email}</p></div>
+        <div><h2>{t.auth.signedInTitle}</h2><p className="lead" style={{ marginBottom: 0 }}>{t.auth.signedInAs} <b>{user.name}</b>, {user.email}</p></div>
         <Link className="btn btn-primary btn-auth" to={next}>{t.auth.continue}</Link>
         <button type="button" className="btn btn-ghost" onClick={signOut}>{t.common.signOut}</button>
       </div>
@@ -91,7 +93,7 @@ export function LoginPage() {
           {synthetic && <SyntheticBadge />}
         </div>
         <div className="auth-pitch">
-          <h2>{t.auth.pitchTitle}</h2>
+          <h1>{t.auth.pitchTitle}</h1>
           <p>{t.auth.pitchText}</p>
           <ul className="auth-features">
             <li><span className="af-icon" aria-hidden="true"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M8 5v14l11-7z" fill="currentColor" /></svg></span><div><strong>{t.auth.featManual}</strong><span>{t.auth.featManualText}</span></div></li>
@@ -197,7 +199,7 @@ function SignIn({ go, cameFor, demoEnabled, onDone }: { go: (v: View) => void; c
   return (
     <>
       <Tabs view="signin" go={go} />
-      <h1>{t.auth.welcomeBack}</h1><p className="lead">{t.auth.signInLead}</p>
+      <h2>{t.auth.welcomeBack}</h2><p className="lead">{t.auth.signInLead}</p>
       {cameFor && !alert && <div style={{ marginBottom: 14 }}><Alert info text={t.auth.signInToOpen} /></div>}
       <form className="auth-form" noValidate onSubmit={submit}>
         {alert && <Alert text={alert} />}
@@ -287,7 +289,7 @@ function Register({ go, synthetic, onDone }: { go: (v: View) => void; synthetic:
   return (
     <>
       <Tabs view="register" go={go} />
-      <h1>{t.auth.registerTitle}</h1>
+      <h2>{t.auth.registerTitle}</h2>
       <p className="lead">{synthetic ? t.auth.registerLeadSynthetic : t.auth.registerLead}</p>
       <form className="auth-form" noValidate onSubmit={submit}>
         {alert && <Alert text={alert} />}
@@ -366,7 +368,7 @@ function Reset({ go }: { go: (v: View) => void }) {
   if (done) {
     return (
       <>
-        <h1>{t.auth.checkInbox}</h1>
+        <h2>{t.auth.checkInbox}</h2>
         <div style={{ margin: '16px 0' }}><Alert info text={done} /></div>
         <button type="button" className="btn btn-primary btn-auth" onClick={() => { setDone(null); go('signin'); }}>{t.auth.backToSignIn}</button>
       </>
@@ -374,7 +376,7 @@ function Reset({ go }: { go: (v: View) => void }) {
   }
   return (
     <>
-      <h1>{t.auth.resetTitle}</h1><p className="lead">{t.auth.resetLead}</p>
+      <h2>{t.auth.resetTitle}</h2><p className="lead">{t.auth.resetLead}</p>
       <form className="auth-form" noValidate onSubmit={submit}>
         {alert && <Alert text={alert} />}
         <div className="field">

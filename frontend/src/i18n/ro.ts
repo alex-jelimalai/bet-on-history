@@ -15,8 +15,8 @@ export const ro: Messages = {
   common: {
     synthetic: 'Date sintetice',
     syntheticTitle: 'Toate meciurile, scorurile și cotele de aici sunt generate pornind de la o valoare inițială fixă. Numele cluburilor sunt reale doar ca ecranele să se citească firesc.',
-    brand: 'Bet on History',
-    brandSub: 'Simulator',
+    brand: 'PastPitch',
+    brandSub: 'Simulator de pariuri pe fotbal',
     language: 'Limbă',
     toggleDark: 'Comută modul întunecat',
     close: 'Închide',
