@@ -240,6 +240,9 @@ public record MatchFile(Name name, League league, List<Match> matches, List<Stri
 
     for (Row r : rows.subList(1, rows.size())) {
       if (r.blank() || upcoming && !league.division().equals(r.get(div))) continue;
+      /* A row with no division, date or clubs holds no game: the provider's
+         files sometimes end with spreadsheet leftovers such as "#REF!". */
+      if (r.get(div).isEmpty() && r.get(date).isEmpty() && r.get(home).isEmpty() && r.get(away).isEmpty()) continue;
       if (++games > MAX_ROWS) {
         problems.add("more than " + MAX_ROWS + " games in one file");
         break;

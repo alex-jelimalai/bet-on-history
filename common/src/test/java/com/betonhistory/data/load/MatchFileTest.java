@@ -130,6 +130,15 @@ class MatchFileTest {
   }
 
   @Test
+  void aRowWithNoGameInItIsIgnored() throws IOException {
+    Path p = file("EnglandPL-2020-2021.csv", HEADER,
+        "E0,12/09/2020,15:00,Northfield,Harbour City,1,0,H,,,,,,,,",
+        ",,,,,,,,,,,#REF!,,,,",
+        "E0,19/09/2020,15:00,Harbour City,Kingsbridge,0,1,A,,,,,,,,");
+    assertThat(MatchFile.read(p, EPL).matches()).hasSize(2);
+  }
+
+  @Test
   void missingColumnsAreNamed() throws IOException {
     Path p = file("EnglandPL-2020-2021.csv", "Div,Date,HomeTeam,FTHG", "E0,12/09/2020,Northfield,1");
     assertThatThrownBy(() -> MatchFile.read(p, EPL))
