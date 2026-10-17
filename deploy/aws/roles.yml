@@ -62,7 +62,11 @@ Resources:
               - Sid: ReadParameters
                 Effect: Allow
                 Action: [ssm:GetParametersByPath, ssm:GetParameters, ssm:GetParameter]
-                Resource: !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/boh/prod/*
+                # A read by path names the path itself as the resource, the
+                # entries under it are the second pattern.
+                Resource:
+                  - !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/boh/prod
+                  - !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/boh/prod/*
               - Sid: WriteLogs
                 Effect: Allow
                 Action: [logs:CreateLogStream, logs:PutLogEvents, logs:DescribeLogStreams]
