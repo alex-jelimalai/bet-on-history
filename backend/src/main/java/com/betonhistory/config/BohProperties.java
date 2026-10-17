@@ -4,7 +4,7 @@ import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 @ConfigurationProperties("boh")
-public record BohProperties(Data data, Demo demo, Auth auth) {
+public record BohProperties(Data data, Demo demo, Auth auth, App app, Mail mail, Reset reset) {
 
   /**
    * @param activeDataset dataset code to serve; blank picks the newest real one, else the synthetic one
@@ -16,4 +16,19 @@ public record BohProperties(Data data, Demo demo, Auth auth) {
   public record Demo(boolean enabled) {}
 
   public record Auth(int maxFailures, Duration lockout, Duration session, Duration rememberedSession) {}
+
+  /** @param url where the site is reached, with no trailing slash; links in email start with it */
+  public record App(String url) {}
+
+  /**
+   * @param provider none (send nothing), log (write the mail to the log, for development) or ses
+   * @param from     the sender, as "Name <address>"; SES must have verified its domain
+   */
+  public record Mail(String provider, String from) {}
+
+  /**
+   * @param lifetime how long a reset link works
+   * @param interval the least time between two reset emails to one address
+   */
+  public record Reset(Duration lifetime, Duration interval) {}
 }

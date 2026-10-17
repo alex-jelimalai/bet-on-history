@@ -1,0 +1,60 @@
+# Plan step 21: the PostgreSQL instance.
+#
+#   aws cloudformation deploy --profile pastpitch --stack-name boh-database \
+#     --template-file deploy/aws/database.yml
+#
+# Single-AZ db.t4g.micro in the private subnets, reachable only from the
+# server's security group, encrypted, backed up for 14 days, with deletion
+# protection and the master password kept in Secrets Manager. The apps never
+# use the master user: step 25 creates the `boh` database and user over an
+# SSM port forward. Deleting the stack would take a final snapshot first.
+AWSTemplateFormatVersion: '2010-09-09'
+Description: PastPitch database (RDS PostgreSQL)
+
+Resources:
+  SubnetGroup:
+    Type: AWS::RDS::DBSubnetGroup
+    Properties:
+      DBSubnetGroupName: boh-private
+      DBSubnetGroupDescription: PastPitch private subnets
+      SubnetIds: !Split [',', !ImportValue boh-private-subnets]
+
+  Database:
+    Type: AWS::RDS::DBInstance
+    DeletionPolicy: Snapshot
+    UpdateReplacePolicy: Snapshot
+    Properties:
+      DBInstanceIdentifier: boh
+      Engine: postgres
+      # The same major version as the local compose file and the test
+      # containers (postgres:18). Minor upgrades apply in the maintenance window.
+      EngineVersion: '18.6'
+      AutoMinorVersionUpgrade: true
+      DBInstanceClass: db.t4g.micro
+      MultiAZ: false
+      AllocatedStorage: '20'
+      MaxAllocatedStorage: 50
+      StorageType: gp3
+      StorageEncrypted: true
+      DBSubnetGroupName: !Ref SubnetGroup
+      VPCSecurityGroups: [!ImportValue boh-db-sg]
+      PubliclyAccessible: false
+      MasterUsername: boh_master
+      ManageMasterUserPassword: true
+      BackupRetentionPeriod: 14
+      # UTC. Quiet hours for a European audience; the feed runs at 07:00 UK time.
+      PreferredBackupWindow: 01:00-02:00
+      PreferredMaintenanceWindow: sun:02:30-sun:03:30
+      CopyTagsToSnapshot: true
+      DeletionProtection: true
+      Tags: [{ Key: Name, Value: boh }]
+
+Outputs:
+  Endpoint:
+    Description: Host for BOH_DB_URL
+    Value: !GetAtt Database.Endpoint.Address
+    Export: { Name: boh-db-endpoint }
+  MasterSecretArn:
+    Description: Secrets Manager secret holding the master password
+    Value: !GetAtt Database.MasterUserSecret.SecretArn
+    Export: { Name: boh-db-master-secret }

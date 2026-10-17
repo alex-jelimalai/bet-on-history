@@ -22,7 +22,7 @@ public class SpaController {
 
   private static final Resource NOT_FOUND = new ClassPathResource("META-INF/resources/404.html");
 
-  @GetMapping({"/", "/login", "/plans"})
+  @GetMapping({"/", "/login", "/reset", "/plans"})
   String index() { return "forward:/index.html"; }
 
   @GetMapping({"/{page:^(?!api$|actuator$)[^.]*$}", "/{page:^(?!api$|actuator$)[^.]*$}/**"})

@@ -9,6 +9,11 @@ server:
 boh:
   demo:
     enabled: true
+  app:
+    url: ${BOH_APP_URL:http://localhost:8080}
+  # Reset links go to the log, not to a mailbox.
+  mail:
+    provider: ${BOH_MAIL_PROVIDER:log}
   # Lemon Squeezy test mode can be tried locally: set BOH_BILLING_PROVIDER and
   # the BOH_LEMONSQUEEZY_* variables, and expose /api/billing/webhook through a
   # tunnel. Test-mode purchases unlock plans here only.

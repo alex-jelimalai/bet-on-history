@@ -1,0 +1,161 @@
+# Plan steps 18 and 19: the VPC and the two security groups.
+#
+#   aws cloudformation deploy --profile pastpitch --stack-name boh-network \
+#     --template-file deploy/aws/network.yml
+#
+# Two Availability Zones because an RDS subnet group must span two. The
+# server lives in a public subnet with a public address and makes only
+# outbound connections (ECR, SSM, Cloudflare, SES, the feed). The database
+# lives in a private subnet with no route to the internet at all. There is
+# no NAT gateway: nothing private needs to call out, and one would cost more
+# than the rest of the plan. The S3 gateway endpoint is free and keeps S3 and
+# ECR layer traffic on AWS's network.
+AWSTemplateFormatVersion: '2010-09-09'
+Description: PastPitch network (VPC, subnets, routes, security groups)
+
+Resources:
+  Vpc:
+    Type: AWS::EC2::VPC
+    Properties:
+      # Not 172.31/16 (the default VPC) and not a common home range.
+      CidrBlock: 10.20.0.0/16
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+      Tags: [{ Key: Name, Value: boh }]
+
+  InternetGateway:
+    Type: AWS::EC2::InternetGateway
+    Properties:
+      Tags: [{ Key: Name, Value: boh }]
+
+  GatewayAttachment:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties:
+      VpcId: !Ref Vpc
+      InternetGatewayId: !Ref InternetGateway
+
+  PublicSubnetA:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.20.0.0/24
+      AvailabilityZone: !Select [0, !GetAZs '']
+      MapPublicIpOnLaunch: false
+      Tags: [{ Key: Name, Value: boh-public-a }]
+
+  PublicSubnetB:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.20.1.0/24
+      AvailabilityZone: !Select [1, !GetAZs '']
+      MapPublicIpOnLaunch: false
+      Tags: [{ Key: Name, Value: boh-public-b }]
+
+  PrivateSubnetA:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.20.10.0/24
+      AvailabilityZone: !Select [0, !GetAZs '']
+      Tags: [{ Key: Name, Value: boh-private-a }]
+
+  PrivateSubnetB:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.20.11.0/24
+      AvailabilityZone: !Select [1, !GetAZs '']
+      Tags: [{ Key: Name, Value: boh-private-b }]
+
+  PublicRouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref Vpc
+      Tags: [{ Key: Name, Value: boh-public }]
+
+  PublicDefaultRoute:
+    Type: AWS::EC2::Route
+    DependsOn: GatewayAttachment
+    Properties:
+      RouteTableId: !Ref PublicRouteTable
+      DestinationCidrBlock: 0.0.0.0/0
+      GatewayId: !Ref InternetGateway
+
+  PublicSubnetARoute:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: { SubnetId: !Ref PublicSubnetA, RouteTableId: !Ref PublicRouteTable }
+
+  PublicSubnetBRoute:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: { SubnetId: !Ref PublicSubnetB, RouteTableId: !Ref PublicRouteTable }
+
+  # No default route: the private subnets reach the VPC and S3 only.
+  PrivateRouteTable:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref Vpc
+      Tags: [{ Key: Name, Value: boh-private }]
+
+  PrivateSubnetARoute:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: { SubnetId: !Ref PrivateSubnetA, RouteTableId: !Ref PrivateRouteTable }
+
+  PrivateSubnetBRoute:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: { SubnetId: !Ref PrivateSubnetB, RouteTableId: !Ref PrivateRouteTable }
+
+  S3Endpoint:
+    Type: AWS::EC2::VPCEndpoint
+    Properties:
+      VpcId: !Ref Vpc
+      ServiceName: !Sub com.amazonaws.${AWS::Region}.s3
+      VpcEndpointType: Gateway
+      RouteTableIds: [!Ref PublicRouteTable, !Ref PrivateRouteTable]
+
+  # The server: no inbound rule at all. Cloudflare reaches it through the
+  # tunnel's outbound connection and you reach it through SSM.
+  AppSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupName: boh-app
+      GroupDescription: PastPitch server, no inbound
+      VpcId: !Ref Vpc
+      SecurityGroupEgress:
+        - { IpProtocol: '-1', CidrIp: 0.0.0.0/0, Description: all outbound }
+      Tags: [{ Key: Name, Value: boh-app }]
+
+  # The database: PostgreSQL from the server's group only.
+  DbSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupName: boh-db
+      GroupDescription: PastPitch database, PostgreSQL from boh-app only
+      VpcId: !Ref Vpc
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 5432
+          ToPort: 5432
+          SourceSecurityGroupId: !Ref AppSecurityGroup
+          Description: PostgreSQL from the server
+      SecurityGroupEgress:
+        - { IpProtocol: '-1', CidrIp: 0.0.0.0/0, Description: all outbound }
+      Tags: [{ Key: Name, Value: boh-db }]
+
+# Later stacks (database, server) import these by name.
+Outputs:
+  VpcId:
+    Value: !Ref Vpc
+    Export: { Name: boh-vpc }
+  PublicSubnetA:
+    Value: !Ref PublicSubnetA
+    Export: { Name: boh-public-subnet-a }
+  PrivateSubnets:
+    Value: !Join [',', [!Ref PrivateSubnetA, !Ref PrivateSubnetB]]
+    Export: { Name: boh-private-subnets }
+  AppSecurityGroup:
+    Value: !Ref AppSecurityGroup
+    Export: { Name: boh-app-sg }
+  DbSecurityGroup:
+    Value: !Ref DbSecurityGroup
+    Export: { Name: boh-db-sg }

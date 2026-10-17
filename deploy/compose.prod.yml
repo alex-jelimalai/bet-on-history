@@ -1,0 +1,117 @@
+# Production composition for one host: the web app, the admin app and the
+# Cloudflare tunnel. deploy/deploy.sh writes boh.env beside this file from
+# Parameter Store and runs `docker compose up -d` (see docs/deployment.md).
+#
+# Nothing here is reachable from outside the host. cloudflared opens an
+# outbound connection to Cloudflare and forwards requests to web:8080 on the
+# compose network. The admin pages are published on the host's loopback only,
+# for an SSM port forward. The security group allows no inbound traffic.
+#
+# boh.env supplies: AWS_REGION, ECR (the registry, like
+# 123456789012.dkr.ecr.eu-central-1.amazonaws.com), TAG (the git SHA to run)
+# and the BOH_* and TUNNEL_TOKEN values from /boh/prod/.
+
+x-hardened: &hardened
+  restart: unless-stopped
+  read_only: true
+  security_opt: [no-new-privileges:true]
+  cap_drop: [ALL]
+
+services:
+  web:
+    <<: *hardened
+    image: ${ECR:?}/boh-backend:${TAG:?}
+    tmpfs: [/tmp]
+    environment:
+      BOH_DB_URL: ${BOH_DB_URL:?}
+      BOH_DB_PASSWORD: ${BOH_DB_PASSWORD:?}
+      BOH_BILLING_PROVIDER: ${BOH_BILLING_PROVIDER:-none}
+      BOH_BILLING_RETURN_URL: ${BOH_BILLING_RETURN_URL:-}
+      BOH_BILLING_FREE_COMPETITIONS: ${BOH_BILLING_FREE_COMPETITIONS:-EPL}
+      BOH_LEMONSQUEEZY_API_KEY: ${BOH_LEMONSQUEEZY_API_KEY:-}
+      BOH_LEMONSQUEEZY_WEBHOOK_SECRET: ${BOH_LEMONSQUEEZY_WEBHOOK_SECRET:-}
+      BOH_LEMONSQUEEZY_STORE_ID: ${BOH_LEMONSQUEEZY_STORE_ID:-}
+      BOH_LEMONSQUEEZY_VARIANT_MONTHLY: ${BOH_LEMONSQUEEZY_VARIANT_MONTHLY:-}
+      BOH_LEMONSQUEEZY_VARIANT_YEARLY: ${BOH_LEMONSQUEEZY_VARIANT_YEARLY:-}
+      BOH_APP_URL: ${BOH_APP_URL:-https://pastpitch.com}
+      BOH_MAIL_PROVIDER: ${BOH_MAIL_PROVIDER:-none}
+      BOH_MAIL_FROM: ${BOH_MAIL_FROM:-}
+      # The AWS SDK (SES) takes the region from here and the credentials from
+      # the instance role through the metadata service.
+      AWS_REGION: ${AWS_REGION:?}
+    deploy:
+      resources:
+        limits:
+          memory: 1g
+    healthcheck:
+      # The JRE image has bash but no curl.
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8080 && printf 'GET /actuator/health HTTP/1.0\\r\\n\\r\\n' >&3 && grep -q '\"UP\"' <&3"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+    logging:
+      driver: awslogs
+      options:
+        awslogs-region: ${AWS_REGION:?}
+        awslogs-group: /boh/prod
+        awslogs-stream: web
+
+  admin:
+    <<: *hardened
+    image: ${ECR:?}/boh-admin:${TAG:?}
+    ports:
+      - "127.0.0.1:8081:8081"
+    # Uploads of up to 100 MB are spooled under /tmp. A volume keeps them on
+    # disk; a tmpfs would count them against the memory limit.
+    volumes:
+      - admin-tmp:/tmp
+    environment:
+      BOH_DB_URL: ${BOH_DB_URL:?}
+      BOH_DB_PASSWORD: ${BOH_DB_PASSWORD:?}
+      BOH_FEED_ENABLED: ${BOH_FEED_ENABLED:-false}
+      BOH_FEED_LEAGUES: ${BOH_FEED_LEAGUES:-}
+    deploy:
+      resources:
+        limits:
+          memory: 512m
+    healthcheck:
+      test: ["CMD", "bash", "-c", "exec 3<>/dev/tcp/127.0.0.1/8081 && printf 'GET /login HTTP/1.0\\r\\n\\r\\n' >&3 && head -1 <&3 | grep -q ' 200'"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 60s
+    logging:
+      driver: awslogs
+      options:
+        awslogs-region: ${AWS_REGION:?}
+        awslogs-group: /boh/prod
+        awslogs-stream: admin
+
+  cloudflared:
+    <<: *hardened
+    image: cloudflare/cloudflared:2026.10.1
+    # The token names the tunnel and authenticates to Cloudflare. As an
+    # environment variable it stays out of process listings.
+    command: tunnel --metrics 127.0.0.1:2000 run
+    environment:
+      TUNNEL_TOKEN: ${TUNNEL_TOKEN:?}
+    deploy:
+      resources:
+        limits:
+          memory: 128m
+    healthcheck:
+      test: ["CMD", "cloudflared", "tunnel", "--metrics", "127.0.0.1:2000", "ready"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+    logging:
+      driver: awslogs
+      options:
+        awslogs-region: ${AWS_REGION:?}
+        awslogs-group: /boh/prod
+        awslogs-stream: cloudflared
+
+volumes:
+  admin-tmp:

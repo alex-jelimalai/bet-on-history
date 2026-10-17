@@ -30,6 +30,7 @@ export function App() {
   return (
     <Routes>
       <Route path="/login" element={<LoginPage />} />
+      <Route path="/reset" element={<LoginPage />} />
       <Route path="/" element={<RequireAuth fallback={<LoginPage home />}><SimulatorPage /></RequireAuth>} />
       <Route path="/plans" element={<RequireAuth><PlansPage /></RequireAuth>} />
       <Route path="*" element={<Navigate to="/" replace />} />
