@@ -33,7 +33,9 @@ USER boh
 # process stays under the 1 GB container limit in deploy/compose.prod.yml.
 # Raise both together if the catalogue grows. An OutOfMemoryError ends the
 # process so the restart policy brings up a clean one instead of a hung one.
-ENV JAVA_TOOL_OPTIONS="-Xmx640m -XX:+ExitOnOutOfMemoryError"
+# No perf-data file under /tmp: it only serves jstat and jps, and a one-off
+# container sharing the volume (deploy/admin-role.sh) would fight over it.
+ENV JAVA_TOOL_OPTIONS="-Xmx640m -XX:+ExitOnOutOfMemoryError -XX:-UsePerfData"
 
 # Every setting comes from the environment (README, "Configuration").
 # BOH_DB_URL, BOH_DB_PASSWORD and the billing values are required in

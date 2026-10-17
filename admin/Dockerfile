@@ -27,7 +27,9 @@ USER boh
 # See backend/Dockerfile for why the heap is fixed. The admin app holds no
 # catalogue: its largest job parses one 20 MB season file at a time, so
 # 320 MB is enough and the container limit is 512 MB.
-ENV JAVA_TOOL_OPTIONS="-Xmx320m -XX:+ExitOnOutOfMemoryError"
+# No perf-data file under /tmp: it only serves jstat and jps, and a one-off
+# container sharing the volume (deploy/admin-role.sh) would fight over it.
+ENV JAVA_TOOL_OPTIONS="-Xmx320m -XX:+ExitOnOutOfMemoryError -XX:-UsePerfData"
 
 # The app's default is to listen on 127.0.0.1, which inside a container is the
 # container's own loopback and reachable by nobody. Listening on every
