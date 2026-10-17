@@ -1,6 +1,7 @@
 package com.betonhistory.web;
 
 import com.betonhistory.account.AccountService;
+import com.betonhistory.account.PasswordResetService;
 import com.betonhistory.account.SessionUser;
 import com.betonhistory.account.UserAccount;
 import com.betonhistory.billing.Entitlements;
@@ -10,6 +11,7 @@ import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import java.time.Duration;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import org.springframework.context.MessageSource;
 import org.springframework.context.i18n.LocaleContextHolder;
@@ -44,15 +46,19 @@ public class AuthController {
 
   public record Reset(String email) {}
 
+  public record ResetConfirm(String token, String password) {}
+
   private final AccountService accounts;
+  private final PasswordResetService resets;
   private final SecurityContextRepository contexts;
   private final BohProperties props;
   private final MessageSource messages;
   private final Entitlements entitlements;
 
-  public AuthController(AccountService accounts, SecurityContextRepository contexts, BohProperties props,
-                        MessageSource messages, Entitlements entitlements) {
+  public AuthController(AccountService accounts, PasswordResetService resets, SecurityContextRepository contexts,
+                        BohProperties props, MessageSource messages, Entitlements entitlements) {
     this.accounts = accounts;
+    this.resets = resets;
     this.contexts = contexts;
     this.props = props;
     this.messages = messages;
@@ -91,13 +97,20 @@ public class AuthController {
     return ResponseEntity.status(HttpStatus.CREATED).body(user(u));
   }
 
-  /** The same answer whether or not the email has an account. No email is sent yet. */
+  /** The same answer, at the same speed, whether or not the email has an account (see PasswordResetService). */
   @PostMapping("/reset")
   ResponseEntity<Map<String, String>> reset(@RequestBody Reset body) {
-    if (!AccountService.validEmail(body.email())) throw ApiException.invalid(Map.of("email", "reg.email"));
+    Locale locale = LocaleContextHolder.getLocale();
+    resets.request(body.email(), locale);
     String e = AccountService.normalise(body.email());
-    String message = messages.getMessage("reset.sent", new Object[] {e}, LocaleContextHolder.getLocale());
-    return ResponseEntity.accepted().body(Map.of("message", message));
+    return ResponseEntity.accepted().body(Map.of("message", messages.getMessage("reset.sent", new Object[] {e}, locale)));
+  }
+
+  /** Sets a new password from a link's token. One generic refusal for a wrong, used or expired token. */
+  @PostMapping("/reset/confirm")
+  ResponseEntity<Void> resetConfirm(@RequestBody ResetConfirm body) {
+    resets.confirm(body.token(), body.password());
+    return ResponseEntity.noContent().build();
   }
 
   @PostMapping("/demo")

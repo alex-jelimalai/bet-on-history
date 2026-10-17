@@ -26,6 +26,11 @@ public class UserRepository {
     return jdbc.sql("SELECT * FROM app_user WHERE id = :id").param("id", id).query(ROW).optional();
   }
 
+  public void updatePassword(long id, String passwordHash) {
+    jdbc.sql("UPDATE app_user SET password_hash = :h WHERE id = :id AND NOT demo")
+        .param("h", passwordHash).param("id", id).update();
+  }
+
   public long create(String email, String name, String passwordHash, String favCompetition, String favTeam,
                      boolean demo, Instant consentedAt) {
     var keys = new GeneratedKeyHolder();

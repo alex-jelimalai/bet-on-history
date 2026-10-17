@@ -71,6 +71,17 @@ boh:
     lockout: 15m
     session: 8h
     remembered-session: 14d
+  app:
+    # Where the site is reached, with no trailing slash. Links in email start with it.
+    url: ${BOH_APP_URL:https://pastpitch.com}
+  # Email (see MailConfig): none sends nothing, log writes it to the log, ses sends it.
+  mail:
+    provider: ${BOH_MAIL_PROVIDER:none}
+    from: ${BOH_MAIL_FROM:}
+  # Password reset links (see PasswordResetService).
+  reset:
+    lifetime: 1h
+    interval: 5m
   # Paid plans (see BillingService). With provider `none` nobody can buy and
   # every account is on the free plan. Secrets come from the environment only.
   billing:
