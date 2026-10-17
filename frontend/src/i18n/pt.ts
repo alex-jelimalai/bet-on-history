@@ -566,6 +566,81 @@ export const pt: Messages = {
     lockedLive: 'Em pausa: esta estratégia inclui uma competição que o teu plano não cobre. Nada é apagado e os alertas voltam quando mudares de plano.'
   },
 
+  legal: {
+    back: "Voltar ao PastPitch",
+    updated: (date: string) => 'Última atualização: ' + date + '.',
+    agree: "Ao criar uma conta aceita os {terms} e a {privacy}.",
+    terms: {
+      title: "Termos de serviço",
+      updated: '17/10/2026',
+      sections: [
+        { heading: "O que é o PastPitch", paragraphs: [
+          "O PastPitch é um simulador de apostas de futebol. Permite-lhe testar ideias de apostas com os resultados e as cotações de épocas passadas e avisa-o quando um padrão que segue seria acionado na época atual. No PastPitch não se aposta dinheiro e o PastPitch não é uma casa de apostas.",
+          "Nada no PastPitch é um conselho de apostas. Os resultados passados não preveem os futuros, e uma estratégia que teria ganho numa época passada pode perder na seguinte. Qualquer aposta que faça noutro lado é uma decisão e uma responsabilidade suas."
+        ] },
+        { heading: "Quem pode usar", paragraphs: [
+          "Tem de ter 18 anos ou mais para criar uma conta. Guarde a palavra-passe só para si e escolha uma que não use em mais lado nenhum. É responsável pelo que for feito com a sua conta até nos informar de que foi comprometida."
+        ] },
+        { heading: "A sua conta", paragraphs: [
+          "As estratégias, alertas e definições que cria pertencem-lhe e só lhe são mostradas a si. Podemos suspender ou encerrar uma conta que ataque o serviço, o extraia de forma automatizada, interfira com outras contas ou infrinja a lei, e dir-lhe-emos porquê, salvo se a lei o impedir.",
+          "Pode encerrar a sua conta a qualquer momento escrevendo para support@pastpitch.com. O encerramento apaga as suas estratégias e alertas."
+        ] },
+        { heading: "Os dados", paragraphs: [
+          "Os resultados e as cotações vêm de fontes públicas de terceiros e podem conter erros ou falhas, que corrigimos quando os encontramos. Quando um conjunto de dados é sintético, o site di-lo: os seus jogos, resultados e cotações são gerados e não são reais."
+        ] },
+        { heading: "Planos pagos", paragraphs: [
+          "Os planos pagos são opcionais e alargam as competições que pode usar. Os preços são mostrados na página dos planos antes da compra. Os pagamentos são cobrados pelo nosso fornecedor de pagamentos como vendedor registado, nos seus próprios termos, e pode acrescentar impostos no momento do pagamento. Pode cancelar a qualquer momento; o plano mantém-se ativo até ao fim do período pago. Os reembolsos seguem a política do fornecedor e a lei do consumidor que lhe for aplicável."
+        ] },
+        { heading: "Disponibilidade e alterações", paragraphs: [
+          "Trabalhamos para manter o PastPitch disponível, mas não prometemos que o esteja sempre. As funcionalidades podem mudar ou ser retiradas, e há interrupções breves durante a manutenção e as publicações."
+        ] },
+        { heading: "Responsabilidade", paragraphs: [
+          "O PastPitch é fornecido tal como está. Na medida permitida pela lei, não somos responsáveis por perdas decorrentes da utilização do serviço ou de apostas que faça noutro lado. Nada nestes termos limita direitos que a lei não nos permite limitar."
+        ] },
+        { heading: "Alterações a estes termos", paragraphs: [
+          "Podemos alterar estes termos. A versão em vigor e a sua data estão sempre nesta página, e usar o PastPitch após uma alteração significa que aceita a nova versão."
+        ] },
+        { heading: "Contacto", paragraphs: [
+          "As perguntas sobre estes termos vão para support@pastpitch.com."
+        ] }
+      ]
+    },
+    privacy: {
+      title: "Política de privacidade",
+      updated: '17/10/2026',
+      sections: [
+        { heading: "O que recolhemos", paragraphs: [
+          "Quando cria uma conta guardamos o seu nome, o seu endereço de email e a sua palavra-passe, que é mantida apenas como um hash com sal que não pode ser transformado de volta na palavra-passe. Guardamos também a liga e o clube favoritos que escolhe, as estratégias e alertas ao vivo que cria, o estado do seu plano e os momentos em que aceitou estes termos e confirmou a sua idade.",
+          "Quando usa o site, os nossos servidores registam cada pedido com a hora, o caminho e o seu endereço IP. Estes registos são guardados durante 30 dias e servem para proteger o serviço e corrigir problemas."
+        ] },
+        { heading: "Cookies e armazenamento do navegador", paragraphs: [
+          "O PastPitch define dois cookies: um identifica a sua sessão depois de iniciar sessão e o outro protege os formulários contra pedidos forjados. Nenhum serve para rastreio. As suas escolhas de idioma e tema ficam no armazenamento do seu próprio navegador e nunca saem dele. Não há rastreadores de publicidade nem de análise."
+        ] },
+        { heading: "Porque os usamos", paragraphs: [
+          "Para gerir a sua conta e mostrar-lhe as suas estratégias e alertas; para lhe enviar um email de reposição da palavra-passe quando o pedir; para gerir os planos pagos; para proteger o serviço, por exemplo limitando tentativas repetidas de início de sessão; e para encontrar e corrigir falhas."
+        ] },
+        { heading: "Quem os trata por nós", paragraphs: [
+          "O PastPitch funciona na Amazon Web Services em Frankfurt, na Alemanha, onde os seus dados são guardados. A Cloudflare entrega o site e protege-o, pelo que os seus pedidos passam pela sua rede. O Amazon Simple Email Service envia os nossos emails. Quando compra um plano, o fornecedor de pagamentos, Lemon Squeezy, recebe o seu endereço de email e trata os seus dados de pagamento segundo a sua própria política de privacidade; nós nunca vemos o seu cartão.",
+          "Os resultados e as cotações de futebol no site não são dados pessoais."
+        ] },
+        { heading: "Durante quanto tempo os guardamos", paragraphs: [
+          "Os dados da conta mantêm-se enquanto a conta existir. Os registos de pedidos são apagados ao fim de 30 dias, os links de reposição expiram ao fim de uma hora, e uma sessão termina ao fim de 8 horas, ou de 14 dias se pediu para se manter com sessão iniciada."
+        ] },
+        { heading: "Os seus direitos", paragraphs: [
+          "Pode pedir para ver os dados que temos sobre si, corrigi-los, receber uma cópia ou apagar a sua conta, o que remove também as suas estratégias e alertas. Escreva para support@pastpitch.com e responderemos no prazo de um mês. Se achar que tratámos mal os seus dados, pode também apresentar queixa à autoridade de proteção de dados do sítio onde vive."
+        ] },
+        { heading: "Menores", paragraphs: [
+          "O PastPitch é para adultos. Não guardamos conscientemente dados de menores de 18 anos e apagamos uma conta quando sabemos que o titular é mais novo."
+        ] },
+        { heading: "Alterações a esta política", paragraphs: [
+          "Podemos alterar esta política. A versão em vigor e a sua data estão sempre nesta página."
+        ] },
+        { heading: "Contacto", paragraphs: [
+          "As perguntas sobre os seus dados vão para support@pastpitch.com."
+        ] }
+      ]
+    }
+  },
   football: {
     round: {
       league: (n: number) => 'Jornada ' + n,

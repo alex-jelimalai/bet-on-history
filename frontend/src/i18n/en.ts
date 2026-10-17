@@ -569,6 +569,81 @@ export const en = {
     lockedLive: 'Paused: this strategy names a competition your plan does not cover. Nothing is deleted, and it raises alerts again once you upgrade.'
   },
 
+  legal: {
+    back: 'Back to PastPitch',
+    updated: (date: string) => 'Last updated ' + date + '.',
+    agree: 'By creating an account you accept the {terms} and the {privacy}.',
+    terms: {
+      title: 'Terms of Service',
+      updated: '17/10/2026',
+      sections: [
+        { heading: 'What PastPitch is', paragraphs: [
+          'PastPitch is a football betting simulator. It lets you try betting ideas against the results and prices of past seasons, and it tells you when a pattern you follow would fire in the current season. No money is staked on PastPitch and PastPitch is not a bookmaker.',
+          'Nothing on PastPitch is betting advice. Past results do not predict future ones, and a strategy that would have made money in a past season may lose money in the next. Any bet you place elsewhere is your own decision and your own responsibility.'
+        ] },
+        { heading: 'Who may use it', paragraphs: [
+          'You must be 18 or older to create an account. Keep your password to yourself and choose one you do not use anywhere else. You are responsible for what is done with your account until you tell us it has been compromised.'
+        ] },
+        { heading: 'Your account', paragraphs: [
+          'The strategies, alerts and settings you create belong to you and are shown only to you. We may suspend or close an account that attacks the service, scrapes it, interferes with other accounts or breaks the law, and we will tell you why unless the law prevents it.',
+          'You can close your account at any time by writing to support@pastpitch.com. Closing it deletes your strategies and alerts.'
+        ] },
+        { heading: 'The data', paragraphs: [
+          'Results and prices come from public third-party sources and may contain errors or gaps, which we correct when we find them. Where a dataset is synthetic, the site says so: its fixtures, scores and prices are generated and are not real.'
+        ] },
+        { heading: 'Paid plans', paragraphs: [
+          'Paid plans are optional and extend which competitions you can use. Prices are shown on the plans page before you buy. Payments are taken by our payment provider as the merchant of record, under its own terms, and it may add tax at checkout. You can cancel at any time; the plan stays active until the end of the period you paid for. Refunds follow the provider\'s policy and the consumer law that applies to you.'
+        ] },
+        { heading: 'Availability and changes', paragraphs: [
+          'We work to keep PastPitch available but do not promise that it always will be. Features may change or be withdrawn, and short interruptions happen during maintenance and releases.'
+        ] },
+        { heading: 'Liability', paragraphs: [
+          'PastPitch is provided as it is. To the extent the law allows, we are not liable for losses arising from your use of the service or from bets you place elsewhere. Nothing in these terms limits rights that the law does not let us limit.'
+        ] },
+        { heading: 'Changes to these terms', paragraphs: [
+          'We may change these terms. The current version and its date are always on this page, and using PastPitch after a change means you accept the new version.'
+        ] },
+        { heading: 'Contact', paragraphs: [
+          'Questions about these terms go to support@pastpitch.com.'
+        ] }
+      ]
+    },
+    privacy: {
+      title: 'Privacy Policy',
+      updated: '17/10/2026',
+      sections: [
+        { heading: 'What we collect', paragraphs: [
+          'When you create an account we store your name, your email address and your password, which is kept only as a salted hash that cannot be turned back into the password. We also store the favourite league and club you choose, the strategies and live alerts you create, your plan status, and the times you accepted these terms and confirmed your age.',
+          'When you use the site our servers record each request with its time, path and your IP address. These logs are kept for 30 days and are used to keep the service secure and to fix problems.'
+        ] },
+        { heading: 'Cookies and browser storage', paragraphs: [
+          'PastPitch sets two cookies: one that identifies your session after you sign in, and one that protects forms against forged requests. Neither is used for tracking. Your language and theme choices are kept in your browser\'s own storage and never leave it. There are no advertising or analytics trackers.'
+        ] },
+        { heading: 'Why we use it', paragraphs: [
+          'To run your account and show you your own strategies and alerts; to send you a password reset email when you ask for one; to run paid plans; to protect the service, for example by limiting repeated sign-in attempts; and to find and fix faults.'
+        ] },
+        { heading: 'Who processes it for us', paragraphs: [
+          'PastPitch runs on Amazon Web Services in Frankfurt, Germany, where your data is stored. Cloudflare delivers the site and protects it, so your requests pass through its network. Amazon Simple Email Service sends our email. When you buy a plan, the payment provider, Lemon Squeezy, receives your email address and handles your payment details under its own privacy policy; we never see your card.',
+          'The football results and prices on the site are not personal data.'
+        ] },
+        { heading: 'How long we keep it', paragraphs: [
+          'Account data stays while your account exists. Request logs are deleted after 30 days, password reset links expire after one hour, and a signed-in session ends after 8 hours, or 14 days if you asked to stay signed in.'
+        ] },
+        { heading: 'Your rights', paragraphs: [
+          'You can ask to see the data we hold about you, correct it, receive a copy of it, or have your account deleted, which removes your strategies and alerts as well. Write to support@pastpitch.com and we will answer within a month. If you believe we have handled your data wrongly, you can also complain to the data protection authority where you live.'
+        ] },
+        { heading: 'Children', paragraphs: [
+          'PastPitch is for adults. We do not knowingly keep data about anyone under 18, and we delete an account when we learn its holder is younger.'
+        ] },
+        { heading: 'Changes to this policy', paragraphs: [
+          'We may change this policy. The current version and its date are always on this page.'
+        ] },
+        { heading: 'Contact', paragraphs: [
+          'Questions about your data go to support@pastpitch.com.'
+        ] }
+      ]
+    }
+  },
   football: {
     round: {
       league: (n: number) => 'Matchweek ' + n,

@@ -14,6 +14,7 @@ import { LanguagePicker } from '../components/LanguagePicker';
 import { msgs, useT } from '../i18n';
 import { passwordRules, strength, validateRegistration } from './password';
 import { safeNext } from './safeNext';
+import { AgreeLine, LegalLinks } from '../features/legal/LegalPage';
 
 type View = 'signin' | 'register' | 'reset' | 'newpass';
 
@@ -120,6 +121,7 @@ export function LoginPage({ home = false }: { home?: boolean }) {
         </div>
         <div className="auth-card">{card}</div>
         <p className="auth-foot">{t.auth.foot}</p>
+        <LegalLinks />
       </main>
     </div>
   );
@@ -344,6 +346,7 @@ function Register({ go, synthetic, onDone }: { go: (v: View) => void; synthetic:
           <input type="checkbox" id="reg-terms" checked={f.terms} onChange={(e) => set({ terms: e.target.checked })} {...inv('terms')} />
           <span>{synthetic ? t.auth.termsSynthetic : t.auth.terms}</span>{err('terms')}
         </label>
+        <AgreeLine />
         <button type="submit" className="btn btn-primary btn-auth" disabled={busy}>{busyLabel(busy, t.auth.createAccount)}</button>
       </form>
       <p className="switch-line">{t.auth.haveAccount} <button type="button" className="text-btn" onClick={() => go('signin')}>{t.auth.signIn}</button></p>

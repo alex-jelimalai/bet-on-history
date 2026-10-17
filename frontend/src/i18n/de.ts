@@ -569,6 +569,81 @@ export const de: Messages = {
     lockedLive: 'Pausiert: Diese Strategie enthält einen Wettbewerb, den dein Tarif nicht abdeckt. Nichts wird gelöscht, und die Hinweise kommen nach dem Wechsel zurück.'
   },
 
+  legal: {
+    back: "Zurück zu PastPitch",
+    updated: (date: string) => 'Zuletzt aktualisiert am ' + date + '.',
+    agree: "Mit dem Erstellen eines Kontos akzeptieren Sie die {terms} und die {privacy}.",
+    terms: {
+      title: "Nutzungsbedingungen",
+      updated: '17/10/2026',
+      sections: [
+        { heading: "Was PastPitch ist", paragraphs: [
+          "PastPitch ist ein Fußballwetten-Simulator. Sie können Wettideen an den Ergebnissen und Quoten vergangener Saisons ausprobieren und erfahren, wann ein von Ihnen verfolgtes Muster in der laufenden Saison greifen würde. Auf PastPitch wird kein Geld gesetzt, und PastPitch ist kein Buchmacher.",
+          "Nichts auf PastPitch ist eine Wettempfehlung. Vergangene Ergebnisse sagen künftige nicht voraus, und eine Strategie, die in einer früheren Saison Gewinn gebracht hätte, kann in der nächsten verlieren. Jede Wette, die Sie anderswo platzieren, ist Ihre eigene Entscheidung und Verantwortung."
+        ] },
+        { heading: "Wer den Dienst nutzen darf", paragraphs: [
+          "Sie müssen mindestens 18 Jahre alt sein, um ein Konto zu erstellen. Halten Sie Ihr Passwort geheim und wählen Sie eines, das Sie nirgendwo sonst verwenden. Sie sind für alles verantwortlich, was mit Ihrem Konto geschieht, bis Sie uns mitteilen, dass es kompromittiert wurde."
+        ] },
+        { heading: "Ihr Konto", paragraphs: [
+          "Die Strategien, Benachrichtigungen und Einstellungen, die Sie anlegen, gehören Ihnen und werden nur Ihnen angezeigt. Wir können ein Konto sperren oder schließen, das den Dienst angreift, ihn automatisiert ausliest, andere Konten beeinträchtigt oder gegen Gesetze verstößt, und nennen Ihnen den Grund, sofern das Gesetz es nicht verbietet.",
+          "Sie können Ihr Konto jederzeit schließen, indem Sie an support@pastpitch.com schreiben. Mit der Schließung werden Ihre Strategien und Benachrichtigungen gelöscht."
+        ] },
+        { heading: "Die Daten", paragraphs: [
+          "Ergebnisse und Quoten stammen aus öffentlichen Quellen Dritter und können Fehler oder Lücken enthalten, die wir beheben, sobald wir sie finden. Wo ein Datensatz synthetisch ist, sagt die Seite das: seine Spiele, Ergebnisse und Quoten sind erzeugt und nicht echt."
+        ] },
+        { heading: "Bezahlte Tarife", paragraphs: [
+          "Bezahlte Tarife sind freiwillig und erweitern die Wettbewerbe, die Sie nutzen können. Die Preise stehen vor dem Kauf auf der Tarifseite. Zahlungen nimmt unser Zahlungsanbieter als Händler zu seinen eigenen Bedingungen entgegen und kann beim Bezahlen Steuern hinzufügen. Sie können jederzeit kündigen; der Tarif bleibt bis zum Ende des bezahlten Zeitraums aktiv. Erstattungen richten sich nach den Regeln des Anbieters und dem für Sie geltenden Verbraucherrecht."
+        ] },
+        { heading: "Verfügbarkeit und Änderungen", paragraphs: [
+          "Wir bemühen uns, PastPitch verfügbar zu halten, versprechen aber nicht, dass es immer so ist. Funktionen können sich ändern oder wegfallen, und bei Wartung und Veröffentlichungen kommt es zu kurzen Unterbrechungen."
+        ] },
+        { heading: "Haftung", paragraphs: [
+          "PastPitch wird so bereitgestellt, wie es ist. Soweit gesetzlich zulässig, haften wir nicht für Verluste aus der Nutzung des Dienstes oder aus Wetten, die Sie anderswo platzieren. Nichts in diesen Bedingungen beschränkt Rechte, die wir gesetzlich nicht beschränken dürfen."
+        ] },
+        { heading: "Änderungen dieser Bedingungen", paragraphs: [
+          "Wir können diese Bedingungen ändern. Die aktuelle Fassung und ihr Datum stehen immer auf dieser Seite, und die Nutzung von PastPitch nach einer Änderung bedeutet, dass Sie die neue Fassung akzeptieren."
+        ] },
+        { heading: "Kontakt", paragraphs: [
+          "Fragen zu diesen Bedingungen richten Sie an support@pastpitch.com."
+        ] }
+      ]
+    },
+    privacy: {
+      title: "Datenschutzerklärung",
+      updated: '17/10/2026',
+      sections: [
+        { heading: "Was wir erheben", paragraphs: [
+          "Wenn Sie ein Konto erstellen, speichern wir Ihren Namen, Ihre E-Mail-Adresse und Ihr Passwort, das nur als gesalzener Hash abgelegt wird, der sich nicht in das Passwort zurückverwandeln lässt. Wir speichern außerdem die von Ihnen gewählte Lieblingsliga und den Lieblingsverein, die von Ihnen angelegten Strategien und Live-Benachrichtigungen, den Status Ihres Tarifs und die Zeitpunkte, zu denen Sie diese Bedingungen akzeptiert und Ihr Alter bestätigt haben.",
+          "Wenn Sie die Seite nutzen, protokollieren unsere Server jede Anfrage mit Zeit, Pfad und Ihrer IP-Adresse. Diese Protokolle werden 30 Tage aufbewahrt und dienen der Sicherheit des Dienstes und der Fehlerbehebung."
+        ] },
+        { heading: "Cookies und Browserspeicher", paragraphs: [
+          "PastPitch setzt zwei Cookies: eines erkennt Ihre Sitzung nach der Anmeldung, das andere schützt Formulare vor gefälschten Anfragen. Keines dient dem Tracking. Ihre Sprach- und Designwahl liegt im Speicher Ihres eigenen Browsers und verlässt ihn nie. Es gibt keine Werbe- oder Analyse-Tracker."
+        ] },
+        { heading: "Wofür wir sie nutzen", paragraphs: [
+          "Um Ihr Konto zu führen und Ihnen Ihre eigenen Strategien und Benachrichtigungen zu zeigen; um Ihnen auf Wunsch eine E-Mail zum Zurücksetzen des Passworts zu senden; um bezahlte Tarife abzuwickeln; um den Dienst zu schützen, etwa durch die Begrenzung wiederholter Anmeldeversuche; und um Fehler zu finden und zu beheben."
+        ] },
+        { heading: "Wer sie für uns verarbeitet", paragraphs: [
+          "PastPitch läuft bei Amazon Web Services in Frankfurt, Deutschland, wo Ihre Daten gespeichert werden. Cloudflare liefert die Seite aus und schützt sie, Ihre Anfragen laufen also über dessen Netz. Amazon Simple Email Service versendet unsere E-Mails. Wenn Sie einen Tarif kaufen, erhält der Zahlungsanbieter Lemon Squeezy Ihre E-Mail-Adresse und verarbeitet Ihre Zahlungsdaten nach seiner eigenen Datenschutzerklärung; wir sehen Ihre Karte nie.",
+          "Die Fußballergebnisse und Quoten auf der Seite sind keine personenbezogenen Daten."
+        ] },
+        { heading: "Wie lange wir sie aufbewahren", paragraphs: [
+          "Kontodaten bleiben, solange das Konto besteht. Anfrageprotokolle werden nach 30 Tagen gelöscht, Links zum Zurücksetzen laufen nach einer Stunde ab, und eine Sitzung endet nach 8 Stunden oder nach 14 Tagen, wenn Sie angemeldet bleiben wollten."
+        ] },
+        { heading: "Ihre Rechte", paragraphs: [
+          "Sie können verlangen, die Daten einzusehen, die wir über Sie haben, sie zu berichtigen, eine Kopie zu erhalten oder Ihr Konto löschen zu lassen, womit auch Ihre Strategien und Benachrichtigungen entfernt werden. Schreiben Sie an support@pastpitch.com, wir antworten innerhalb eines Monats. Wenn Sie meinen, dass wir Ihre Daten falsch behandelt haben, können Sie sich auch an die Datenschutzbehörde Ihres Wohnorts wenden."
+        ] },
+        { heading: "Kinder", paragraphs: [
+          "PastPitch ist für Erwachsene. Wir speichern wissentlich keine Daten über Personen unter 18 Jahren und löschen ein Konto, sobald wir erfahren, dass der Inhaber jünger ist."
+        ] },
+        { heading: "Änderungen dieser Erklärung", paragraphs: [
+          "Wir können diese Erklärung ändern. Die aktuelle Fassung und ihr Datum stehen immer auf dieser Seite."
+        ] },
+        { heading: "Kontakt", paragraphs: [
+          "Fragen zu Ihren Daten richten Sie an support@pastpitch.com."
+        ] }
+      ]
+    }
+  },
   football: {
     round: {
       league: (n: number) => n + '. Spieltag',

@@ -76,6 +76,9 @@ class ApiIT {
     var script = new Browser(mvc).get(m.group());
     assertThat(script.status()).as(m.group()).isEqualTo(200);
     assertThat(script.contentType()).contains("javascript");
+    for (String page : List.of("/terms", "/privacy", "/reset", "/plans")) {
+      assertThat(new Browser(mvc).get(page).status()).as(page).isEqualTo(200);
+    }
     assertThat(new Browser(mvc).get("/no-such-page").status()).isEqualTo(404);
     assertThat(new Browser(mvc).get("/assets/no-such-file.js").status()).isEqualTo(404);
   }

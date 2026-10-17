@@ -22,7 +22,7 @@ public class SpaController {
 
   private static final Resource NOT_FOUND = new ClassPathResource("META-INF/resources/404.html");
 
-  @GetMapping({"/", "/login", "/reset", "/plans"})
+  @GetMapping({"/", "/login", "/reset", "/plans", "/terms", "/privacy"})
   String index() { return "forward:/index.html"; }
 
   /* The first segment decides: api and actuator keep their JSON errors, and

@@ -1,0 +1,128 @@
+# Plan steps 46 and 47: alerts, alarms and weekly patching.
+#
+#   aws cloudformation deploy --profile pastpitch --stack-name boh-operations \
+#     --template-file deploy/aws/operations.yml \
+#     --parameter-overrides AlertEmail=you@example.com
+#
+# One SNS topic carries every alert to the address given; the subscription
+# must be confirmed from the email AWS sends. The alarms watch the database's
+# CPU and free storage and the server's own status check. Patching is an SSM
+# maintenance window every Sunday that installs the default Amazon Linux
+# 2023 baseline on instances tagged app=boh and reboots if needed; RDS
+# applies minor versions in its own window (database.yml).
+#
+# The external uptime check (step 46) is not here: it needs an account with
+# a monitoring service outside AWS, so it is set up by hand.
+AWSTemplateFormatVersion: '2010-09-09'
+Description: PastPitch operations (alerts, alarms, weekly patching)
+
+Parameters:
+  AlertEmail:
+    Type: String
+    Description: Where alarms are sent; confirm the subscription email
+
+Resources:
+  Alerts:
+    Type: AWS::SNS::Topic
+    Properties:
+      TopicName: boh-alerts
+      Subscription:
+        - { Protocol: email, Endpoint: !Ref AlertEmail }
+
+  DatabaseCpuHigh:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: boh-db-cpu-high
+      AlarmDescription: PastPitch database CPU above 80% for 15 minutes
+      Namespace: AWS/RDS
+      MetricName: CPUUtilization
+      Dimensions: [{ Name: DBInstanceIdentifier, Value: boh }]
+      Statistic: Average
+      Period: 300
+      EvaluationPeriods: 3
+      Threshold: 80
+      ComparisonOperator: GreaterThanThreshold
+      AlarmActions: [!Ref Alerts]
+      OKActions: [!Ref Alerts]
+      TreatMissingData: notBreaching
+
+  DatabaseStorageLow:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: boh-db-storage-low
+      AlarmDescription: PastPitch database under 2 GB free (it grows to 50 GB on its own, so this means growth stopped)
+      Namespace: AWS/RDS
+      MetricName: FreeStorageSpace
+      Dimensions: [{ Name: DBInstanceIdentifier, Value: boh }]
+      Statistic: Minimum
+      Period: 300
+      EvaluationPeriods: 2
+      Threshold: 2147483648
+      ComparisonOperator: LessThanThreshold
+      AlarmActions: [!Ref Alerts]
+      OKActions: [!Ref Alerts]
+      TreatMissingData: notBreaching
+
+  # The instance's own health (the system check is covered by server.yml,
+  # which recovers it). Three failed checks reboot it and send an alert.
+  ServerInstanceCheckFailed:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmName: boh-server-instance-check
+      AlarmDescription: PastPitch server failed its instance status check; rebooted
+      Namespace: AWS/EC2
+      MetricName: StatusCheckFailed_Instance
+      Dimensions: [{ Name: InstanceId, Value: !ImportValue boh-instance-id }]
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 3
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      AlarmActions:
+        - !Sub 'arn:aws:automate:${AWS::Region}:ec2:reboot'
+        - !Ref Alerts
+      OKActions: [!Ref Alerts]
+
+  # Weekly patching: Sunday 04:00 UTC, after the database's window.
+  PatchWindow:
+    Type: AWS::SSM::MaintenanceWindow
+    Properties:
+      Name: boh-weekly-patching
+      Description: Install the Amazon Linux 2023 baseline on the PastPitch server
+      Schedule: cron(0 4 ? * SUN *)
+      ScheduleTimezone: UTC
+      Duration: 2
+      Cutoff: 1
+      AllowUnassociatedTargets: false
+
+  PatchTarget:
+    Type: AWS::SSM::MaintenanceWindowTarget
+    Properties:
+      WindowId: !Ref PatchWindow
+      Name: boh-server
+      ResourceType: INSTANCE
+      Targets:
+        - { Key: tag:app, Values: [boh] }
+
+  PatchTask:
+    Type: AWS::SSM::MaintenanceWindowTask
+    Properties:
+      WindowId: !Ref PatchWindow
+      Name: install-patches
+      TaskType: RUN_COMMAND
+      TaskArn: AWS-RunPatchBaseline
+      Priority: 1
+      MaxConcurrency: '1'
+      MaxErrors: '1'
+      Targets:
+        - { Key: WindowTargetIds, Values: [!Ref PatchTarget] }
+      TaskInvocationParameters:
+        MaintenanceWindowRunCommandParameters:
+          Parameters:
+            Operation: [Install]
+            RebootOption: [RebootIfNeeded]
+          TimeoutSeconds: 3600
+
+Outputs:
+  AlertsTopic:
+    Value: !Ref Alerts

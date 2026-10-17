@@ -570,6 +570,81 @@ export const ro: Messages = {
     lockedLive: 'În pauză: strategia include o competiție pe care abonamentul tău nu o acoperă. Nu se șterge nimic, iar alertele revin după ce treci la plătit.'
   },
 
+  legal: {
+    back: "Înapoi la PastPitch",
+    updated: (date: string) => 'Ultima actualizare: ' + date + '.',
+    agree: "Creând un cont, accepți {terms} și {privacy}.",
+    terms: {
+      title: "Termeni și condiții",
+      updated: '17/10/2026',
+      sections: [
+        { heading: "Ce este PastPitch", paragraphs: [
+          "PastPitch este un simulator de pariuri pe fotbal. Îți permite să testezi idei de pariere pe rezultatele și cotele sezoanelor trecute și te anunță când un tipar pe care îl urmărești s-ar activa în sezonul curent. Pe PastPitch nu se mizează bani, iar PastPitch nu este o casă de pariuri.",
+          "Nimic de pe PastPitch nu este un sfat de pariere. Rezultatele trecute nu le prezic pe cele viitoare, iar o strategie care ar fi adus profit într-un sezon trecut poate pierde bani în următorul. Orice pariu pe care îl plasezi în altă parte este decizia și responsabilitatea ta."
+        ] },
+        { heading: "Cine poate folosi serviciul", paragraphs: [
+          "Trebuie să ai cel puțin 18 ani pentru a-ți crea un cont. Păstrează-ți parola pentru tine și alege una pe care nu o folosești nicăieri altundeva. Ești responsabil pentru ce se face cu contul tău până ne anunți că a fost compromis."
+        ] },
+        { heading: "Contul tău", paragraphs: [
+          "Strategiile, alertele și setările pe care le creezi îți aparțin și îți sunt afișate doar ție. Putem suspenda sau închide un cont care atacă serviciul, îl extrage automat, interferează cu alte conturi sau încalcă legea și îți vom spune motivul, dacă legea nu ne împiedică.",
+          "Îți poți închide contul oricând scriind la support@pastpitch.com. Închiderea lui șterge strategiile și alertele tale."
+        ] },
+        { heading: "Datele", paragraphs: [
+          "Rezultatele și cotele provin din surse publice terțe și pot conține erori sau lipsuri, pe care le corectăm când le găsim. Acolo unde un set de date este sintetic, site-ul o spune: meciurile, scorurile și cotele lui sunt generate și nu sunt reale."
+        ] },
+        { heading: "Planuri plătite", paragraphs: [
+          "Planurile plătite sunt opționale și extind competițiile pe care le poți folosi. Prețurile sunt afișate pe pagina planurilor înainte de cumpărare. Plățile sunt încasate de furnizorul nostru de plăți, în calitate de comerciant înregistrat, conform propriilor lui condiții, și poate adăuga taxe la finalizarea comenzii. Poți anula oricând; planul rămâne activ până la sfârșitul perioadei plătite. Rambursările urmează politica furnizorului și legislația de protecție a consumatorului care ți se aplică."
+        ] },
+        { heading: "Disponibilitate și modificări", paragraphs: [
+          "Ne străduim să menținem PastPitch disponibil, dar nu promitem că va fi mereu. Funcțiile se pot schimba sau pot fi retrase, iar întreruperi scurte apar în timpul mentenanței și al lansărilor."
+        ] },
+        { heading: "Răspundere", paragraphs: [
+          "PastPitch este oferit așa cum este. În măsura permisă de lege, nu răspundem pentru pierderile rezultate din folosirea serviciului sau din pariurile plasate în altă parte. Nimic din acești termeni nu limitează drepturile pe care legea nu ne permite să le limităm."
+        ] },
+        { heading: "Modificarea acestor termeni", paragraphs: [
+          "Putem modifica acești termeni. Versiunea curentă și data ei sunt întotdeauna pe această pagină, iar folosirea PastPitch după o modificare înseamnă că accepți noua versiune."
+        ] },
+        { heading: "Date de contact", paragraphs: [
+          "Întrebările despre acești termeni se trimit la support@pastpitch.com."
+        ] }
+      ]
+    },
+    privacy: {
+      title: "Politica de confidențialitate",
+      updated: '17/10/2026',
+      sections: [
+        { heading: "Ce colectăm", paragraphs: [
+          "Când îți creezi un cont stocăm numele, adresa de email și parola, păstrată doar ca hash cu sare, care nu poate fi transformat înapoi în parolă. Stocăm și liga și clubul favorit pe care le alegi, strategiile și alertele live pe care le creezi, starea planului tău și momentele în care ai acceptat acești termeni și ți-ai confirmat vârsta.",
+          "Când folosești site-ul, serverele noastre înregistrează fiecare cerere cu ora, calea și adresa ta IP. Aceste jurnale sunt păstrate 30 de zile și sunt folosite pentru securitatea serviciului și pentru remedierea problemelor."
+        ] },
+        { heading: "Cookie-uri și stocare în browser", paragraphs: [
+          "PastPitch setează două cookie-uri: unul care îți identifică sesiunea după autentificare și unul care protejează formularele împotriva cererilor falsificate. Niciunul nu este folosit pentru urmărire. Limba și tema alese sunt păstrate în stocarea propriului tău browser și nu îl părăsesc niciodată. Nu există instrumente de publicitate sau de analiză."
+        ] },
+        { heading: "De ce le folosim", paragraphs: [
+          "Pentru a-ți administra contul și a-ți afișa strategiile și alertele; pentru a-ți trimite un email de resetare a parolei când îl ceri; pentru planurile plătite; pentru a proteja serviciul, de exemplu limitând încercările repetate de autentificare; și pentru a găsi și remedia defecte."
+        ] },
+        { heading: "Cine le prelucrează pentru noi", paragraphs: [
+          "PastPitch rulează pe Amazon Web Services în Frankfurt, Germania, unde sunt stocate datele tale. Cloudflare livrează site-ul și îl protejează, așa că cererile tale trec prin rețeaua sa. Amazon Simple Email Service trimite emailurile noastre. Când cumperi un plan, furnizorul de plăți, Lemon Squeezy, primește adresa ta de email și gestionează datele de plată conform propriei politici de confidențialitate; noi nu îți vedem niciodată cardul.",
+          "Rezultatele și cotele de fotbal de pe site nu sunt date personale."
+        ] },
+        { heading: "Cât timp le păstrăm", paragraphs: [
+          "Datele contului rămân cât timp există contul. Jurnalele de cereri sunt șterse după 30 de zile, linkurile de resetare a parolei expiră după o oră, iar o sesiune se încheie după 8 ore sau după 14 zile dacă ai cerut să rămâi autentificat."
+        ] },
+        { heading: "Drepturile tale", paragraphs: [
+          "Poți cere să vezi datele pe care le deținem despre tine, să le corectezi, să primești o copie a lor sau să îți ștergem contul, ceea ce elimină și strategiile și alertele tale. Scrie la support@pastpitch.com și îți răspundem în cel mult o lună. Dacă crezi că ți-am prelucrat datele greșit, te poți plânge și autorității de protecție a datelor din țara ta."
+        ] },
+        { heading: "Copii", paragraphs: [
+          "PastPitch este pentru adulți. Nu păstrăm cu bună știință date despre persoane sub 18 ani și ștergem un cont când aflăm că titularul este mai tânăr."
+        ] },
+        { heading: "Modificarea acestei politici", paragraphs: [
+          "Putem modifica această politică. Versiunea curentă și data ei sunt întotdeauna pe această pagină."
+        ] },
+        { heading: "Date de contact", paragraphs: [
+          "Întrebările despre datele tale se trimit la support@pastpitch.com."
+        ] }
+      ]
+    }
+  },
   football: {
     round: {
       league: (n: number) => 'Etapa ' + n,
