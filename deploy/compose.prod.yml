@@ -56,7 +56,6 @@ services:
         awslogs-region: ${AWS_REGION:?}
         awslogs-group: /boh/prod
         awslogs-stream: web
-        awslogs-create-group: "true"
 
   admin:
     <<: *hardened
@@ -88,7 +87,6 @@ services:
         awslogs-region: ${AWS_REGION:?}
         awslogs-group: /boh/prod
         awslogs-stream: admin
-        awslogs-create-group: "true"
 
   cloudflared:
     <<: *hardened
@@ -114,7 +112,6 @@ services:
         awslogs-region: ${AWS_REGION:?}
         awslogs-group: /boh/prod
         awslogs-stream: cloudflared
-        awslogs-create-group: "true"
 
 volumes:
   admin-tmp:

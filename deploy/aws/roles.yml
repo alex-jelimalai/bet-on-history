@@ -1,0 +1,149 @@
+# Plan steps 22 and 23: the two IAM roles.
+#
+#   aws cloudformation deploy --profile pastpitch --stack-name boh-roles \
+#     --template-file deploy/aws/roles.yml --capabilities CAPABILITY_NAMED_IAM
+#
+# boh-ec2 is what the server runs as: SSM access, pulling the two images,
+# reading /boh/prod/* parameters, writing the log group, reading the deploy
+# bucket and sending reset email. boh-deploy is what GitHub Actions assumes
+# through OIDC, from this repository's main branch only: pushing the two
+# images, uploading deploy files and running the deploy command on the
+# instance tagged app=boh. Neither can do anything outside its list.
+AWSTemplateFormatVersion: '2010-09-09'
+Description: PastPitch roles (server instance role, GitHub deploy role)
+
+Parameters:
+  GitHubRepository:
+    Type: String
+    Default: alex-jelimalai/bet-on-history
+  SenderDomain:
+    Type: String
+    Default: pastpitch.com
+    Description: The SES identity the server may send from
+
+Resources:
+  # Lets AWS trust GitHub's OIDC tokens. AWS checks GitHub's certificate
+  # against its own trusted roots now, so the thumbprints are a formality.
+  GitHubOidc:
+    Type: AWS::IAM::OIDCProvider
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList: [sts.amazonaws.com]
+      ThumbprintList: [6938fd4d98bab03faadb97b34396831e3780aea1, 1c58a3a8518e8759bf075b76b750d4f2df264fcd]
+
+  ServerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: boh-ec2
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Service: ec2.amazonaws.com }
+            Action: sts:AssumeRole
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore
+      Policies:
+        - PolicyName: boh-server
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: PullImages
+                Effect: Allow
+                Action: [ecr:BatchGetImage, ecr:GetDownloadUrlForLayer, ecr:BatchCheckLayerAvailability]
+                Resource: [!ImportValue boh-backend-repo-arn, !ImportValue boh-admin-repo-arn]
+              - Sid: EcrLogin
+                Effect: Allow
+                Action: ecr:GetAuthorizationToken
+                Resource: '*'
+              - Sid: ReadParameters
+                Effect: Allow
+                Action: [ssm:GetParametersByPath, ssm:GetParameters, ssm:GetParameter]
+                Resource: !Sub arn:aws:ssm:${AWS::Region}:${AWS::AccountId}:parameter/boh/prod/*
+              - Sid: WriteLogs
+                Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents, logs:DescribeLogStreams]
+                Resource: !Sub
+                  - '${Arn}:*'
+                  - { Arn: !ImportValue boh-log-group-arn }
+              - Sid: ReadDeployFiles
+                Effect: Allow
+                Action: s3:GetObject
+                Resource: !Sub
+                  - 'arn:aws:s3:::${Bucket}/*'
+                  - { Bucket: !ImportValue boh-deploy-bucket }
+              - Sid: ListDeployFiles
+                Effect: Allow
+                Action: s3:ListBucket
+                Resource: !Sub
+                  - 'arn:aws:s3:::${Bucket}'
+                  - { Bucket: !ImportValue boh-deploy-bucket }
+              - Sid: SendResetEmail
+                Effect: Allow
+                Action: ses:SendEmail
+                Resource: !Sub arn:aws:ses:${AWS::Region}:${AWS::AccountId}:identity/${SenderDomain}
+
+  ServerInstanceProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      InstanceProfileName: boh-ec2
+      Roles: [!Ref ServerRole]
+
+  DeployRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: boh-deploy
+      # Only a workflow running on this repository's main branch can assume
+      # it: a fork, a pull request or another branch gets a different `sub`.
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal: { Federated: !Ref GitHubOidc }
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                token.actions.githubusercontent.com:sub: !Sub repo:${GitHubRepository}:ref:refs/heads/main
+      Policies:
+        - PolicyName: boh-deploy
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Sid: PushImages
+                Effect: Allow
+                Action: [ecr:BatchCheckLayerAvailability, ecr:InitiateLayerUpload, ecr:UploadLayerPart,
+                         ecr:CompleteLayerUpload, ecr:PutImage, ecr:BatchGetImage, ecr:GetDownloadUrlForLayer]
+                Resource: [!ImportValue boh-backend-repo-arn, !ImportValue boh-admin-repo-arn]
+              - Sid: EcrLogin
+                Effect: Allow
+                Action: ecr:GetAuthorizationToken
+                Resource: '*'
+              - Sid: UploadDeployFiles
+                Effect: Allow
+                Action: s3:PutObject
+                Resource: !Sub
+                  - 'arn:aws:s3:::${Bucket}/*'
+                  - { Bucket: !ImportValue boh-deploy-bucket }
+              - Sid: RunDeployOnTheServer
+                Effect: Allow
+                Action: ssm:SendCommand
+                Resource: !Sub arn:aws:ec2:${AWS::Region}:${AWS::AccountId}:instance/*
+                Condition:
+                  StringEquals: { ssm:resourceTag/app: boh }
+              - Sid: RunShellScriptDocument
+                Effect: Allow
+                Action: ssm:SendCommand
+                Resource: !Sub arn:aws:ssm:${AWS::Region}::document/AWS-RunShellScript
+              - Sid: ReadCommandResult
+                Effect: Allow
+                Action: [ssm:GetCommandInvocation, ssm:ListCommands, ssm:ListCommandInvocations]
+                Resource: '*'
+
+Outputs:
+  DeployRoleArn:
+    Description: AWS_DEPLOY_ROLE_ARN for the GitHub repository variables
+    Value: !GetAtt DeployRole.Arn
+  InstanceProfile:
+    Value: !Ref ServerInstanceProfile
+    Export: { Name: boh-instance-profile }
