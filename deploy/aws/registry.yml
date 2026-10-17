@@ -1,0 +1,98 @@
+# Plan step 20, plus the two stores the deploy path needs: the ECR
+# repositories for the images, the S3 bucket the pipeline puts deploy/ in
+# for each build, and the log group the containers write to.
+#
+#   aws cloudformation deploy --profile pastpitch --stack-name boh-registry \
+#     --template-file deploy/aws/registry.yml
+AWSTemplateFormatVersion: '2010-09-09'
+Description: PastPitch registry (ECR repositories, deploy bucket, log group)
+
+Resources:
+  # Images are tagged with the git sha and a tag can never be repointed, so
+  # what the server pulls for a sha is what the pipeline built for it. Basic
+  # scanning on push is free. The lifecycle rule keeps the last 15 builds for
+  # rollbacks and drops untagged leftovers after a day.
+  BackendRepository:
+    Type: AWS::ECR::Repository
+    Properties:
+      RepositoryName: boh-backend
+      ImageTagMutability: IMMUTABLE
+      ImageScanningConfiguration: { ScanOnPush: true }
+      LifecyclePolicy:
+        LifecyclePolicyText: !Ref LifecycleRules
+
+  AdminRepository:
+    Type: AWS::ECR::Repository
+    Properties:
+      RepositoryName: boh-admin
+      ImageTagMutability: IMMUTABLE
+      ImageScanningConfiguration: { ScanOnPush: true }
+      LifecyclePolicy:
+        LifecyclePolicyText: !Ref LifecycleRules
+
+  # deploy/compose.prod.yml and deploy/deploy.sh for each build, under its
+  # sha. Private, encrypted, TLS only, and tidied after 180 days: ECR keeps
+  # fewer builds than that, so nothing older is deployable anyway.
+  DeployBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketName: !Sub boh-deploy-${AWS::AccountId}
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault: { SSEAlgorithm: AES256 }
+      LifecycleConfiguration:
+        Rules:
+          - { Id: expire-old-releases, Status: Enabled, ExpirationInDays: 180 }
+
+  DeployBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref DeployBucket
+      PolicyDocument:
+        Statement:
+          - Sid: TlsOnly
+            Effect: Deny
+            Principal: '*'
+            Action: s3:*
+            Resource: [!GetAtt DeployBucket.Arn, !Sub '${DeployBucket.Arn}/*']
+            Condition: { Bool: { aws:SecureTransport: false } }
+
+  # Created here, with its retention, so the containers' awslogs driver finds
+  # it rather than creating one that keeps logs forever.
+  LogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: /boh/prod
+      RetentionInDays: 30
+
+Parameters:
+  LifecycleRules:
+    Type: String
+    Description: ECR lifecycle policy shared by both repositories
+    Default: >-
+      {"rules":[
+        {"rulePriority":1,"description":"untagged leftovers",
+         "selection":{"tagStatus":"untagged","countType":"sinceImagePushed","countUnit":"days","countNumber":1},
+         "action":{"type":"expire"}},
+        {"rulePriority":2,"description":"keep the last 15 builds",
+         "selection":{"tagStatus":"any","countType":"imageCountMoreThan","countNumber":15},
+         "action":{"type":"expire"}}]}
+
+Outputs:
+  DeployBucket:
+    Value: !Ref DeployBucket
+    Export: { Name: boh-deploy-bucket }
+  BackendRepositoryArn:
+    Value: !GetAtt BackendRepository.Arn
+    Export: { Name: boh-backend-repo-arn }
+  AdminRepositoryArn:
+    Value: !GetAtt AdminRepository.Arn
+    Export: { Name: boh-admin-repo-arn }
+  LogGroupArn:
+    Value: !GetAtt LogGroup.Arn
+    Export: { Name: boh-log-group-arn }
