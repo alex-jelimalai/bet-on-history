@@ -1,0 +1,4 @@
+# The image takes only the built jar. Keep sources, tests and the frontend's
+# node tree out of the build context.
+*
+!target/boh-backend-*.jar
