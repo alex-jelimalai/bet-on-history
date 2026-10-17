@@ -9,6 +9,9 @@ import com.betonhistory.engine.Backtester;
 import com.betonhistory.engine.Pattern;
 import com.betonhistory.engine.Scope;
 import java.io.IOException;
+import org.springframework.core.io.ClassPathResource;
+import org.junit.jupiter.api.Assumptions;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.time.Instant;
 import java.util.List;
@@ -60,6 +63,21 @@ class ApiIT {
         "password", PASSWORD, "adult", true, "terms", true, "favCompetition", "EPL", "favTeam", "northfield"));
     assertThat(r.status()).as(r.raw()).isEqualTo(201);
     return b.csrf();
+  }
+
+  /* Only meaningful with the frontend packaged (not under -DskipFrontend). */
+  @Test
+  void theBuiltBundleIsServedAndUnknownPagesAreNot() throws Exception {
+    var index = new ClassPathResource("META-INF/resources/index.html");
+    Assumptions.assumeTrue(index.exists(), "frontend not packaged");
+    String html = index.getContentAsString(StandardCharsets.UTF_8);
+    java.util.regex.Matcher m = java.util.regex.Pattern.compile("/assets/[^\"]+\\.js").matcher(html);
+    assertThat(m.find()).as("index.html names its script").isTrue();
+    var script = new Browser(mvc).get(m.group());
+    assertThat(script.status()).as(m.group()).isEqualTo(200);
+    assertThat(script.contentType()).contains("javascript");
+    assertThat(new Browser(mvc).get("/no-such-page").status()).isEqualTo(404);
+    assertThat(new Browser(mvc).get("/assets/no-such-file.js").status()).isEqualTo(404);
   }
 
   @Test

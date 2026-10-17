@@ -25,7 +25,9 @@ public class SpaController {
   @GetMapping({"/", "/login", "/reset", "/plans"})
   String index() { return "forward:/index.html"; }
 
-  @GetMapping({"/{page:^(?!api$|actuator$)[^.]*$}", "/{page:^(?!api$|actuator$)[^.]*$}/**"})
+  /* The first segment decides: api and actuator keep their JSON errors, and
+     assets holds the built bundle, served by the static handler. */
+  @GetMapping({"/{page:^(?!api$|actuator$|assets$)[^.]*$}", "/{page:^(?!api$|actuator$|assets$)[^.]*$}/**"})
   ResponseEntity<Resource> missing() {
     var res = ResponseEntity.status(HttpStatus.NOT_FOUND);
     /* The page is packaged with the frontend, absent from -DskipFrontend builds. */

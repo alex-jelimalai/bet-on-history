@@ -21,7 +21,8 @@ import tools.jackson.databind.json.JsonMapper;
  */
 final class Browser {
 
-  record Response(int status, JsonNode body, String raw) {}
+  /** body is parsed only for JSON answers; a page or a script leaves it null. */
+  record Response(int status, JsonNode body, String raw, String contentType) {}
 
   private static final JsonMapper JSON = JsonMapper.builder().build();
   private final MockMvc mvc;
@@ -68,7 +69,9 @@ final class Browser {
       MockHttpServletResponse res = result.getResponse();
       for (String header : res.getHeaders("Set-Cookie")) keep(header);
       String raw = res.getContentAsString();
-      return new Response(res.getStatus(), raw.isBlank() ? null : JSON.readTree(raw), raw);
+      String type = res.getContentType() == null ? "" : res.getContentType();
+      JsonNode json = raw.isBlank() || !type.contains("json") ? null : JSON.readTree(raw);
+      return new Response(res.getStatus(), json, raw, type);
     } catch (Exception e) {
       throw new IllegalStateException(e);
     }
