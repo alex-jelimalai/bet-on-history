@@ -51,8 +51,12 @@ public record MatchFile(Name name, League league, List<Match> matches, List<Stri
 
   public record Prices(double home, double draw, double away, Double over25, Double under25) {}
 
-  /** @param round the matchweek, which the files do not carry; see {@link #withRounds} */
-  public record Match(int line, LocalDate date, Instant kickoff, int round, String home, String away,
+  /**
+   * @param round   the matchweek, which the files do not carry; see {@link #withRounds}
+   * @param meeting 1 for the season's first game between these two clubs this
+   *                way round, 2 for the next (play-offs, the Scottish split)
+   */
+  public record Match(int line, LocalDate date, Instant kickoff, int round, int meeting, String home, String away,
       Integer homeGoals, Integer awayGoals, Map<String, Prices> prices) {
     public boolean played() { return homeGoals != null; }
   }
@@ -130,14 +134,15 @@ public record MatchFile(Name name, League league, List<Match> matches, List<Stri
 
   /**
    * This file's games plus those in `upcoming` not already here. A club pair
-   * is one game, as it is for the loader, so a game that has been played
-   * keeps its result rather than reappearing as upcoming.
+   * on a day is one game, so a game played today keeps its result rather
+   * than reappearing as upcoming, while a later meeting of the same two
+   * clubs (a play-off) is its own game.
    */
   public MatchFile plus(MatchFile upcoming) {
-    Set<String> pairs = new HashSet<>();
-    matches.forEach(m -> pairs.add(teamCode(m.home()) + " " + teamCode(m.away())));
+    Set<String> games = new HashSet<>();
+    matches.forEach(m -> games.add(pairing(m) + " " + m.date()));
     List<Match> all = new ArrayList<>(matches);
-    upcoming.matches().stream().filter(m -> !pairs.contains(teamCode(m.home()) + " " + teamCode(m.away()))).forEach(all::add);
+    upcoming.matches().stream().filter(m -> !games.contains(pairing(m) + " " + m.date())).forEach(all::add);
     List<String> notes = new ArrayList<>(warnings);
     notes.addAll(upcoming.warnings());
     return new MatchFile(new Name(name.file() + " + " + upcoming.name().file(), name.league(), name.startYear()), league,
@@ -152,7 +157,7 @@ public record MatchFile(Name name, League league, List<Match> matches, List<Stri
    */
   public static Match game(Instant kickoff, String home, String away, Integer homeGoals, Integer awayGoals,
       Map<String, Prices> prices) {
-    return new Match(0, null, kickoff, 0, home, away, homeGoals, awayGoals, prices == null ? Map.of() : prices);
+    return new Match(0, null, kickoff, 0, 0, home, away, homeGoals, awayGoals, prices == null ? Map.of() : prices);
   }
 
   /**
@@ -178,7 +183,7 @@ public record MatchFile(Name name, League league, List<Match> matches, List<Stri
       }
       LocalDate day = m.kickoff().atZone(league.zone()).toLocalDate();
       checks.date(day, day.format(DATE), bad);
-      checks.clubs(m.home() == null ? "" : m.home().strip(), m.away() == null ? "" : m.away().strip(), bad);
+      checks.clubs(m.home() == null ? "" : m.home().strip(), m.away() == null ? "" : m.away().strip(), day, bad);
       checks.score(m.homeGoals(), m.awayGoals(), bad);
       Map<String, Prices> prices = new LinkedHashMap<>();
       for (var e : m.prices().entrySet()) {
@@ -193,7 +198,7 @@ public record MatchFile(Name name, League league, List<Match> matches, List<Stri
         }
       }
       if (problems.size() == before) {
-        out.add(new Match(i + 1, day, m.kickoff(), 0, m.home().strip(), m.away().strip(), m.homeGoals(), m.awayGoals(), prices));
+        out.add(new Match(i + 1, day, m.kickoff(), 0, 0, m.home().strip(), m.away().strip(), m.homeGoals(), m.awayGoals(), prices));
       }
     }
     if (!problems.isEmpty()) throw new LoadException(name.file(), problems);
@@ -205,7 +210,7 @@ public record MatchFile(Name name, League league, List<Match> matches, List<Stri
    * way. The new names are checked again, since two may now clash.
    */
   public MatchFile renamed(UnaryOperator<String> club) {
-    List<Match> games = matches.stream().map(m -> new Match(m.line(), m.date(), m.kickoff(), 0, club.apply(m.home()),
+    List<Match> games = matches.stream().map(m -> new Match(m.line(), m.date(), m.kickoff(), 0, 0, club.apply(m.home()),
         club.apply(m.away()), m.homeGoals(), m.awayGoals(), m.prices())).toList();
     MatchFile out = of(name, league, games);
     List<String> notes = new ArrayList<>(warnings);
@@ -262,7 +267,7 @@ public record MatchFile(Name name, League league, List<Match> matches, List<Stri
 
       String homeName = r.get(home);
       String awayName = r.get(away);
-      checks.clubs(homeName, awayName, bad);
+      checks.clubs(homeName, awayName, day, bad);
 
       Integer hg = goals(r.get(homeGoals), bad);
       Integer ag = goals(r.get(awayGoals), bad);
@@ -284,7 +289,7 @@ public record MatchFile(Name name, League league, List<Match> matches, List<Stri
       }
 
       if (problems.size() == before) {
-        matches.add(new Match(r.line(), day, ZonedDateTime.of(day, kickoff, league.zone()).toInstant(), 0,
+        matches.add(new Match(r.line(), day, ZonedDateTime.of(day, kickoff, league.zone()).toInstant(), 0, 0,
             homeName, awayName, hg, ag, prices));
       }
     }
@@ -303,7 +308,8 @@ public record MatchFile(Name name, League league, List<Match> matches, List<Stri
     private final Name name;
     private final LocalDate earliest;
     private final LocalDate latest;
-    private final Set<String> pairs = new HashSet<>();
+    /** Pairing and day: the same two clubs may meet again later (play-offs), never twice on one day. */
+    private final Set<String> games = new HashSet<>();
     private final Map<String, String> codes = new HashMap<>();
 
     Checks(Name name) {
@@ -316,12 +322,12 @@ public record MatchFile(Name name, League league, List<Match> matches, List<Stri
       if (day.isBefore(earliest) || day.isAfter(latest)) bad.accept("date " + shown + " is outside season " + name.season());
     }
 
-    void clubs(String home, String away, Consumer<String> bad) {
+    void clubs(String home, String away, LocalDate day, Consumer<String> bad) {
       String homeCode = club(home, "home", codes, bad);
       String awayCode = club(away, "away", codes, bad);
       if (homeCode != null && homeCode.equals(awayCode)) bad.accept("a club cannot play itself");
-      else if (homeCode != null && awayCode != null && !pairs.add(homeCode + " " + awayCode)) {
-        bad.accept(home + " v " + away + " appears twice");
+      else if (homeCode != null && awayCode != null && day != null && !games.add(homeCode + " " + awayCode + " " + day)) {
+        bad.accept(home + " v " + away + " appears twice on " + day.format(DATE));
       }
     }
 
@@ -345,17 +351,25 @@ public record MatchFile(Name name, League league, List<Match> matches, List<Stri
    * clubs' game counts. Rearranged games land in the week they were played,
    * which is how the round is shown anyway.
    */
+  /**
+   * Rounds and meetings, both in kick-off order: a club's nth game is in
+   * round n, and the nth game between two clubs this way round is meeting n.
+   */
   static List<Match> withRounds(List<Match> matches) {
     List<Match> sorted = new ArrayList<>(matches);
     sorted.sort(Comparator.comparing(Match::kickoff).thenComparingInt(Match::line));
     Map<String, Integer> played = new HashMap<>();
+    Map<String, Integer> meetings = new HashMap<>();
     List<Match> out = new ArrayList<>(sorted.size());
     for (Match m : sorted) {
       int round = Math.max(played.merge(teamCode(m.home()), 1, Integer::sum), played.merge(teamCode(m.away()), 1, Integer::sum));
-      out.add(new Match(m.line(), m.date(), m.kickoff(), round, m.home(), m.away(), m.homeGoals(), m.awayGoals(), m.prices()));
+      int meeting = meetings.merge(pairing(m), 1, Integer::sum);
+      out.add(new Match(m.line(), m.date(), m.kickoff(), round, meeting, m.home(), m.away(), m.homeGoals(), m.awayGoals(), m.prices()));
     }
     return List.copyOf(out);
   }
+
+  static String pairing(Match m) { return teamCode(m.home()) + " " + teamCode(m.away()); }
 
   private static String club(String name, String side, Map<String, String> codes, Consumer<String> bad) {
     if (name.isEmpty()) {

@@ -165,7 +165,9 @@ tools/load-data.sh ~/Downloads/EnglandPL-2020-2021.csv [more files...]
   codes come from club names (`Nott'm Forest` becomes `nott-m-forest`), and
   matchweeks are worked out from each club's game count.
 - **Checks:** a file with any bad row is rejected whole, with line numbers, and
-  nothing from it is written.
+  nothing from it is written. Two clubs may meet more than once a season
+  (play-offs, the Scottish split); each meeting is its own game, and only the
+  same pairing on the same day is rejected.
 - **Reloading:** loading a league season again replaces it in place. Games keep
   their ids, scores and prices are updated, and games missing from the file are
   removed.

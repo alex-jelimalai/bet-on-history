@@ -106,10 +106,27 @@ class MatchFileTest {
         .isInstanceOfSatisfying(LoadException.class, e -> assertThat(e.problems()).containsExactly(
             "line 3: division 'E1' is not E0 (Premier League)",
             "line 4: date 13/09/2021 is outside season 2020/21",
-            "line 5: Northfield v Harbour City appears twice",
             "line 6: only one side has a score",
             "line 7: a club cannot play itself",
             "line 8: unreadable date '31/02/2021', expected DD/MM/YYYY"));
+  }
+
+  @Test
+  void twoClubsMayMeetAgainLaterButNotTwiceInOneDay() throws IOException {
+    Path p = file("EnglandPL-2020-2021.csv", HEADER,
+        "E0,12/09/2020,15:00,Northfield,Harbour City,1,0,H,,,,,,,,",
+        "E0,19/09/2020,15:00,Harbour City,Northfield,0,0,D,,,,,,,,",
+        "E0,15/05/2021,15:00,Northfield,Harbour City,2,1,H,,,,,,,,");
+    MatchFile mf = MatchFile.read(p, EPL);
+    assertThat(mf.matches()).extracting(MatchFile.Match::meeting).containsExactly(1, 1, 2);
+    assertThat(mf.matches()).extracting(MatchFile.Match::round).containsExactly(1, 2, 3);
+
+    Path twice = file("EnglandPL-2020-2021.csv", HEADER,
+        "E0,12/09/2020,15:00,Northfield,Harbour City,1,0,H,,,,,,,,",
+        "E0,12/09/2020,17:30,Northfield,Harbour City,1,0,H,,,,,,,,");
+    assertThatThrownBy(() -> MatchFile.read(twice, EPL))
+        .isInstanceOfSatisfying(LoadException.class, e -> assertThat(e.problems())
+            .containsExactly("line 3: Northfield v Harbour City appears twice on 12/09/2020"));
   }
 
   @Test
@@ -154,20 +171,23 @@ class MatchFileTest {
     byte[] season = String.join("\n", HEADER,
         "E0,03/10/2020,15:00,Northfield,Harbour City,2,1,H,1.90,3.50,4.10,,,,,",
         "E0,04/10/2020,15:00,Kingsbridge,Westmoor Rovers,0,0,D,2.60,3.20,2.80,,,,,").getBytes(StandardCharsets.UTF_8);
-    /* The fixtures file still lists a game that the season file already has. */
+    /* The fixtures file still lists a game that the season file already has,
+       and a play-off between two clubs that have already met. */
     byte[] fixtures = String.join("\n", "Div,Date,Time,HomeTeam,AwayTeam,AvgH,AvgD,AvgA",
         "E0,04/10/2020,15:00,Kingsbridge,Westmoor Rovers,2.55,3.20,2.85",
-        "E0,10/10/2020,15:00,Harbour City,Kingsbridge,2.20,3.30,3.30").getBytes(StandardCharsets.UTF_8);
+        "E0,10/10/2020,15:00,Harbour City,Kingsbridge,2.20,3.30,3.30",
+        "E0,15/05/2021,15:00,Northfield,Harbour City,2.00,3.40,3.80").getBytes(StandardCharsets.UTF_8);
 
     MatchFile mf = MatchFile.read(new MatchFile.Name("mmz4281/2021/E0.csv", "EnglandPL", 2020), EPL, season)
         .plus(MatchFile.upcoming(new MatchFile.Name("fixtures.csv", "EnglandPL", 2020), EPL, fixtures));
 
     assertThat(mf.name().file()).isEqualTo("mmz4281/2021/E0.csv + fixtures.csv");
     assertThat(mf.name().season()).isEqualTo("2020/21");
-    assertThat(mf.matches()).extracting(MatchFile.Match::home).containsExactly("Northfield", "Kingsbridge", "Harbour City");
+    assertThat(mf.matches()).extracting(MatchFile.Match::home).containsExactly("Northfield", "Kingsbridge", "Harbour City", "Northfield");
     assertThat(mf.matches().get(1).played()).isTrue();
     assertThat(mf.matches().get(1).prices().get("avg").home()).isEqualTo(2.60);
-    assertThat(mf.matches()).extracting(MatchFile.Match::round).containsExactly(1, 1, 2);
+    assertThat(mf.matches()).extracting(MatchFile.Match::round).containsExactly(1, 1, 2, 3);
+    assertThat(mf.matches()).extracting(MatchFile.Match::meeting).containsExactly(1, 1, 1, 2);
   }
 
   @Test
@@ -207,13 +227,13 @@ class MatchFileTest {
   void renamedClubsAreCheckedAgain() {
     var mf = MatchFile.of(new MatchFile.Name("feed", "EnglandPL", 2020), EPL, List.of(
         MatchFile.game(Instant.parse("2020-10-03T14:00:00Z"), "Northfield FC", "Harbour City", 2, 0, null),
-        MatchFile.game(Instant.parse("2020-10-10T14:00:00Z"), "Northfield", "Harbour City", null, null, null)));
+        MatchFile.game(Instant.parse("2020-10-03T19:00:00Z"), "Northfield", "Harbour City", null, null, null)));
     assertThat(mf.renamed(n -> n.replace(" FC", " Town")).matches()).extracting(MatchFile.Match::home)
         .containsExactly("Northfield Town", "Northfield");
-    /* Two of the feed's names for one club would make one game twice. */
+    /* Two of the feed's names for one club would make one day's game twice. */
     assertThatThrownBy(() -> mf.renamed(n -> n.replace(" FC", "")))
         .isInstanceOfSatisfying(LoadException.class, e -> assertThat(e.problems())
-            .containsExactly("game 2 (Northfield v Harbour City): Northfield v Harbour City appears twice"));
+            .containsExactly("game 2 (Northfield v Harbour City): Northfield v Harbour City appears twice on 03/10/2020"));
   }
 
   @Test

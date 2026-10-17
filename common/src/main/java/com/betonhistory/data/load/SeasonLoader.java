@@ -121,10 +121,13 @@ public class SeasonLoader {
           existing.put(rs.getString("external_ref"),
               new Stored(rs.getLong("id"), rs.getBoolean("played"), rs.getTimestamp("kickoff").toInstant()));
         });
+    /* A game's reference: league, season and the pairing, plus the meeting
+       number from the second meeting on, so the first keeps the reference
+       seasons loaded before play-offs were allowed. */
     Map<String, MatchFile.Match> incoming = new LinkedHashMap<>();
     for (MatchFile.Match m : matches) {
       incoming.put(league.code() + ":" + name.season() + ":" + MatchFile.teamCode(m.home()) + ":"
-          + MatchFile.teamCode(m.away()), m);
+          + MatchFile.teamCode(m.away()) + (m.meeting() > 1 ? ":" + m.meeting() : ""), m);
     }
 
     int kept = 0;
