@@ -32,6 +32,12 @@ spring:
     locale: en
 
 server:
+  # Cloudflare terminates TLS and sends plain http down the tunnel with
+  # X-Forwarded-Proto and X-Forwarded-For. `native` is Tomcat's RemoteIpValve,
+  # which believes those headers only when the direct peer is a private
+  # address (the compose network, where only cloudflared can reach us). With
+  # it, requests count as secure and Spring Security sends its HSTS header.
+  forward-headers-strategy: native
   servlet:
     session:
       cookie:
