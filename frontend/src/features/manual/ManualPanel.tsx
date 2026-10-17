@@ -421,7 +421,7 @@ function ManualDone({ M, setM, onStart }: Props & { onStart: () => void }) {
         <div>
           <div className="eyebrow">{M.endedEarly ? T.endedEarly : T.complete}</div><h2>{verdict}</h2>
           <p>{teamsSummary(scopeTeams(M.scope, entrants.data).map(teamName)) + ', ' + M.scope.season + '. ' + T.calledGames(M.log.length, M.games.length, unplayed) +
-            (catalogue.dataset.synthetic ? ' ' + T.allSynthetic : '')}</p>
+            (catalogue.dataset?.synthetic ? ' ' + T.allSynthetic : '')}</p>
         </div>
         <span className="spacer"></span>
         <div className="row">

@@ -70,7 +70,7 @@ export function SimulatorPage() {
   }
   /* With no season there are no entrants to wait for, so say so instead of
      loading forever. */
-  if (catalogue.data && me.data && !opening) {
+  if (catalogue.data && me.data && (!catalogue.data.dataset || !opening)) {
     return <div className="main"><div className="notice"><span className="ic">!</span><div>{t.sim.noData}</div></div></div>;
   }
   if (!catalogue.data || !meta.data || !entrants.data || !me.data) {
@@ -159,7 +159,7 @@ function Inner({ catalogue, meta, entrants, user, tab, setTab, gotoRef }: {
 
   return (
     <SimCtx.Provider value={sim}>
-      <Header synthetic={catalogue.dataset.synthetic} user={user} unread={live.unread} pulse={live.pulse}
+      <Header synthetic={catalogue.dataset?.synthetic ?? false} user={user} unread={live.unread} pulse={live.pulse}
         bellOpen={bellOpen} onBell={() => setBellOpen((o) => !o)} onSignOut={signOut} onPlans={() => navigate('/plans')}
         compName={compName} teamName={teamName}>
         <nav className="modes" role="tablist" aria-label={t.sim.modeLabel}>

@@ -72,11 +72,13 @@ export interface Summary {
 
 export interface Group { key: string; label: string; n: number; won: number; staked: number; pl: number; roi: number }
 
+/* Both nullable fields are null until football data is loaded; the
+   simulator then shows its no-data notice instead of its panels. */
 export interface Catalogue {
-  dataset: { code: string; name: string; synthetic: boolean };
+  dataset: { code: string; name: string; synthetic: boolean } | null;
   competitions: Competition[];
   seasons: string[];
-  liveSeason: { label: string; sourceSeason: string };
+  liveSeason: { label: string; sourceSeason: string } | null;
 }
 
 export interface Entrants { season: string; competitions: Record<string, TeamRef[]> }

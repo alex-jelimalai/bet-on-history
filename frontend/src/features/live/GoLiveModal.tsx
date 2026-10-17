@@ -34,8 +34,8 @@ export function GoLiveModal({ state, live, onClose, onDone }: {
   const toast = useToast();
   const t = useT();
   const T = t.live;
-  const source = catalogue.liveSeason.sourceSeason;
-  const label = live.season?.label ?? catalogue.liveSeason.label;
+  const source = catalogue.liveSeason?.sourceSeason ?? '';
+  const label = live.season?.label ?? catalogue.liveSeason?.label ?? '';
   const entrants = useEntrants(source);
   /* Alerts are labelled with the strategy's name, so a strategy taken live
      twice gets a numbered name rather than a second copy of the first. */
@@ -83,7 +83,7 @@ export function GoLiveModal({ state, live, onClose, onDone }: {
         <div className="modal-head">
           <div>
             <h2 id="modal-title">{golive ? T.goLiveTitle : T.editTitle}</h2>
-            <p>{golive ? T.goLiveText(label, catalogue.dataset.synthetic) : T.editText}</p>
+            <p>{golive ? T.goLiveText(label, catalogue.dataset?.synthetic ?? false) : T.editText}</p>
           </div>
           <button type="button" className="icon-sm" aria-label={t.common.close} onClick={onClose}><XIcon /></button>
         </div>

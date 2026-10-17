@@ -100,3 +100,20 @@ describe('new password page', () => {
     expect(screen.getByRole('button', { name: 'Send reset link' })).toBeInTheDocument();
   });
 });
+
+describe('before any football data is loaded', () => {
+  const empty = { dataset: null, competitions: [], seasons: [], liveSeason: null };
+
+  it('the front page renders without the synthetic badge', async () => {
+    mockApi({ 'GET /api/auth/me': { user: null, demoEnabled: false }, 'GET /api/catalogue': empty });
+    renderApp('/');
+    expect(await screen.findByText('Welcome back')).toBeInTheDocument();
+    expect(screen.queryByText('Synthetic data')).not.toBeInTheDocument();
+  });
+
+  it('the simulator shows the no-data notice instead of its panels', async () => {
+    mockApi({ 'GET /api/catalogue': empty });
+    renderApp('/');
+    expect(await screen.findByText(en.sim.noData)).toBeInTheDocument();
+  });
+});

@@ -31,7 +31,7 @@ export function LoginPage({ home = false }: { home?: boolean }) {
   const cameFor = !!params.get('next');
   const me = useMe();
   const catalogue = useCatalogue();
-  const synthetic = catalogue.data ? catalogue.data.dataset.synthetic : false;
+  const synthetic = catalogue.data?.dataset?.synthetic ?? false;
   /* /reset?token=... is the link from a reset email: it opens the new-password
      form. Without a token it falls back to asking for a link. */
   const location = useLocation();

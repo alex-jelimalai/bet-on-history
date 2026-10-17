@@ -97,7 +97,7 @@ export function PlansPage() {
       <header className="hero">
         <div className="hero-row">
           <Brand />
-          {catalogue.data?.dataset.synthetic && <SyntheticBadge />}
+          {catalogue.data?.dataset?.synthetic && <SyntheticBadge />}
           <div className="hero-actions">
             <LanguagePicker />
           </div>

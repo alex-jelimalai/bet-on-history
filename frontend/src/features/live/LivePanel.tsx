@@ -28,8 +28,8 @@ export function LivePanel() {
   const qc = useQueryClient();
   const t = useT();
   const T = t.live;
-  const label = L.season?.label ?? catalogue.liveSeason.label;
-  const synthetic = L.season ? L.season.synthetic : catalogue.dataset.synthetic;
+  const label = L.season?.label ?? catalogue.liveSeason?.label ?? '';
+  const synthetic = L.season ? L.season.synthetic : catalogue.dataset?.synthetic ?? false;
   const board = L.board;
   const canDesk = typeof Notification !== 'undefined';
 

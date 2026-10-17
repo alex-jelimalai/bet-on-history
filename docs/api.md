@@ -92,10 +92,10 @@ interface Group { key: string; label: string; n: number; won: number; staked: nu
 
 ```ts
 interface Catalogue {
-  dataset: { code: string; name: string; synthetic: boolean };  // synthetic drives the header badge
+  dataset: { code: string; name: string; synthetic: boolean } | null;  // synthetic drives the header badge; null until data is loaded
   competitions: Competition[];      // only those with games; leagues first, then European, in display order
   seasons: string[];                // seasons any competition has games in, oldest first
-  liveSeason: { label: string; sourceSeason: string };  // label shown, season whose entrants apply
+  liveSeason: { label: string; sourceSeason: string } | null;  // label shown, season whose entrants apply; null until data is loaded
 }
 ```
 
