@@ -10,7 +10,7 @@ ARG JRE=eclipse-temurin:21-jre-noble
 
 # Split the jar into layers, so a deploy that changes only our code pushes
 # and pulls the application layer and reuses the dependencies.
-FROM ${JRE} AS extract
+FROM --platform=$BUILDPLATFORM ${JRE} AS extract
 WORKDIR /build
 COPY target/boh-backend-*.jar app.jar
 RUN java -Djarmode=tools -jar app.jar extract --layers --destination out --application-filename app.jar

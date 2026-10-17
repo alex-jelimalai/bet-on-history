@@ -10,7 +10,7 @@
 # sets the admin flag and exits (deploy/admin-role.sh wraps this).
 ARG JRE=eclipse-temurin:21-jre-noble
 
-FROM ${JRE} AS extract
+FROM --platform=$BUILDPLATFORM ${JRE} AS extract
 WORKDIR /build
 COPY target/boh-admin-*.jar app.jar
 RUN java -Djarmode=tools -jar app.jar extract --layers --destination out --application-filename app.jar
