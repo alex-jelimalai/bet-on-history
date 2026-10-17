@@ -15,7 +15,10 @@ Description: PastPitch roles (server instance role, GitHub deploy role)
 Parameters:
   GitHubRepository:
     Type: String
-    Default: alex-jelimalai/bet-on-history
+    # GitHub's "immutable subject" form: the owner and repository names with
+    # their numeric ids, so a rename can neither break nor hijack the trust.
+    # Look it up with: gh api repos/<owner>/<repo>/actions/oidc/customization/sub
+    Default: alex-jelimalai@3275720/bet-on-history@1393602313
   SenderDomain:
     Type: String
     Default: pastpitch.com
