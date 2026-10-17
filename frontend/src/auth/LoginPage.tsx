@@ -1,6 +1,6 @@
 import { useQueryClient } from '@tanstack/react-query';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { ApiError } from '../api/client';
 import { api } from '../api/endpoints';
 import { useCatalogue, useEntrants, useMe } from '../api/queries';
@@ -15,7 +15,7 @@ import { msgs, useT } from '../i18n';
 import { passwordRules, strength, validateRegistration } from './password';
 import { safeNext } from './safeNext';
 
-type View = 'signin' | 'register' | 'reset';
+type View = 'signin' | 'register' | 'reset' | 'newpass';
 
 const viewFromHash = (): View => {
   const h = window.location.hash.replace('#', '');
@@ -32,7 +32,11 @@ export function LoginPage({ home = false }: { home?: boolean }) {
   const me = useMe();
   const catalogue = useCatalogue();
   const synthetic = catalogue.data ? catalogue.data.dataset.synthetic : false;
-  const [view, setView] = useState<View>(viewFromHash);
+  /* /reset?token=... is the link from a reset email: it opens the new-password
+     form. Without a token it falls back to asking for a link. */
+  const location = useLocation();
+  const token = location.pathname === '/reset' ? params.get('token') : null;
+  const [view, setView] = useState<View>(() => (location.pathname === '/reset' ? (token ? 'newpass' : 'reset') : viewFromHash()));
   const navigate = useNavigate();
   const qc = useQueryClient();
   const t = useT();
@@ -48,10 +52,12 @@ export function LoginPage({ home = false }: { home?: boolean }) {
   }, []);
   const user = me.data?.user ?? null;
   useDocumentTitle(user ? t.auth.titleSignedIn : view === 'register' ? t.auth.titleRegister : view === 'reset' ? t.auth.titleReset
-    : home ? undefined : t.auth.titleSignIn);
+    : view === 'newpass' ? t.auth.titleNewPassword : home ? undefined : t.auth.titleSignIn);
 
   function go(v: View) {
     setView(v);
+    /* Leaving the email link's page drops the token from the address bar. */
+    if (location.pathname === '/reset') { navigate('/login#' + v, { replace: true }); return; }
     try { window.history.replaceState(null, '', '#' + v); } catch { window.location.hash = v; }
   }
 
@@ -82,7 +88,8 @@ export function LoginPage({ home = false }: { home?: boolean }) {
       </div>
     );
   } else if (view === 'register') card = <Register go={go} synthetic={synthetic} onDone={succeed} />;
-  else if (view === 'reset') card = <Reset go={go} />;
+  else if (view === 'reset') card = <Reset go={go} missingToken={location.pathname === '/reset'} />;
+  else if (view === 'newpass') card = <SetPassword token={token ?? ''} go={go} />;
   else card = <SignIn go={go} cameFor={cameFor} demoEnabled={!!me.data?.demoEnabled} onDone={succeed} />;
 
   return (
@@ -344,10 +351,10 @@ function Register({ go, synthetic, onDone }: { go: (v: View) => void; synthetic:
   );
 }
 
-function Reset({ go }: { go: (v: View) => void }) {
+function Reset({ go, missingToken = false }: { go: (v: View) => void; missingToken?: boolean }) {
   const [email, setEmail] = useState('');
   const [done, setDone] = useState<string | null>(null);
-  const [alert, setAlert] = useState<string | null>(null);
+  const [alert, setAlert] = useState<string | null>(missingToken ? msgs().auth.resetLinkMissing : null);
   const [busy, setBusy] = useState(false);
   const t = useT();
 
@@ -384,6 +391,72 @@ function Reset({ go }: { go: (v: View) => void }) {
           <input className="input" id="rs-email" type="email" autoComplete="email" inputMode="email" maxLength={254} value={email} onChange={(e) => setEmail(e.target.value)} autoFocus />
         </div>
         <button type="submit" className="btn btn-primary btn-auth" disabled={busy}>{busyLabel(busy, t.auth.sendReset)}</button>
+      </form>
+      <p className="switch-line"><button type="button" className="text-btn" onClick={() => go('signin')}>{t.auth.backToSignIn}</button></p>
+    </>
+  );
+}
+
+/* The page a reset email links to. The token never leaves the request body;
+   the checklist mirrors the server's password rules, which still decide. */
+function SetPassword({ token, go }: { token: string; go: (v: View) => void }) {
+  const [password, setPassword] = useState('');
+  const [confirm, setConfirm] = useState('');
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [alert, setAlert] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
+  const t = useT();
+  const st = strength(password);
+  const rules = passwordRules(password, '').filter((r) => r.id !== 'email');
+
+  async function submit(e: React.FormEvent) {
+    e.preventDefault();
+    if (busy) return;
+    const failed = rules.find((r) => !r.ok);
+    const next: Record<string, string> = {};
+    if (failed) next.password = failed.id === 'length' ? t.auth.errPasswordLength : t.auth.errPasswordCommon;
+    if (confirm !== password) next.confirm = t.auth.errConfirm;
+    setErrors(next);
+    if (Object.keys(next).length) return;
+    setBusy(true); setAlert(null);
+    try {
+      await api.resetConfirm(token, password);
+      setDone(true);
+    } catch (err) {
+      if (err instanceof ApiError && err.body.fieldErrors) setErrors(err.body.fieldErrors);
+      else setAlert((err as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (done) {
+    return (
+      <>
+        <h2>{t.auth.passwordChangedTitle}</h2>
+        <div style={{ margin: '16px 0' }}><Alert info text={t.auth.passwordChangedText} /></div>
+        <button type="button" className="btn btn-primary btn-auth" onClick={() => go('signin')}>{t.auth.signIn}</button>
+      </>
+    );
+  }
+  return (
+    <>
+      <h2>{t.auth.newPasswordTitle}</h2><p className="lead">{t.auth.newPasswordLead}</p>
+      <form className="auth-form" noValidate onSubmit={submit}>
+        {alert && (
+          <>
+            <Alert text={alert} />
+            <p className="switch-line"><button type="button" className="text-btn" onClick={() => go('reset')}>{t.auth.requestNewLink}</button></p>
+          </>
+        )}
+        <PasswordField id="np-password" label={t.auth.newPassword} autoComplete="new-password" value={password} onChange={setPassword} error={errors.password} />
+        <div className="pw-strength" data-score={st.score} aria-hidden="true"><i></i><i></i><i></i><i></i><span>{st.label}</span></div>
+        <ul className="rules" aria-live="polite">
+          {rules.map((r) => <li key={r.id} className={r.ok ? 'ok' : ''}>{r.label}</li>)}
+        </ul>
+        <PasswordField id="np-confirm" label={t.auth.confirmPassword} autoComplete="new-password" value={confirm} onChange={setConfirm} error={errors.confirm} />
+        <button type="submit" className="btn btn-primary btn-auth" disabled={busy}>{busyLabel(busy, t.auth.setPassword)}</button>
       </form>
       <p className="switch-line"><button type="button" className="text-btn" onClick={() => go('signin')}>{t.auth.backToSignIn}</button></p>
     </>

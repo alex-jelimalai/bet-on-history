@@ -329,7 +329,17 @@ returns `201 User` and signs in. Password: 12 to 128 characters, not on the comm
 list.
 
 `POST /api/auth/reset` *public* body `{ email }` returns `202 { message }`, identical
-whether or not the email exists. No email is sent yet.
+whether or not the email exists, and in the same time: any lookup and the email
+happen after the response. An account with a password gets a plain-text email
+in the request's language with a link to `/reset?token=...`. The link works
+once, for an hour; a newer request voids it; one email per address per five
+minutes. The demo account never gets one.
+
+`POST /api/auth/reset/confirm` *public* body `{ token, password }` returns
+`204`. The password follows the registration rules (`fieldErrors.password`
+otherwise). A wrong, used or expired token is `400` with one generic `message`.
+Success also clears the address's sign-in lockout and ends the account's other
+sessions.
 
 `POST /api/auth/demo` *public*: signs in to the shared demo account. `404` unless
 the server runs with `boh.demo.enabled=true`.

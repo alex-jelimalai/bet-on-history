@@ -58,3 +58,45 @@ describe('sign-in page', () => {
     expect(calls.find((c) => c.path === '/api/auth/login')?.headers['Accept-Language']).toBe('ro-RO');
   });
 });
+
+describe('new password page', () => {
+  it('sets a new password from the link and refuses a used link with a way to ask again', async () => {
+    const { calls } = mockApi({
+      'GET /api/auth/me': { user: null, demoEnabled: false },
+      'POST /api/auth/reset/confirm': new Response(null, { status: 204 })
+    });
+    renderApp('/reset?token=abc123');
+    expect(await screen.findByRole('heading', { name: 'Choose a new password' })).toBeInTheDocument();
+    expect(document.title).toBe('Choose a New Password | PastPitch');
+    fireEvent.change(screen.getByLabelText('New password'), { target: { value: 'green meadow compass 9' } });
+    fireEvent.change(screen.getByLabelText('Confirm password'), { target: { value: 'different' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Set new password' }));
+    expect(await screen.findByText('The passwords do not match.')).toBeInTheDocument();
+    expect(calls.filter((c) => c.path === '/api/auth/reset/confirm')).toHaveLength(0);
+    fireEvent.change(screen.getByLabelText('Confirm password'), { target: { value: 'green meadow compass 9' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Set new password' }));
+    expect(await screen.findByText('Password changed')).toBeInTheDocument();
+    const sent = calls.find((c) => c.path === '/api/auth/reset/confirm');
+    expect(sent?.body).toEqual({ token: 'abc123', password: 'green meadow compass 9' });
+  });
+
+  it('shows the server message for a stale link', async () => {
+    mockApi({
+      'GET /api/auth/me': { user: null, demoEnabled: false },
+      'POST /api/auth/reset/confirm': new Response(JSON.stringify({ message: 'This reset link is no longer valid.' }), { status: 400 })
+    });
+    renderApp('/reset?token=old');
+    fireEvent.change(await screen.findByLabelText('New password'), { target: { value: 'green meadow compass 9' } });
+    fireEvent.change(screen.getByLabelText('Confirm password'), { target: { value: 'green meadow compass 9' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Set new password' }));
+    expect(await screen.findByText('This reset link is no longer valid.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Request a new link' })).toBeInTheDocument();
+  });
+
+  it('asks for a link when the page is opened without a token', async () => {
+    mockApi({ 'GET /api/auth/me': { user: null, demoEnabled: false } });
+    renderApp('/reset');
+    expect(await screen.findByText('This link is missing its code. Ask for a new reset link.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Send reset link' })).toBeInTheDocument();
+  });
+});

@@ -304,6 +304,9 @@ The web app:
 | `BOH_LEMONSQUEEZY_STORE_ID` | blank | The store's numeric id |
 | `BOH_LEMONSQUEEZY_VARIANT_MONTHLY` | blank | The variant sold as the monthly plan |
 | `BOH_LEMONSQUEEZY_VARIANT_YEARLY` | blank | The variant sold as the yearly plan |
+| `BOH_APP_URL` | `https://pastpitch.com` (`http://localhost:8080` in `local`) | Where the site is reached. Links in email start with it |
+| `BOH_MAIL_PROVIDER` | `none` (`log` in `local`) | `ses` sends password reset email through Amazon SES, `log` writes it to the log, `none` sends nothing |
+| `BOH_MAIL_FROM` | blank | The sender, as `PastPitch <no-reply@pastpitch.com>`. Required with `ses`, and SES must have verified the domain |
 
 With `BOH_BILLING_PROVIDER=lemonsqueezy` the web app refuses to start until
 every `BOH_LEMONSQUEEZY_*` setting and the return URL are set. The prices the
@@ -404,6 +407,13 @@ each covered by the integration tests:
 - **Sign-in messages:** one message for a wrong password and for an unknown
   email, with comparable timing. Five failures lock that email for 15 minutes,
   whether or not an account exists.
+- **Password reset:** the request answers the same way and in the same time
+  for any address, with the lookup and the email done after the response. The
+  link's token is random; only its SHA-256 is stored, so the table opens
+  nothing. A link works once, for an hour, a newer link voids the older, and
+  one email goes out per address per five minutes. A reset clears the
+  address's lockout and ends the account's other sessions. With
+  `BOH_MAIL_PROVIDER=none` nothing is sent and the form behaves as before.
 - **Sessions:** kept server-side in PostgreSQL behind an HttpOnly, SameSite=Lax
   cookie, with a fresh session id on every sign-in. They last 8 hours, or 14
   days with "keep me signed in".
@@ -444,8 +454,8 @@ these differences, each covered by `AdminPagesIT`:
 Before any public deployment, the following are still needed:
 
 - HTTPS in front of the app.
-- A real password-reset email. Reset requests are accepted, but no email is sent
-  yet.
+- `BOH_MAIL_PROVIDER=ses` with a verified sender domain, so reset email goes
+  out. Until then reset requests are accepted and nothing is sent.
 - Rate limiting at the edge.
 - A breached-password check in place of the short common-password list.
 - `BOH_DEMO_ENABLED` left off.

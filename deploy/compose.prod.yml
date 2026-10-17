@@ -33,6 +33,12 @@ services:
       BOH_LEMONSQUEEZY_STORE_ID: ${BOH_LEMONSQUEEZY_STORE_ID:-}
       BOH_LEMONSQUEEZY_VARIANT_MONTHLY: ${BOH_LEMONSQUEEZY_VARIANT_MONTHLY:-}
       BOH_LEMONSQUEEZY_VARIANT_YEARLY: ${BOH_LEMONSQUEEZY_VARIANT_YEARLY:-}
+      BOH_APP_URL: ${BOH_APP_URL:-https://pastpitch.com}
+      BOH_MAIL_PROVIDER: ${BOH_MAIL_PROVIDER:-none}
+      BOH_MAIL_FROM: ${BOH_MAIL_FROM:-}
+      # The AWS SDK (SES) takes the region from here and the credentials from
+      # the instance role through the metadata service.
+      AWS_REGION: ${AWS_REGION:?}
     deploy:
       resources:
         limits:

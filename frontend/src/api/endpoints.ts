@@ -49,6 +49,7 @@ export const api = {
   login: (email: string, password: string, remember: boolean) => post<User>('/api/auth/login', { email, password, remember }),
   register: (input: RegisterInput) => post<User>('/api/auth/register', input),
   reset: (email: string) => post<{ message: string }>('/api/auth/reset', { email }),
+  resetConfirm: (token: string, password: string) => post<void>('/api/auth/reset/confirm', { token, password }),
   demo: () => post<User>('/api/auth/demo'),
   logout: () => post<void>('/api/auth/logout'),
 
