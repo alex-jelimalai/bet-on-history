@@ -12,7 +12,7 @@ export const fr: Messages = {
     synthetic: 'Données synthétiques',
     syntheticTitle: 'Tous les matchs, scores et cotes affichés ici sont générés à partir d\'une graine fixe. Les noms des clubs sont réels uniquement pour que les écrans se lisent naturellement.',
     brand: 'PastPitch',
-    brandSub: 'Simulateur de paris sur le football',
+    brandSub: 'Simulateur de backtesting football',
     language: 'Langue',
     toggleDark: 'Activer ou désactiver le mode sombre',
     close: 'Fermer',
@@ -635,7 +635,7 @@ export const fr: Messages = {
       updated: '17/10/2026',
       sections: [
         { heading: "Ce que nous collectons", paragraphs: [
-          "Lorsque vous créez un compte, nous enregistrons votre nom, votre adresse e-mail et votre mot de passe, conservé uniquement sous forme de hachage salé qui ne peut pas être retransformé en mot de passe. Nous enregistrons aussi la ligue et le club favoris que vous choisissez, les stratégies et alertes en direct que vous créez, l'état de votre formule, et les moments où vous avez accepté ces conditions et confirmé votre âge.",
+          "Lorsque vous créez un compte, nous enregistrons votre nom, votre adresse e-mail et votre mot de passe, conservé uniquement sous forme de hachage salé qui ne peut pas être retransformé en mot de passe. Nous enregistrons aussi la ligue et le club favoris que vous choisissez, les stratégies et alertes en direct que vous créez, l'état de votre formule, et les moments où vous avez accepté ces conditions et confirmé votre âge. Si le lien par lequel vous êtes arrivé portait une courte étiquette indiquant où il a été partagé, nous enregistrons aussi cette étiquette, pour voir quels endroits amènent des visiteurs sur PastPitch.",
           "Lorsque vous utilisez le site, nos serveurs enregistrent chaque requête avec son heure, son chemin et votre adresse IP. Ces journaux sont conservés 30 jours et servent à protéger le service et à corriger les problèmes."
         ] },
         { heading: "Cookies et stockage du navigateur", paragraphs: [

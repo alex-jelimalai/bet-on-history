@@ -542,8 +542,18 @@ redirecting to `/login`. The rest follows from that:
   names the bundle by content hash; the hashed files under `/assets/` are
   sent as immutable for a year (`WebConfig`).
 
+- **Link previews.** `frontend/public/og.png` is the Open Graph and Twitter
+  card image (1200 by 630). It is drawn by `tools/OgImage.java`, so the
+  wording and colours stay in one place: run `java tools/OgImage.java` after
+  changing it and commit the PNG.
+- **Where sign-ups come from.** A shared link can carry a channel tag,
+  `pastpitch.com/?ref=hn`. The front page keeps it in memory, sends it with
+  the registration, and the admin pages' Accounts page counts sign-ups per
+  tag over the last 7 and 30 days. Use one tag per place a link is posted.
+  No tracker is involved, and the privacy page says the tag is stored.
+
 Not done yet: one URL per language with `hreflang` links (the catalogues
-exist, but every language shares `/`), and an Open Graph image.
+exist, but every language shares `/`).
 
 ## Known simplifications
 

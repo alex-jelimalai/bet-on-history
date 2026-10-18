@@ -14,7 +14,7 @@ export const en = {
     synthetic: 'Synthetic data',
     syntheticTitle: 'Every fixture, score and price here is generated from a fixed seed. Club names are real only so the screens read naturally.',
     brand: 'PastPitch',
-    brandSub: 'Football betting simulator',
+    brandSub: 'Football backtesting simulator',
     language: 'Language',
     toggleDark: 'Toggle dark mode',
     close: 'Close',
@@ -640,7 +640,7 @@ export const en = {
       updated: '17/10/2026',
       sections: [
         { heading: 'What we collect', paragraphs: [
-          'When you create an account we store your name, your email address and your password, which is kept only as a salted hash that cannot be turned back into the password. We also store the favourite league and club you choose, the strategies and live alerts you create, your plan status, and the times you accepted these terms and confirmed your age.',
+          'When you create an account we store your name, your email address and your password, which is kept only as a salted hash that cannot be turned back into the password. We also store the favourite league and club you choose, the strategies and live alerts you create, your plan status, and the times you accepted these terms and confirmed your age. If the link you arrived from carried a short tag naming where it was shared, we store that tag too, so we can see which places bring people to PastPitch.',
           'When you use the site our servers record each request with its time, path and your IP address. These logs are kept for 30 days and are used to keep the service secure and to fix problems.'
         ] },
         { heading: 'Cookies and browser storage', paragraphs: [

@@ -16,4 +16,5 @@
   <include file="db/changelog/007-billing.xml"/>
   <include file="db/changelog/008-password-reset.xml"/>
   <include file="db/changelog/009-last-login.xml"/>
+  <include file="db/changelog/010-signup-ref.xml"/>
 </databaseChangeLog>

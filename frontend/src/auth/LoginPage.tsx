@@ -14,6 +14,7 @@ import { LanguagePicker } from '../components/LanguagePicker';
 import { msgs, useT } from '../i18n';
 import { passwordRules, strength, validateRegistration } from './password';
 import { safeNext } from './safeNext';
+import { rememberRef, signupRef } from '../lib/referral';
 import { AgreeLine, LegalLinks } from '../features/legal/LegalPage';
 import { LandingAbout } from './Landing';
 
@@ -49,6 +50,8 @@ export function LoginPage({ home = false }: { home?: boolean }) {
     document.body.classList.add('auth-body');
     return () => document.body.classList.remove('auth-body');
   }, []);
+  /* A shared link's channel tag, kept until the visitor registers. */
+  useEffect(() => { rememberRef(params.get('ref')); }, [params]);
   useEffect(() => {
     const onHash = () => setView(viewFromHash());
     window.addEventListener('hashchange', onHash);
@@ -291,7 +294,7 @@ function Register({ go, synthetic, onDone }: { go: (v: View) => void; synthetic:
     try {
       const u = await api.register({
         name: f.name.trim(), email: f.email.trim(), password: f.password, adult: f.adult, terms: f.terms,
-        favCompetition: f.favCompetition || undefined, favTeam: f.favTeam || undefined
+        favCompetition: f.favCompetition || undefined, favTeam: f.favTeam || undefined, ref: signupRef()
       });
       onDone(u, msgs().auth.welcome);
     } catch (err) {

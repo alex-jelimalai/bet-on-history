@@ -1,9 +1,10 @@
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { mockApi } from '../test/mockApi';
 import { renderApp } from '../test/render';
 import { en } from '../i18n/en';
 import { ro } from '../i18n/ro';
+import { forgetRef } from '../lib/referral';
 
 describe('sign-in page', () => {
   it('shows a signed-out visitor the front page at / and the server message on failure', async () => {
@@ -14,7 +15,7 @@ describe('sign-in page', () => {
     renderApp('/');
     expect(await screen.findByText('Welcome back')).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(en.auth.pitchTitle);
-    expect(document.title).toBe('PastPitch | Football betting simulator');
+    expect(document.title).toBe('PastPitch | Football backtesting simulator');
     expect(screen.queryByText('Sign in to open the simulator.')).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /demo account/ })).not.toBeInTheDocument();
     expect(await screen.findByText('Synthetic data')).toBeInTheDocument();
@@ -40,6 +41,32 @@ describe('sign-in page', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Sign in' }));
     expect(await screen.findByRole('button', { name: 'Try again in 30s' })).toBeDisabled();
     expect(screen.getByRole('button', { name: /demo account/ })).toBeInTheDocument();
+  });
+
+  it('sends the channel tag from the link with the registration, lower-cased', async () => {
+    forgetRef();
+    const { calls } = mockApi({
+      'GET /api/auth/me': { user: null, demoEnabled: false },
+      'POST /api/auth/register': new Response(JSON.stringify({ id: 7, name: 'New Punter', email: 'new@example.com', favCompetition: null, favTeam: null, demo: false, plan: null }), { status: 201 })
+    });
+    try {
+      renderApp('/?ref=HN');
+      fireEvent.click(await screen.findByRole('tab', { name: 'Create account' }));
+      fireEvent.change(await screen.findByLabelText('Full name'), { target: { value: 'New Punter' } });
+      fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'new@example.com' } });
+      fireEvent.change(screen.getByLabelText('Password'), { target: { value: 'green meadow compass 9' } });
+      fireEvent.change(screen.getByLabelText('Confirm password'), { target: { value: 'green meadow compass 9' } });
+      /* The terms label carries links, so it is picked by id. */
+      fireEvent.click(screen.getByLabelText(en.auth.adult));
+      fireEvent.click(document.getElementById('reg-terms') as HTMLElement);
+      fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
+      await waitFor(() => expect(calls.find((c) => c.path === '/api/auth/register')).toBeTruthy());
+      expect(calls.find((c) => c.path === '/api/auth/register')?.body).toMatchObject({ email: 'new@example.com', ref: 'hn' });
+    } finally {
+      forgetRef();
+      /* The register tab leaves #register in the shared jsdom URL; later tests expect the sign-in card. */
+      window.history.replaceState(null, '', '/');
+    }
   });
 
   it('switches language from the picker and asks the server for the same one', async () => {

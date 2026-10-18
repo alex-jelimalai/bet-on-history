@@ -302,4 +302,6 @@ export interface RegisterInput {
   terms: boolean;
   favCompetition?: string;
   favTeam?: string;
+  /* The channel tag the visitor's link carried (?ref=hn), for the admin pages' sign-up counts. */
+  ref?: string;
 }

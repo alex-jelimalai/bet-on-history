@@ -36,14 +36,15 @@ public class UserRepository {
   }
 
   public long create(String email, String name, String passwordHash, String favCompetition, String favTeam,
-                     boolean demo, Instant consentedAt) {
+                     boolean demo, Instant consentedAt, String signupRef) {
     var keys = new GeneratedKeyHolder();
     jdbc.sql("""
             INSERT INTO app_user (email, name, password_hash, fav_competition, fav_team, demo,
-                                  adult_confirmed_at, terms_accepted_at)
-            VALUES (:email, :name, :hash, :comp, :team, :demo, :at, :at)""")
+                                  adult_confirmed_at, terms_accepted_at, signup_ref)
+            VALUES (:email, :name, :hash, :comp, :team, :demo, :at, :at, :ref)""")
         .param("email", email).param("name", name).param("hash", passwordHash).param("comp", favCompetition)
         .param("team", favTeam).param("demo", demo).param("at", consentedAt == null ? null : java.sql.Timestamp.from(consentedAt))
+        .param("ref", signupRef)
         .update(keys, "id");
     return keys.getKey().longValue();
   }

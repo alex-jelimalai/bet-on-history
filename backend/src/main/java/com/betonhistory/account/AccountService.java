@@ -34,8 +34,21 @@ public class AccountService {
   /* The domain is labels of letters, digits and hyphens: a stray "+" or "_" after the "@" is a typo, and the payment provider rejects it. */
   private static final Pattern EMAIL = Pattern.compile("^[^\\s@]+@(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\\.)+[A-Za-z]{2,}$");
 
+  /** ref is the short tag a shared link carried (?ref=hn); see {@link #signupRef}. */
   public record Registration(String name, String email, String password, boolean adult, boolean terms,
-                             String favCompetition, String favTeam) {}
+                             String favCompetition, String favTeam, String ref) {}
+
+  /* A channel tag is a short slug such as "hn" or "reddit-soccerbetting". Anything
+     else is dropped rather than refused: a tracking parameter must never cost a
+     sign-up, and the column is only ever read back by the admin pages. */
+  private static final Pattern SIGNUP_REF = Pattern.compile("[a-z0-9][a-z0-9_.-]{0,39}");
+
+  /** The tag lower-cased and trimmed, or null when absent or not a plain slug. */
+  public static String signupRef(String ref) {
+    if (ref == null) return null;
+    String r = ref.trim().toLowerCase(Locale.ROOT);
+    return SIGNUP_REF.matcher(r).matches() ? r : null;
+  }
 
   private final UserRepository users;
   private final LoginAttempts attempts;
@@ -104,7 +117,7 @@ public class AccountService {
     }
     if (!errors.isEmpty()) throw ApiException.invalid(errors);
     try {
-      long id = users.create(email, name, encoder.encode(r.password()), comp, team, false, clock.instant());
+      long id = users.create(email, name, encoder.encode(r.password()), comp, team, false, clock.instant(), signupRef(r.ref()));
       return users.byId(id).orElseThrow();
     } catch (DuplicateKeyException e) {
       throw ApiException.invalid(Map.of("email", "reg.email.taken"));
@@ -117,7 +130,7 @@ public class AccountService {
     if (!props.demo().enabled()) throw ApiException.notFound("error.notFound");
     return users.byEmail(DEMO_EMAIL).orElseGet(() -> {
       try {
-        users.create(DEMO_EMAIL, "Demo Punter", null, "EPL", "arsenal", true, null);
+        users.create(DEMO_EMAIL, "Demo Punter", null, "EPL", "arsenal", true, null, null);
       } catch (DuplicateKeyException ignored) {
         // created concurrently by another request; read it back below
       }

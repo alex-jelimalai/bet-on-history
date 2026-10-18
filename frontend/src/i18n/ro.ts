@@ -16,7 +16,7 @@ export const ro: Messages = {
     synthetic: 'Date sintetice',
     syntheticTitle: 'Toate meciurile, scorurile și cotele de aici sunt generate pornind de la o valoare inițială fixă. Numele cluburilor sunt reale doar ca ecranele să se citească firesc.',
     brand: 'PastPitch',
-    brandSub: 'Simulator de pariuri pe fotbal',
+    brandSub: 'Simulator de backtesting pentru fotbal',
     language: 'Limbă',
     toggleDark: 'Comută modul întunecat',
     close: 'Închide',
@@ -639,7 +639,7 @@ export const ro: Messages = {
       updated: '17/10/2026',
       sections: [
         { heading: "Ce colectăm", paragraphs: [
-          "Când îți creezi un cont stocăm numele, adresa de email și parola, păstrată doar ca hash cu sare, care nu poate fi transformat înapoi în parolă. Stocăm și liga și clubul favorit pe care le alegi, strategiile și alertele live pe care le creezi, starea planului tău și momentele în care ai acceptat acești termeni și ți-ai confirmat vârsta.",
+          "Când îți creezi un cont stocăm numele, adresa de email și parola, păstrată doar ca hash cu sare, care nu poate fi transformat înapoi în parolă. Stocăm și liga și clubul favorit pe care le alegi, strategiile și alertele live pe care le creezi, starea planului tău și momentele în care ai acceptat acești termeni și ți-ai confirmat vârsta. Dacă linkul prin care ai ajuns purta o etichetă scurtă care arată unde a fost distribuit, stocăm și acea etichetă, ca să vedem ce locuri aduc oameni pe PastPitch.",
           "Când folosești site-ul, serverele noastre înregistrează fiecare cerere cu ora, calea și adresa ta IP. Aceste jurnale sunt păstrate 30 de zile și sunt folosite pentru securitatea serviciului și pentru remedierea problemelor."
         ] },
         { heading: "Cookie-uri și stocare în browser", paragraphs: [
