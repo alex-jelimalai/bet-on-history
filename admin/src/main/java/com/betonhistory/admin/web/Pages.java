@@ -51,17 +51,19 @@ class Pages {
   private final SeasonFileLoads loads;
   private final DatasetPurger purger;
   private final Overview overview;
+  private final Accounts accounts;
   private final Views views;
   private final Clock clock;
 
   Pages(Jobs jobs, FeedRuns feed, FeedProperties feedProps, SeasonFileLoads loads, DatasetPurger purger,
-      Overview overview, AdminProperties props, Clock clock) {
+      Overview overview, Accounts accounts, AdminProperties props, Clock clock) {
     this.jobs = jobs;
     this.feed = feed;
     this.feedProps = feedProps;
     this.loads = loads;
     this.purger = purger;
     this.overview = overview;
+    this.accounts = accounts;
     this.views = new Views(props.admin().zone());
     this.clock = clock;
   }
@@ -112,6 +114,21 @@ class Pages {
     model.addAttribute("zone", views.zone());
     return "dashboard";
   }
+
+  /** Every account, most recently signed in first. */
+  @GetMapping("/users")
+  String users(@AuthenticationPrincipal AdminUser me, Model model) {
+    List<Accounts.Row> rows = accounts.all();
+    model.addAttribute("me", me);
+    model.addAttribute("users", rows.stream().map(r -> new UserRow(r.id(), r.name(), r.email(), r.admin(), r.demo(),
+        views.when(r.createdAt()), r.lastLoginAt() == null ? "never" : views.when(r.lastLoginAt()),
+        r.plan() == null ? "" : r.plan() + " (" + r.planStatus() + ")")).toList());
+    model.addAttribute("signedIn", rows.stream().filter(r -> r.lastLoginAt() != null).count());
+    model.addAttribute("zone", views.zone());
+    return "users";
+  }
+
+  record UserRow(long id, String name, String email, boolean admin, boolean demo, String registered, String lastSignIn, String plan) {}
 
   @GetMapping("/jobs/{id}")
   String job(@PathVariable long id, @AuthenticationPrincipal AdminUser me, Model model) {

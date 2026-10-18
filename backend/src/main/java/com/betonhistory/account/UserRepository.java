@@ -26,6 +26,10 @@ public class UserRepository {
     return jdbc.sql("SELECT * FROM app_user WHERE id = :id").param("id", id).query(ROW).optional();
   }
 
+  public void recordSignIn(long id, Instant at) {
+    jdbc.sql("UPDATE app_user SET last_login_at = :t WHERE id = :id").param("t", java.sql.Timestamp.from(at)).param("id", id).update();
+  }
+
   public void updatePassword(long id, String passwordHash) {
     jdbc.sql("UPDATE app_user SET password_hash = :h WHERE id = :id AND NOT demo")
         .param("h", passwordHash).param("id", id).update();

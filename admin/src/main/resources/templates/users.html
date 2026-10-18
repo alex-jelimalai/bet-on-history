@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en-AU" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Accounts')}"></head>
+<body>
+<header th:replace="~{fragments :: header}"></header>
+<main>
+  <div th:replace="~{fragments :: messages}"></div>
+  <section>
+    <h1>Accounts</h1>
+    <p class="muted">
+      <span th:text="${users.size()}">0</span> accounts, <span th:text="${signedIn}">0</span> have signed in since
+      sign-ins were first recorded. Times are shown in <span th:text="${zone}">zone</span>.
+      The admin flag is set only from the command line (tools/admin-role.sh locally, deploy/admin-role.sh on the server).
+    </p>
+    <p th:if="${users.isEmpty()}">No accounts yet.</p>
+    <div class="scroll" th:unless="${users.isEmpty()}">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Last sign-in</th><th scope="col">Name</th><th scope="col">Email</th>
+            <th scope="col">Registered</th><th scope="col">Plan</th><th scope="col">Flags</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr th:each="u : ${users}">
+            <td th:text="${u.lastSignIn}">17/10/2026 18:00</td>
+            <td th:text="${u.name}">Name</td>
+            <td th:text="${u.email}">email</td>
+            <td th:text="${u.registered}">17/10/2026 17:00</td>
+            <td th:text="${u.plan}">MONTHLY (active)</td>
+            <td>
+              <span class="badge" th:if="${u.admin}">admin</span>
+              <span class="badge" th:if="${u.demo}">demo</span>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</main>
+</body>
+</html>

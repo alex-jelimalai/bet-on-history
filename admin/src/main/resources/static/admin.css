@@ -78,6 +78,9 @@ code, pre { font-family: var(--mono); font-size: 0.9em; }
 .brand { color: var(--text-primary); font-weight: 650; text-decoration: none; }
 .brand span { color: var(--accent-text); font-weight: 500; }
 
+.pages { display: flex; gap: 14px; }
+.pages a { color: var(--text-secondary); text-decoration: none; }
+.pages a:hover { text-decoration: underline; }
 .who { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; color: var(--text-secondary); }
 .who form { margin: 0; }
 

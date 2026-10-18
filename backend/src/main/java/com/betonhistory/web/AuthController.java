@@ -141,5 +141,6 @@ public class AuthController {
     ctx.setAuthentication(auth);
     SecurityContextHolder.setContext(ctx);
     contexts.saveContext(ctx, req, res);
+    accounts.signedIn(u.id());
   }
 }

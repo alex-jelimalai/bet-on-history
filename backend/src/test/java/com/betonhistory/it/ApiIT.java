@@ -200,6 +200,20 @@ class ApiIT {
   }
 
   @Test
+  void everySignInIsRecordedOnTheAccount() {
+    Browser b = new Browser(mvc).csrf();
+    String email = "t-" + UUID.randomUUID() + "@example.com";
+    b.post("/api/auth/register", Map.of("name", "Test Punter", "email", email, "password", PASSWORD, "adult", true, "terms", true));
+    String q = "SELECT last_login_at FROM app_user WHERE email = :e";
+    Instant first = jdbc.sql(q).param("e", email).query(Instant.class).single();
+    assertThat(first).as("registration signs the account in").isNotNull();
+    b.csrf().post("/api/auth/logout", null);
+    b = new Browser(mvc).csrf();
+    assertThat(b.post("/api/auth/login", Map.of("email", email, "password", PASSWORD, "remember", false)).status()).isEqualTo(200);
+    assertThat(jdbc.sql(q).param("e", email).query(Instant.class).single()).isAfterOrEqualTo(first);
+  }
+
+  @Test
   void aResetRequestAnswersTheSameForAnyEmail() {
     Browser b = new Browser(mvc).csrf();
     var a = b.post("/api/auth/reset", Map.of("email", "demo@example.com"));
