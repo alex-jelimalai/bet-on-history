@@ -127,6 +127,9 @@ public class AccountService {
 
   public Optional<UserAccount> byId(long id) { return users.byId(id); }
 
+  /** Every sign-in, including the one that follows registration, so the admin pages can show when an account was last used. */
+  public void signedIn(long id) { users.recordSignIn(id, clock.instant()); }
+
   public static boolean validEmail(String email) { return EMAIL.matcher(normalise(email)).matches(); }
 
   private boolean isLeague(String code) {

@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 
@@ -114,6 +115,27 @@ class AdminPagesIT {
     String to = r.getResponse().getRedirectedUrl();
     assertThat(to).startsWith("/jobs/");
     return jobs.byId(Long.parseLong(to.substring("/jobs/".length()))).orElseThrow();
+  }
+
+  @Test
+  void theAccountsPageListsEveryAccountWithItsLastSignIn() throws Exception {
+    String punter = email();
+    long id = account(punter, false);
+    jdbc.sql("UPDATE app_user SET last_login_at = '2030-10-08T19:30:00Z' WHERE id = :id").param("id", id).update();
+    jdbc.sql("""
+            INSERT INTO subscription (user_id, provider, provider_subscription_id, variant_id, plan, status, renews_at,
+                                      provider_updated_at)
+            VALUES (:id, 'lemonsqueezy', 'sub-1', 'v-1', 'MONTHLY', 'active', '2030-11-08T19:30:00Z', '2030-10-08T19:31:00Z')""")
+        .param("id", id).update();
+    String never = email();
+    account(never, false);
+
+    String page = mvc.perform(get("/users").with(admin())).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
+    assertThat(page).contains("Accounts").contains(punter).contains("08/10/2030").contains("MONTHLY (active)").contains(never);
+    /* The one that never signed in says so and sorts after the one that did. */
+    assertThat(page).contains("never");
+    assertThat(page.indexOf(punter)).isLessThan(page.indexOf(never));
+    assertThat(mvc.perform(get("/users")).andReturn().getResponse().getRedirectedUrl()).endsWith("/login");
   }
 
   @Test

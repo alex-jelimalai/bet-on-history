@@ -10,6 +10,10 @@
 <body>
 <header class="top" th:fragment="header">
   <a class="brand" th:href="@{/}">PastPitch <span>admin</span></a>
+  <nav class="pages" th:if="${me != null}" aria-label="Pages">
+    <a th:href="@{/}">Overview</a>
+    <a th:href="@{/users}">Accounts</a>
+  </nav>
   <div class="who" th:if="${me != null}">
     <span th:text="${me.name} + ' (' + ${me.email} + ')'">Name (email)</span>
     <form method="post" th:action="@{/logout}">

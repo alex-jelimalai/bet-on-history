@@ -447,6 +447,9 @@ these differences, each covered by `AdminPagesIT`:
 - **Who:** only accounts with the admin flag. An account without it fails with
   the same message as a wrong password, and counts towards the lockout.
 - **Revoking:** the flag is checked on every request, not only at sign-in.
+- **Accounts page:** lists every account with its registration time, last
+  sign-in (recorded by the web app on every sign-in) and current plan. It
+  changes nothing; the admin flag still comes only from the command line.
 - **Where:** the pages listen on localhost unless `BOH_ADMIN_ADDRESS` says
   otherwise. Keep them off the public internet.
 - **Sessions:** held in the admin app's memory behind its own HttpOnly,
