@@ -120,7 +120,11 @@
 }
 
 * { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; }
+html {
+  -webkit-text-size-adjust: 100%;
+  /* Anchors and scrollIntoView stop below the sticky header. */
+  scroll-padding-top: var(--hero-h, 0px);
+}
 body {
   margin: 0;
   font-family: var(--font);
@@ -150,9 +154,11 @@ button { cursor: pointer; }
   background: linear-gradient(125deg, var(--hero-from) 0%, var(--hero-mid) 58%, var(--hero-to) 100%);
   color: #fff;
   padding: 0 16px;
-  position: relative;
-  /* Above the page content, so the account panel can hang below the header.
-     No overflow clipping here, or that panel is cut off at the header's edge. */
+  /* Stays in view while the page scrolls. Above the page content, so the
+     account panel can hang below the header. No overflow clipping here, or
+     that panel is cut off at the header's edge. */
+  position: sticky;
+  top: 0;
   z-index: 10;
 }
 .hero::after {
@@ -174,7 +180,7 @@ button { cursor: pointer; }
   display: flex;
   align-items: center;
   gap: 14px;
-  height: 60px;
+  height: 48px;
   position: relative;
   z-index: 1;
 }
@@ -228,7 +234,7 @@ button { cursor: pointer; }
   margin: 0 auto;
   display: flex;
   gap: 8px;
-  padding: 6px 0 0;
+  padding: 2px 0 0;
   position: relative;
   z-index: 1;
   overflow-x: auto;
@@ -236,7 +242,7 @@ button { cursor: pointer; }
 }
 .mode {
   display: flex; align-items: center; gap: 10px;
-  padding: 10px 16px 12px;
+  padding: 6px 14px 7px;
   border: 0;
   border-radius: 12px 12px 0 0;
   background: rgba(255, 255, 255, 0.06);
@@ -249,13 +255,14 @@ button { cursor: pointer; }
 .mode[aria-selected="true"] { background: var(--page); color: var(--text-primary); }
 .mode-icon {
   display: grid; place-items: center;
-  width: 32px; height: 32px;
-  border-radius: 9px;
+  width: 24px; height: 24px;
+  border-radius: 7px;
   background: rgba(255, 255, 255, 0.12);
 }
+.mode-icon svg { width: 16px; height: 16px; }
 .mode[aria-selected="true"] .mode-icon { background: var(--accent); color: #fff; }
 .mode-text strong { display: block; font-size: 14px; }
-.mode-text small { display: block; font-size: 12px; opacity: 0.75; }
+.mode-text small { display: none; }
 .mode-count {
   margin-left: 4px;
   min-width: 22px; height: 22px; padding: 0 6px;
@@ -265,18 +272,25 @@ button { cursor: pointer; }
   display: grid; place-items: center;
 }
 
+/* The header sticks to the top, so it keeps to one slim size. The sign-in
+   page shares these pieces at their full size. */
+.hero .brand-mark { width: 30px; height: 30px; border-radius: 9px; }
+.hero .brand span { display: none; }
+.hero .icon-btn { width: 34px; height: 34px; }
+.hero .lang-select { height: 34px; }
+
 /* ------------------------------------------------------------------ account */
 .user-menu { position: relative; }
 .user-btn {
   display: flex; align-items: center; gap: 8px;
-  height: 38px; padding: 0 12px 0 4px;
+  height: 34px; padding: 0 12px 0 4px;
   border: 0; border-radius: 10px;
   background: rgba(255, 255, 255, 0.08); color: #fff;
   font-size: 13px; font-weight: 600;
 }
 .user-btn:hover { background: rgba(255, 255, 255, 0.16); }
 .user-avatar {
-  width: 30px; height: 30px; border-radius: 8px;
+  width: 26px; height: 26px; border-radius: 8px;
   display: grid; place-items: center;
   font-size: 12px; font-weight: 750;
   background: rgba(255, 255, 255, 0.2);
@@ -320,7 +334,7 @@ button { cursor: pointer; }
 .split { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 18px; align-items: start; }
 .split-wide { display: grid; grid-template-columns: 430px minmax(0, 1fr); gap: 18px; align-items: start; }
 .stack { display: grid; gap: 18px; min-width: 0; }
-.sticky { position: sticky; top: 16px; }
+.sticky { position: sticky; top: calc(var(--hero-h, 0px) + 16px); }
 
 /* ------------------------------------------------------------------ buttons */
 .btn {
@@ -928,13 +942,19 @@ tbody tr.lost td, tbody tr.lost td .muted { color: var(--loss-text); }
 .modal-foot { padding: 14px 20px 18px; display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
 
 /* ------------------------------------------------------------------ responsive */
+/* A short screen, such as a phone on its side, can't spare the header's height. */
+@media (max-height: 560px) {
+  html { scroll-padding-top: 0; }
+  .hero { position: relative; }
+  .sticky { top: 16px; }
+}
 @media (max-width: 1080px) {
   .split, .split-wide, .setup-wrap { grid-template-columns: minmax(0, 1fr); }
   .sticky { position: static; }
   .hero-result { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 640px) {
-  .hero-row { height: auto; padding: 10px 0; flex-wrap: wrap; }
+  .hero-row { height: auto; padding: 6px 0; flex-wrap: wrap; }
   .user-name { display: none; }
   .user-btn { padding: 0 4px; }
   .badge { order: 3; }
