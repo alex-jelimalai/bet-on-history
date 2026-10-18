@@ -4,12 +4,21 @@ import { savedStrategy } from '../../test/fixtures';
 import { mockApi } from '../../test/mockApi';
 import { renderApp } from '../../test/render';
 
+/* The page opens with one pattern; the backtest fixture answers for two, so
+   these tests add the "Bounce back" preset first. */
+async function openWithTwoPatterns() {
+  fireEvent.click(await screen.findByRole('tab', { name: /Auto patterns/ }));
+  expect(await screen.findByText('Fires on 9 games')).toBeInTheDocument();
+  expect(screen.queryByText('Pattern 2')).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: /Bounce back/ }));
+  await screen.findByText('Pattern 2');
+}
+
 describe('auto patterns', () => {
   it('runs a backtest and keeps the honesty features', async () => {
     const { calls } = mockApi();
     renderApp();
-    fireEvent.click(await screen.findByRole('tab', { name: /Auto patterns/ }));
-    expect(await screen.findByText('Fires on 9 games')).toBeInTheDocument();
+    await openWithTwoPatterns();
     fireEvent.click(screen.getByRole('button', { name: /Run simulation/ }));
 
     expect(await screen.findByText('Skill or luck?')).toBeInTheDocument();
@@ -35,8 +44,7 @@ describe('auto patterns', () => {
   it('shows both sides\' last five behind each ledger row\'s info icon, fetched on first hover', async () => {
     const { calls } = mockApi();
     renderApp();
-    fireEvent.click(await screen.findByRole('tab', { name: /Auto patterns/ }));
-    await screen.findByText('Fires on 9 games');
+    await openWithTwoPatterns();
     fireEvent.click(screen.getByRole('button', { name: /Run simulation/ }));
     const info = await screen.findByRole('button', { name: 'Last five games for Arsenal and Bayern Munchen' });
     expect(calls.some((c) => c.path === '/api/fixtures/501/preview')).toBe(false);
@@ -59,8 +67,8 @@ describe('auto patterns', () => {
   it('bets every game when the pattern is set to every game', async () => {
     const { calls } = mockApi();
     renderApp();
-    fireEvent.click(await screen.findByRole('tab', { name: /Auto patterns/ }));
-    const when = (await screen.findAllByRole('combobox', { name: 'When to bet' }))[0];
+    await openWithTwoPatterns();
+    const when = screen.getAllByRole('combobox', { name: 'When to bet' })[0];
     fireEvent.change(when, { target: { value: 'every' } });
     expect(screen.getAllByRole('combobox', { name: 'Trigger' })).toHaveLength(1);
     fireEvent.click(screen.getByRole('button', { name: /Run simulation/ }));
@@ -74,8 +82,8 @@ describe('auto patterns', () => {
   it('excludes an opponent from one pattern only, and lets it back in', async () => {
     const { calls } = mockApi();
     renderApp();
-    fireEvent.click(await screen.findByRole('tab', { name: /Auto patterns/ }));
-    const pick = (await screen.findAllByRole('combobox', { name: 'Exclude an opponent' }))[0];
+    await openWithTwoPatterns();
+    const pick = screen.getAllByRole('combobox', { name: 'Exclude an opponent' })[0];
     fireEvent.change(pick, { target: { value: 'liverpool' } });
     expect(screen.getByRole('button', { name: 'Bet against Liverpool again' })).toBeInTheDocument();
     fireEvent.change(screen.getAllByRole('combobox', { name: 'Exclude an opponent' })[0], { target: { value: 'tottenham' } });
@@ -108,15 +116,16 @@ describe('auto patterns', () => {
     mockApi();
     renderApp();
     fireEvent.click(await screen.findByRole('tab', { name: /Auto patterns/ }));
-    await screen.findByText('Pattern 2');
+    await screen.findByText('Pattern 1');
+    expect(screen.queryByText('Pattern 2')).not.toBeInTheDocument();
 
-    fireEvent.click(screen.getAllByRole('button', { name: 'Delete pattern' })[1]);
+    fireEvent.click(screen.getByRole('button', { name: 'Delete pattern' }));
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument();
-    expect(screen.getByText('Pattern 2')).toBeInTheDocument();
+    expect(screen.getByText('Pattern 1')).toBeInTheDocument();
 
-    fireEvent.click(screen.getAllByRole('button', { name: 'Delete pattern' })[1]);
-    fireEvent.click(within(screen.getByRole('alertdialog', { name: 'Delete pattern 2?' })).getByRole('button', { name: 'Delete pattern' }));
-    await waitFor(() => expect(screen.queryByText('Pattern 2')).not.toBeInTheDocument());
+    fireEvent.click(screen.getByRole('button', { name: 'Delete pattern' }));
+    fireEvent.click(within(screen.getByRole('alertdialog', { name: 'Delete pattern 1?' })).getByRole('button', { name: 'Delete pattern' }));
+    await waitFor(() => expect(screen.queryByText('Pattern 1')).not.toBeInTheDocument());
   });
 });

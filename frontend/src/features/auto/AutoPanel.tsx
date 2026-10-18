@@ -47,7 +47,7 @@ export function AutoPanel({ initialScope }: { initialScope: Scope }) {
   const [scope, setScopeState] = useState<Scope>(initialScope);
   const [bankroll, setBankroll] = useState(1000);
   const [name, setName] = useState(() => msgs().auto.defaultName);
-  const [patterns, setPatterns] = useState<Pattern[]>(() => [0, 2].filter((i) => meta.presets[i]).map((i) => makePattern(meta.presets[i].pattern)));
+  const [patterns, setPatterns] = useState<Pattern[]>(() => meta.presets.slice(0, 1).map((p) => makePattern(p.pattern)));
   const [result, setResult] = useState<BacktestResult | null>(null);
   const [ran, setRan] = useState<Snapshot | null>(null);
   const [dirty, setDirty] = useState(false);
