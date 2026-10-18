@@ -12,7 +12,7 @@ export const pt: Messages = {
     synthetic: 'Dados sintéticos',
     syntheticTitle: 'Todos os jogos, resultados e odds aqui são gerados a partir de uma semente fixa. Os nomes dos clubes são reais apenas para que os ecrãs se leiam com naturalidade.',
     brand: 'PastPitch',
-    brandSub: 'Simulador de apostas de futebol',
+    brandSub: 'Simulador de backtesting de futebol',
     language: 'Idioma',
     toggleDark: 'Alternar modo escuro',
     close: 'Fechar',
@@ -635,7 +635,7 @@ export const pt: Messages = {
       updated: '17/10/2026',
       sections: [
         { heading: "O que recolhemos", paragraphs: [
-          "Quando cria uma conta guardamos o seu nome, o seu endereço de email e a sua palavra-passe, que é mantida apenas como um hash com sal que não pode ser transformado de volta na palavra-passe. Guardamos também a liga e o clube favoritos que escolhe, as estratégias e alertas ao vivo que cria, o estado do seu plano e os momentos em que aceitou estes termos e confirmou a sua idade.",
+          "Quando cria uma conta guardamos o seu nome, o seu endereço de email e a sua palavra-passe, que é mantida apenas como um hash com sal que não pode ser transformado de volta na palavra-passe. Guardamos também a liga e o clube favoritos que escolhe, as estratégias e alertas ao vivo que cria, o estado do seu plano e os momentos em que aceitou estes termos e confirmou a sua idade. Se a ligação por onde chegou trazia uma etiqueta curta a indicar onde foi partilhada, guardamos também essa etiqueta, para vermos que locais trazem pessoas ao PastPitch.",
           "Quando usa o site, os nossos servidores registam cada pedido com a hora, o caminho e o seu endereço IP. Estes registos são guardados durante 30 dias e servem para proteger o serviço e corrigir problemas."
         ] },
         { heading: "Cookies e armazenamento do navegador", paragraphs: [

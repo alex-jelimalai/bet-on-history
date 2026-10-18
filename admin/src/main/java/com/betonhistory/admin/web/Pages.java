@@ -115,20 +115,27 @@ class Pages {
     return "dashboard";
   }
 
-  /** Every account, most recently signed in first. */
+  /** Every account, most recently signed in first, and the sign-ups per channel for judging where to promote. */
   @GetMapping("/users")
   String users(@AuthenticationPrincipal AdminUser me, Model model) {
     List<Accounts.Row> rows = accounts.all();
     model.addAttribute("me", me);
     model.addAttribute("users", rows.stream().map(r -> new UserRow(r.id(), r.name(), r.email(), r.admin(), r.demo(),
         views.when(r.createdAt()), r.lastLoginAt() == null ? "never" : views.when(r.lastLoginAt()),
-        r.plan() == null ? "" : r.plan() + " (" + r.planStatus() + ")")).toList());
+        r.plan() == null ? "" : r.plan() + " (" + r.planStatus() + ")", source(r.signupRef()))).toList());
     model.addAttribute("signedIn", rows.stream().filter(r -> r.lastLoginAt() != null).count());
+    model.addAttribute("sources", accounts.bySource(clock.instant()).stream()
+        .map(s -> new SourceRow(source(s.ref()), s.last7(), s.last30(), s.total())).toList());
     model.addAttribute("zone", views.zone());
     return "users";
   }
 
-  record UserRow(long id, String name, String email, boolean admin, boolean demo, String registered, String lastSignIn, String plan) {}
+  private static String source(String ref) { return ref == null ? "(no tag)" : ref; }
+
+  record UserRow(long id, String name, String email, boolean admin, boolean demo, String registered, String lastSignIn,
+      String plan, String source) {}
+
+  record SourceRow(String source, long last7, long last30, long total) {}
 
   @GetMapping("/jobs/{id}")
   String job(@PathVariable long id, @AuthenticationPrincipal AdminUser me, Model model) {

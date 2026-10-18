@@ -42,7 +42,7 @@ public class AuthController {
   public record Login(String email, String password, boolean remember) {}
 
   public record Register(String name, String email, String password, boolean adult, boolean terms,
-                         String favCompetition, String favTeam) {}
+                         String favCompetition, String favTeam, String ref) {}
 
   public record Reset(String email) {}
 
@@ -92,7 +92,7 @@ public class AuthController {
   @PostMapping("/register")
   ResponseEntity<User> register(@RequestBody Register body, HttpServletRequest req, HttpServletResponse res) {
     UserAccount u = accounts.register(new AccountService.Registration(body.name(), body.email(), body.password(),
-        body.adult(), body.terms(), body.favCompetition(), body.favTeam()));
+        body.adult(), body.terms(), body.favCompetition(), body.favTeam(), body.ref()));
     signIn(u, false, req, res);
     return ResponseEntity.status(HttpStatus.CREATED).body(user(u));
   }

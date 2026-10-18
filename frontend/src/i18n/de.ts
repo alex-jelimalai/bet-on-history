@@ -12,7 +12,7 @@ export const de: Messages = {
     synthetic: 'Synthetische Daten',
     syntheticTitle: 'Alle Spiele, Ergebnisse und Quoten hier werden aus einem festen Startwert erzeugt. Die Vereinsnamen sind nur echt, damit sich die Ansichten natürlich lesen.',
     brand: 'PastPitch',
-    brandSub: 'Fußball-Wettsimulator',
+    brandSub: 'Fußball-Backtesting-Simulator',
     language: 'Sprache',
     toggleDark: 'Dunkelmodus umschalten',
     close: 'Schließen',
@@ -638,7 +638,7 @@ export const de: Messages = {
       updated: '17/10/2026',
       sections: [
         { heading: "Was wir erheben", paragraphs: [
-          "Wenn Sie ein Konto erstellen, speichern wir Ihren Namen, Ihre E-Mail-Adresse und Ihr Passwort, das nur als gesalzener Hash abgelegt wird, der sich nicht in das Passwort zurückverwandeln lässt. Wir speichern außerdem die von Ihnen gewählte Lieblingsliga und den Lieblingsverein, die von Ihnen angelegten Strategien und Live-Benachrichtigungen, den Status Ihres Tarifs und die Zeitpunkte, zu denen Sie diese Bedingungen akzeptiert und Ihr Alter bestätigt haben.",
+          "Wenn Sie ein Konto erstellen, speichern wir Ihren Namen, Ihre E-Mail-Adresse und Ihr Passwort, das nur als gesalzener Hash abgelegt wird, der sich nicht in das Passwort zurückverwandeln lässt. Wir speichern außerdem die von Ihnen gewählte Lieblingsliga und den Lieblingsverein, die von Ihnen angelegten Strategien und Live-Benachrichtigungen, den Status Ihres Tarifs und die Zeitpunkte, zu denen Sie diese Bedingungen akzeptiert und Ihr Alter bestätigt haben. Wenn der Link, über den Sie gekommen sind, ein kurzes Kennzeichen trug, das angibt, wo er geteilt wurde, speichern wir auch dieses Kennzeichen, um zu sehen, über welche Wege Menschen zu PastPitch finden.",
           "Wenn Sie die Seite nutzen, protokollieren unsere Server jede Anfrage mit Zeit, Pfad und Ihrer IP-Adresse. Diese Protokolle werden 30 Tage aufbewahrt und dienen der Sicherheit des Dienstes und der Fehlerbehebung."
         ] },
         { heading: "Cookies und Browserspeicher", paragraphs: [

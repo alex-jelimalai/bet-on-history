@@ -14,11 +14,32 @@
     </p>
     <p th:if="${users.isEmpty()}">No accounts yet.</p>
     <div class="scroll" th:unless="${users.isEmpty()}">
+      <h2>Sign-ups by source</h2>
+      <p class="muted">
+        The tag a sign-up link carried as <code>?ref=</code>, such as <code>pastpitch.com/?ref=hn</code>.
+        Use one tag per place you share a link. The demo account is not counted.
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Source</th><th scope="col">Last 7 days</th><th scope="col">Last 30 days</th><th scope="col">All time</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr th:each="s : ${sources}">
+            <td th:text="${s.source}">hn</td>
+            <td th:text="${s.last7}">0</td>
+            <td th:text="${s.last30}">0</td>
+            <td th:text="${s.total}">0</td>
+          </tr>
+        </tbody>
+      </table>
+      <h2>All accounts</h2>
       <table>
         <thead>
           <tr>
             <th scope="col">Last sign-in</th><th scope="col">Name</th><th scope="col">Email</th>
-            <th scope="col">Registered</th><th scope="col">Plan</th><th scope="col">Flags</th>
+            <th scope="col">Registered</th><th scope="col">Source</th><th scope="col">Plan</th><th scope="col">Flags</th>
           </tr>
         </thead>
         <tbody>
@@ -27,6 +48,7 @@
             <td th:text="${u.name}">Name</td>
             <td th:text="${u.email}">email</td>
             <td th:text="${u.registered}">17/10/2026 17:00</td>
+            <td th:text="${u.source}">hn</td>
             <td th:text="${u.plan}">MONTHLY (active)</td>
             <td>
               <span class="badge" th:if="${u.admin}">admin</span>

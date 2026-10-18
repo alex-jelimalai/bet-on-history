@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Where a sign-up came from: the short tag a shared link carried as ?ref=,
+     kept so the admin pages can count sign-ups per channel. Null when the
+     visitor arrived without one. -->
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+  <changeSet id="010-signup-ref" author="bet-on-history">
+    <sql>
+      ALTER TABLE app_user ADD COLUMN signup_ref VARCHAR(40);
+    </sql>
+  </changeSet>
+</databaseChangeLog>

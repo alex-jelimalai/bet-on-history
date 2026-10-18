@@ -324,9 +324,12 @@ failures lock that email (whether or not an account exists) and give `429` with
 `retryAfterSeconds` in the body alongside `message`.
 
 `POST /api/auth/register` *public* body
-`{ name; email; password; adult: boolean; terms: boolean; favCompetition?: string; favTeam?: string }`
+`{ name; email; password; adult: boolean; terms: boolean; favCompetition?: string; favTeam?: string; ref?: string }`
 returns `201 User` and signs in. Password: 12 to 128 characters, not on the common
-list.
+list. `ref` is the channel tag the visitor's link carried as `?ref=` (letters,
+digits, `_`, `.` and `-`, up to 40, lower-cased); it is kept for the admin
+pages' sign-up counts and never shown to the user. A tag that is not a plain
+slug is dropped, never refused.
 
 `POST /api/auth/reset` *public* body `{ email }` returns `202 { message }`, identical
 whether or not the email exists, and in the same time: any lookup and the email

@@ -128,10 +128,13 @@ class AdminPagesIT {
             VALUES (:id, 'lemonsqueezy', 'sub-1', 'v-1', 'MONTHLY', 'active', '2030-11-08T19:30:00Z', '2030-10-08T19:31:00Z')""")
         .param("id", id).update();
     String never = email();
-    account(never, false);
+    long neverId = account(never, false);
+    jdbc.sql("UPDATE app_user SET signup_ref = 'hn' WHERE id = :id").param("id", neverId).update();
 
     String page = mvc.perform(get("/users").with(admin())).andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
     assertThat(page).contains("Accounts").contains(punter).contains("08/10/2030").contains("MONTHLY (active)").contains(never);
+    /* Sign-ups are counted per channel tag, with untagged ones in their own row. */
+    assertThat(page).contains("Sign-ups by source").contains("<td>hn</td>").contains("<td>(no tag)</td>");
     /* The one that never signed in says so and sorts after the one that did. */
     assertThat(page).contains("never");
     assertThat(page.indexOf(punter)).isLessThan(page.indexOf(never));

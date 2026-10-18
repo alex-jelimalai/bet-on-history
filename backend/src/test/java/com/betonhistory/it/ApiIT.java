@@ -206,6 +206,27 @@ class ApiIT {
   }
 
   @Test
+  void theChannelTagOnTheSignUpLinkIsKeptAsASlugAndNeverRefused() {
+    String q = "SELECT signup_ref FROM app_user WHERE email = :e";
+    String tagged = "t-" + UUID.randomUUID() + "@example.com";
+    var r = new Browser(mvc).csrf().post("/api/auth/register", Map.of("name", "Test Punter", "email", tagged,
+        "password", PASSWORD, "adult", true, "terms", true, "ref", " Reddit-SoccerBetting "));
+    assertThat(r.status()).as(r.raw()).isEqualTo(201);
+    assertThat(jdbc.sql(q).param("e", tagged).query(String.class).single()).isEqualTo("reddit-soccerbetting");
+    /* A tag that is not a plain slug is dropped, and the sign-up still goes through. */
+    String junk = "t-" + UUID.randomUUID() + "@example.com";
+    r = new Browser(mvc).csrf().post("/api/auth/register", Map.of("name", "Test Punter", "email", junk,
+        "password", PASSWORD, "adult", true, "terms", true, "ref", "<script>alert(1)</script>"));
+    assertThat(r.status()).as(r.raw()).isEqualTo(201);
+    assertThat(jdbc.sql(q).param("e", junk).query(String.class).optional()).isEmpty();
+    String plain = "t-" + UUID.randomUUID() + "@example.com";
+    r = new Browser(mvc).csrf().post("/api/auth/register", Map.of("name", "Test Punter", "email", plain,
+        "password", PASSWORD, "adult", true, "terms", true));
+    assertThat(r.status()).as(r.raw()).isEqualTo(201);
+    assertThat(jdbc.sql(q).param("e", plain).query(String.class).optional()).isEmpty();
+  }
+
+  @Test
   void everySignInIsRecordedOnTheAccount() {
     Browser b = new Browser(mvc).csrf();
     String email = "t-" + UUID.randomUUID() + "@example.com";
