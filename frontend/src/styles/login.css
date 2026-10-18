@@ -133,8 +133,17 @@
   .auth-pitch h1 { font-size: 21px; }
   .auth-pitch p, .auth-features { display: none; }
   .auth-art { height: 56px; width: calc(100% + 32px); margin: 0 -16px; }
-  .auth-main { padding: 12px 16px 24px; }
+  .auth-main { padding: 12px 16px calc(24px + env(safe-area-inset-bottom)); }
   .auth-card { margin: 8px 0 0; padding: 22px 18px; }
+  /* iOS Safari zooms the page into any field whose text is under 16px. */
+  .input, .select { font-size: 16px; }
+}
+/* Touch screens: the text links and the checkbox get a comfortable target. */
+@media (hover: none) and (pointer: coarse) {
+  .text-btn { padding: 6px 0; margin: -6px 0; }
+  .check { grid-template-columns: 24px 1fr; }
+  .check input { width: 22px; height: 22px; margin: 0; }
+  .pw-toggle { height: 36px; }
 }
 .auth-tools .lang-select { background: var(--surface-3); color: var(--text-secondary); }
 .auth-tools .lang-select:hover { background: var(--accent-wash-strong); color: var(--text-primary); }
