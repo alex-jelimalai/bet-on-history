@@ -44,4 +44,9 @@ public interface BillingProvider {
   final class Unreachable extends RuntimeException {
     public Unreachable(String message) { super(message); }
   }
+
+  /** The provider answered and refused the request itself (a 4xx), usually over something in the account, such as its email. */
+  final class Rejected extends RuntimeException {
+    public Rejected(String message) { super(message); }
+  }
 }

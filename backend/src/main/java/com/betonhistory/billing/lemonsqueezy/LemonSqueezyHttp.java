@@ -1,5 +1,6 @@
 package com.betonhistory.billing.lemonsqueezy;
 
+import com.betonhistory.billing.BillingProvider;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.URI;
@@ -55,6 +56,9 @@ final class LemonSqueezyHttp implements LemonSqueezyBilling.Api {
       HttpResponse<InputStream> response = http.send(request.build(), HttpResponse.BodyHandlers.ofInputStream());
       try (InputStream in = response.body()) {
         if (response.statusCode() == 404) return null;
+        if (response.statusCode() == 400 || response.statusCode() == 422) {
+          throw new BillingProvider.Rejected("Lemon Squeezy refused the request with HTTP " + response.statusCode());
+        }
         if (response.statusCode() / 100 != 2) throw new IOException("Lemon Squeezy answered HTTP " + response.statusCode());
         byte[] body = in.readNBytes(MAX_BYTES + 1);
         if (body.length > MAX_BYTES) throw new IOException("Lemon Squeezy response too large");

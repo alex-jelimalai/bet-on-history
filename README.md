@@ -349,7 +349,11 @@ in `com.betonhistory.billing`. To set it up:
    restart the web app.
 
 Try it in test mode first: keep `BOH_BILLING_ACCEPT_TEST_MODE=true` outside
-production, and expose a local app to the webhook through a tunnel.
+production, and expose a local app to the webhook through a tunnel
+(`cloudflared tunnel --url http://localhost:8080` gives a temporary public
+URL for the webhook). Checkout and the webhooks work before Lemon Squeezy
+activates the store; the customer portal (Manage billing, and changing plan)
+only works after activation.
 
 How it works:
 

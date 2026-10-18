@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { passwordRules, strength, validateRegistration } from './password';
+import { passwordRules, strength, validEmail, validateRegistration } from './password';
 import { SAFE_NEXT, safeNext } from './safeNext';
 
 describe('redirect allow-list', () => {
@@ -8,6 +8,14 @@ describe('redirect allow-list', () => {
     ['https://evil.example', '//evil.example', '/\\evil.example', 'javascript:alert(1)', '/admin', '', null, undefined]
       .forEach((n) => expect(safeNext(n)).toBe('/'));
     expect(safeNext('/')).toBe('/');
+  });
+});
+
+describe('email rule', () => {
+  it('accepts a plus in the name and refuses one in the domain', () => {
+    expect(validEmail('mary+trial@mail.example.co.uk')).toBe(true);
+    expect(validEmail('mary@+1gmail.com')).toBe(false);
+    expect(validEmail('mary@gmail')).toBe(false);
   });
 });
 

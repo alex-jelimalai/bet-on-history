@@ -103,6 +103,9 @@ public class BillingService {
     } catch (BillingProvider.Unreachable e) {
       log.warn("Billing provider unreachable: {}", e.getMessage());
       throw new ApiException(HttpStatus.BAD_GATEWAY, "billing.unreachable");
+    } catch (BillingProvider.Rejected e) {
+      log.warn("Billing provider refused a request: {}", e.getMessage());
+      throw new ApiException(HttpStatus.UNPROCESSABLE_ENTITY, "billing.rejected");
     }
   }
 }

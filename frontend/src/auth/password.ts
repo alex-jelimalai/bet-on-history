@@ -7,7 +7,7 @@ const COMMON = ['password', 'password1', 'password123', '123456789012', 'qwertyu
   'bettingwin123', 'qwerty123456', 'abc123456789'];
 
 export const normEmail = (e: string) => String(e || '').trim().toLowerCase();
-export const validEmail = (e: string) => e.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(e);
+export const validEmail = (e: string) => e.length <= 254 && /^[^\s@]+@(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\.)+[A-Za-z]{2,}$/.test(e);
 
 export interface Rule { id: string; label: string; ok: boolean }
 

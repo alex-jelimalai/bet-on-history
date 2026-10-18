@@ -31,7 +31,8 @@ public class AccountService {
   /** The one message key for every failed sign-in, whatever went wrong. */
   public static final String GENERIC = "auth.failed";
   static final String DEMO_EMAIL = "demo@example.com";
-  private static final Pattern EMAIL = Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$");
+  /* The domain is labels of letters, digits and hyphens: a stray "+" or "_" after the "@" is a typo, and the payment provider rejects it. */
+  private static final Pattern EMAIL = Pattern.compile("^[^\\s@]+@(?:[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?\\.)+[A-Za-z]{2,}$");
 
   public record Registration(String name, String email, String password, boolean adult, boolean terms,
                              String favCompetition, String favTeam) {}
