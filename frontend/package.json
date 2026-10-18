@@ -8,7 +8,8 @@
   },
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit -p tsconfig.json && vite build",
+    "build": "tsc --noEmit -p tsconfig.json && vite build && npm run prerender",
+    "prerender": "vite build --ssr src/prerender/build.ts --outDir dist-ssr --logLevel warn && node dist-ssr/build.js dist/index.html",
     "test": "vitest run",
     "preview": "vite preview"
   },

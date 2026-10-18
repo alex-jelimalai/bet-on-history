@@ -140,6 +140,31 @@ export const de: Messages = {
     errTerms: 'Bitte bestätige, dass dir klar ist, dass dies eine Demo ist.'
   },
 
+  landing: {
+    whatTitle: 'Was PastPitch ist',
+    whatText: 'PastPitch spielt vergangene Fußballsaisons nach, damit du eine Wettidee an Ergebnissen prüfen kannst, die schon feststehen. Wähle eine Liga und eine Saison, lege einen Einsatz fest und spiele die Partien der Reihe nach, nur mit dem, was ein Wetter vor dem Anpfiff wusste: Form, Tabelle, Ruhetage und die Quoten vor dem Spiel. Es geht um kein echtes Geld, und nichts auf der Seite ist eine Wettempfehlung.',
+    waysTitle: 'Drei Arten zu spielen',
+    manualText: 'Tippe jedes Spiel selbst. Lies die Form, wähle einen Markt, setze oder lass aus, und sieh dann Ergebnis und laufenden Kontostand.',
+    autoText: 'Beschreibe ein Muster einmal, etwa "nach zwei Siegen in Folge auf das Team setzen", und der Simulator wettet es über alle gewählten Saisons und zeigt dir, wie es gelaufen ist.',
+    liveText: 'Nimm ein Muster mit in die laufende Saison und werde vor jedem Spiel gewarnt, das es auswählt, nach derselben Regel ohne Blick in die Zukunft.',
+    honestTitle: 'Ehrlich beim Ergebnis',
+    honestText: 'Ein Simulator, der nur eine steigende Linie zeigt, bringt Leuten bei, sich selbst zu täuschen. Deshalb zeigt jedes Ergebnis auch:',
+    honestPoints: [
+      'Einen Test "Können oder Glück?", ob die Rendite bloß Rauschen sein könnte.',
+      'Einen Hinweis, wenn die Stichprobe zu klein ist, um etwas zu bedeuten.',
+      'Einen Hinweis, wenn die Bankroll vor dem Saisonende aufgebraucht war.',
+      'Kein Blick in die Zukunft: Ein Spiel sieht nur die Spiele, die vor ihm angepfiffen wurden.'
+    ],
+    faqTitle: 'Fragen',
+    faq: [
+      { q: 'Geht es um echtes Geld?', a: 'Nein. Einsätze und Kontostände sind Zahlen des Simulators. PastPitch nimmt keine Wetten an und platziert keine.' },
+      { q: 'Woher kommen Ergebnisse und Quoten?', a: 'Jede Saison wird aus einer Ergebnisdatei mit den Endständen und den Quoten vor jedem Spiel geladen. Solange die Seite mit einem synthetischen Datensatz läuft, zeigt das ein Abzeichen in der Kopfzeile an: Jede Partie, jeder Spielstand und jede Quote darin wird aus einem festen Startwert erzeugt, und die Vereinsnamen sind nur echt, damit die Seiten natürlich lesbar sind.' },
+      { q: 'Sagt mir PastPitch, worauf ich wetten soll?', a: 'Nein. Es zeigt, wie eine Idee über die gewählten Saisons gelaufen wäre, auch die Phasen, die schiefgingen. Was du daraus machst, liegt bei dir.' },
+      { q: 'Was kostet es?', a: 'Ein Konto anzulegen ist kostenlos. Bezahlte Pläne fügen weitere Wettbewerbe hinzu.' }
+    ],
+    cta: 'Kostenloses Konto erstellen'
+  },
+
   sim: {
     loadFailed: 'Der Simulator konnte seine Referenzdaten nicht laden. Prüfe, ob der Server läuft, und lade die Seite dann neu.',
     noData: 'Es sind noch keine Fußballdaten geladen. Lade Saisondateien mit dem Tool load-data und lade diese Seite dann neu.',

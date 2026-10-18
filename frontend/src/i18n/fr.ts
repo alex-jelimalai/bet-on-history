@@ -140,6 +140,31 @@ export const fr: Messages = {
     errTerms: 'Veuillez confirmer que vous comprenez qu\'il s\'agit d\'une démo.'
   },
 
+  landing: {
+    whatTitle: "Ce qu'est PastPitch",
+    whatText: "PastPitch rejoue des saisons de football passées pour que vous puissiez tester une idée de pari sur des résultats déjà connus. Choisissez un championnat et une saison, fixez une mise et jouez les matchs dans l'ordre avec seulement ce qu'un parieur savait avant le coup d'envoi : la forme, le classement, les jours de repos et les cotes d'avant-match. Aucun argent réel n'est en jeu et rien sur le site n'est un conseil de pari.",
+    waysTitle: 'Trois façons de jouer',
+    manualText: 'Pronostiquez chaque match vous-même. Lisez la forme, choisissez un marché, misez ou passez, puis voyez le résultat et le solde courant.',
+    autoText: "Décrivez un schéma une seule fois, par exemple « après deux victoires d'affilée, miser sur l'équipe », et le simulateur le joue sur toutes les saisons choisies et vous montre ce que cela a donné.",
+    liveText: "Emmenez un schéma dans la saison en cours et soyez prévenu avant chaque match qu'il retient, avec la même règle sans regard sur l'avenir.",
+    honestTitle: 'Honnête sur le résultat',
+    honestText: "Un simulateur qui ne montre qu'une courbe qui monte apprend aux gens à se tromper eux-mêmes, alors chaque résultat montre aussi :",
+    honestPoints: [
+      "Un test « talent ou chance ? » qui dit si le rendement peut n'être que du bruit.",
+      "Un avertissement quand l'échantillon est trop mince pour vouloir dire quelque chose.",
+      'Un avertissement quand la banque a été épuisée avant la fin de la saison.',
+      "Pas de regard sur l'avenir : un match ne voit que les matchs qui ont commencé avant lui."
+    ],
+    faqTitle: 'Questions fréquentes',
+    faq: [
+      { q: "De l'argent réel est-il en jeu ?", a: "Non. Les mises et les soldes sont des chiffres du simulateur. PastPitch ne prend aucun pari et n'en place aucun." },
+      { q: "D'où viennent les résultats et les cotes ?", a: "Chaque saison est chargée depuis un fichier de résultats avec les scores finaux et les cotes d'avant-match de chaque rencontre. Tant que le site tourne sur un jeu de données synthétique, un badge dans l'en-tête l'indique : chaque match, score et cote y est généré à partir d'une graine fixe, et les noms des clubs ne sont réels que pour que les écrans se lisent naturellement." },
+      { q: 'PastPitch me dit-il sur quoi parier ?', a: 'Non. Il montre comment une idée se serait comportée sur les saisons choisies, y compris les séries qui ont mal tourné. Ce que vous en faites vous appartient.' },
+      { q: 'Combien ça coûte ?', a: "Créer un compte est gratuit. Les formules payantes ajoutent d'autres compétitions." }
+    ],
+    cta: 'Créer un compte gratuit'
+  },
+
   sim: {
     loadFailed: 'Le simulateur n\'a pas pu charger ses données de référence. Vérifiez que le serveur fonctionne, puis rechargez la page.',
     noData: 'Aucune donnée de football n\'est encore chargée. Chargez des fichiers de saison avec l\'outil load-data, puis rechargez cette page.',

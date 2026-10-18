@@ -138,6 +138,31 @@ export const es: Messages = {
     errTerms: 'Confirma que entiendes que se trata de una demo.'
   },
 
+  landing: {
+    whatTitle: 'Qué es PastPitch',
+    whatText: 'PastPitch vuelve a jugar temporadas de fútbol pasadas para que pongas a prueba una idea de apuestas con resultados que ya ocurrieron. Elige una liga y una temporada, fija una apuesta y juega los partidos en orden solo con lo que un apostante sabía antes del pitido inicial: la forma, la clasificación, los días de descanso y las cuotas previas al partido. No hay dinero real en juego y nada en el sitio es un consejo de apuestas.',
+    waysTitle: 'Tres formas de jugar',
+    manualText: 'Pronostica cada partido tú mismo. Lee la forma, elige un mercado, apuesta o pasa, y luego mira el resultado y el saldo acumulado.',
+    autoText: 'Describe un patrón una sola vez, por ejemplo "tras dos victorias seguidas, apuesta por el equipo", y el simulador lo juega en todas las temporadas que elijas y te cuenta cómo fue.',
+    liveText: 'Lleva un patrón a la temporada actual y recibe un aviso antes de cada partido que elija, con la misma regla de no mirar al futuro.',
+    honestTitle: 'Honesto con el resultado',
+    honestText: 'Un simulador que solo muestra una línea ascendente enseña a engañarse a uno mismo, así que cada resultado también muestra:',
+    honestPoints: [
+      'Una prueba de "¿habilidad o suerte?" que indica si el rendimiento podría ser solo ruido.',
+      'Un aviso cuando la muestra es demasiado pequeña para significar algo.',
+      'Un aviso cuando el bankroll se agotó antes de terminar la temporada.',
+      'Sin mirar al futuro: un partido solo ve los partidos que empezaron antes que él.'
+    ],
+    faqTitle: 'Preguntas',
+    faq: [
+      { q: '¿Hay dinero real en juego?', a: 'No. Las apuestas y los saldos son cifras del simulador. PastPitch no acepta apuestas ni las realiza.' },
+      { q: '¿De dónde salen los resultados y las cuotas?', a: 'Cada temporada se carga desde un archivo de resultados con los marcadores finales y las cuotas previas de cada partido. Mientras el sitio funcione con un conjunto de datos sintético, una insignia en la cabecera lo indica: cada partido, marcador y cuota se genera a partir de una semilla fija, y los nombres de los clubes son reales solo para que las pantallas se lean con naturalidad.' },
+      { q: '¿PastPitch me dice a qué apostar?', a: 'No. Muestra cómo habría ido una idea en las temporadas elegidas, incluidas las rachas que salieron mal. Lo que hagas con eso depende de ti.' },
+      { q: '¿Cuánto cuesta?', a: 'Crear una cuenta es gratis. Los planes de pago añaden más competiciones.' }
+    ],
+    cta: 'Crear una cuenta gratis'
+  },
+
   sim: {
     loadFailed: 'El simulador no ha podido cargar sus datos de referencia. Comprueba que el servidor esté en marcha y vuelve a cargar la página.',
     noData: 'Todavía no hay datos de fútbol cargados. Carga los archivos de temporada con la herramienta load-data y vuelve a cargar esta página.',

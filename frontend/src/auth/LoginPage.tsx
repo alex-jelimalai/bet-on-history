@@ -15,10 +15,13 @@ import { msgs, useT } from '../i18n';
 import { passwordRules, strength, validateRegistration } from './password';
 import { safeNext } from './safeNext';
 import { AgreeLine, LegalLinks } from '../features/legal/LegalPage';
+import { LandingAbout } from './Landing';
 
 type View = 'signin' | 'register' | 'reset' | 'newpass';
 
 const viewFromHash = (): View => {
+  /* The page is also rendered at build time, where there is no window. */
+  if (typeof window === 'undefined') return 'signin';
   const h = window.location.hash.replace('#', '');
   return h === 'register' || h === 'reset' ? h : 'signin';
 };
@@ -93,7 +96,14 @@ export function LoginPage({ home = false }: { home?: boolean }) {
   else if (view === 'newpass') card = <SetPassword token={token ?? ''} go={go} />;
   else card = <SignIn go={go} cameFor={cameFor} demoEnabled={!!me.data?.demoEnabled} onDone={succeed} />;
 
+  /* The front page's call to action switches to the register card. */
+  function register() {
+    go('register');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
   return (
+    <>
     <div className="auth">
       <aside className="auth-brand">
         <div className="auth-brand-top">
@@ -124,6 +134,8 @@ export function LoginPage({ home = false }: { home?: boolean }) {
         <LegalLinks />
       </main>
     </div>
+    {!user && <LandingAbout onRegister={register} />}
+    </>
   );
 }
 

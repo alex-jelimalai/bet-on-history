@@ -19,15 +19,27 @@
   <meta name="twitter:title" content="PastPitch | Football betting simulator">
   <meta name="twitter:description" content="Test a football betting idea on past seasons before you trust it. No real money is involved.">
   <script src="/theme-init.js"></script>
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebApplication",
+      "name": "PastPitch",
+      "url": "https://pastpitch.com/",
+      "description": "A football betting simulator over past seasons. Call games yourself, backtest patterns automatically and get alerts when a live pattern fires. No real money is involved.",
+      "applicationCategory": "SportsApplication",
+      "operatingSystem": "Any",
+      "browserRequirements": "Requires JavaScript",
+      "inLanguage": ["en", "ro", "ru", "fr", "it", "es", "pt", "de"],
+      "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" }
+    }
+  </script>
 </head>
 <body>
+  <!-- The build fills the root with the front page (frontend/src/prerender),
+       so the pitch is in the HTML before any script runs. -->
   <div id="root"></div>
   <noscript>
-    <main style="max-width: 640px; margin: 48px auto; padding: 0 16px; font-family: system-ui, sans-serif; line-height: 1.5">
-      <h1>PastPitch: a football betting simulator</h1>
-      <p>Test a betting idea on past football seasons before you trust it. Call games yourself, let patterns place the bets, or get an alert when a live pattern fires. Every result shows the thin samples and bad runs as well as the good ones. No real money is involved.</p>
-      <p>PastPitch needs JavaScript. Please turn it on and reload the page.</p>
-    </main>
+    <p style="max-width: 640px; margin: 24px auto; padding: 0 16px; font-family: system-ui, sans-serif; line-height: 1.5">Signing in and the simulator need JavaScript. Please turn it on and reload the page.</p>
   </noscript>
   <script type="module" src="/src/main.tsx"></script>
 </body>

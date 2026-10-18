@@ -73,9 +73,13 @@ class ApiIT {
     String html = index.getContentAsString(StandardCharsets.UTF_8);
     java.util.regex.Matcher m = java.util.regex.Pattern.compile("/assets/[^\"]+\\.js").matcher(html);
     assertThat(m.find()).as("index.html names its script").isTrue();
-    var script = new Browser(mvc).get(m.group());
-    assertThat(script.status()).as(m.group()).isEqualTo(200);
-    assertThat(script.contentType()).contains("javascript");
+    /* The front page is prerendered into the HTML for crawlers that run no JavaScript. */
+    assertThat(html).contains("<div id=\"root\"><div class=\"auth\">").contains("<h1>");
+    var script = mvc.perform(get(m.group())).andReturn().getResponse();
+    assertThat(script.getStatus()).as(m.group()).isEqualTo(200);
+    assertThat(script.getContentType()).contains("javascript");
+    /* Hashed files are kept for a year; the page that names them is revalidated every time. */
+    assertThat(script.getHeader("Cache-Control")).contains("max-age=31536000").contains("immutable");
     for (String page : List.of("/terms", "/privacy", "/reset", "/plans")) {
       assertThat(new Browser(mvc).get(page).status()).as(page).isEqualTo(200);
     }
@@ -110,7 +114,9 @@ class ApiIT {
   @Test
   void onlyTheAppsOwnPagesServeTheApp() throws Exception {
     for (String page : List.of("/", "/login", "/plans")) {
-      assertThat(mvc.perform(get(page)).andReturn().getResponse().getForwardedUrl()).as(page).isEqualTo("/index.html");
+      var res = mvc.perform(get(page)).andReturn().getResponse();
+      assertThat(res.getForwardedUrl()).as(page).isEqualTo("/index.html");
+      assertThat(res.getHeader("Cache-Control")).as(page).isEqualTo("no-cache");
     }
     /* Anything else is a real 404, so search engines see no copies of the app. */
     for (String page : List.of("/no-such-page", "/plans/extra")) {

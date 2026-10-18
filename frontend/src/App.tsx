@@ -8,6 +8,7 @@ import { RequireAuth } from './auth/RequireAuth';
 import { LegalPage } from './features/legal/LegalPage';
 import { PlansPage } from './features/plans/PlansPage';
 import { SimulatorPage } from './features/SimulatorPage';
+import { applyRouteMeta } from './lib/seo';
 
 export function App() {
   const navigate = useNavigate();
@@ -16,6 +17,8 @@ export function App() {
 
   /* Make sure the CSRF cookie exists before the first form is submitted. */
   useEffect(() => { api.csrf().catch(() => undefined); }, []);
+
+  useEffect(() => { applyRouteMeta(location.pathname); }, [location.pathname]);
 
   /* A session that expires while the page is open sends the user back to
      sign in rather than leaving a signed-out page usable. */

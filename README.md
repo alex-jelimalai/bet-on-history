@@ -513,20 +513,37 @@ usecases.txt          the original use cases
 
 ## Search engines
 
-Only the front page is public, so it is the one page meant for search
-results. Signed out, `/` shows the pitch and sign-in directly rather than
+The front page and the two legal pages are public, and the front page is
+the one meant for search results. Signed out, `/` shows the pitch, the
+sign-in card and, below them, the `LandingAbout` section (what the product
+is, the three modes, the honesty features and a few questions) rather than
 redirecting to `/login`. The rest follows from that:
 
+- **Prerendering.** `npm run build` renders the signed-out front page to
+  static HTML and writes it into `dist/index.html` (`frontend/src/prerender`,
+  an SSR bundle built into `dist-ssr/`, which is not packaged). Crawlers
+  that run no JavaScript, and link previews, read the pitch and the about
+  section from the HTML; the app then renders over it from the same state,
+  so nothing jumps. Anything the front page renders must therefore work
+  without a browser: no `window` or `document` during render, only in
+  effects. `prerender.test.tsx` and `ApiIT` check the output.
 - `frontend/index.html` carries the title, description, canonical URL
-  (`https://pastpitch.com/`), Open Graph tags and a `<noscript>` summary for
-  crawlers that run no JavaScript. Every page sets its own title through
-  `useDocumentTitle`, so a tab reads "Plans | PastPitch".
+  (`https://pastpitch.com/`), Open Graph tags and a `WebApplication` JSON-LD
+  block. Every page sets its own title through `useDocumentTitle`, so a tab
+  reads "Plans | PastPitch". `lib/seo.ts` moves the canonical link to
+  `/terms` and `/privacy` on those pages and marks `/plans` `noindex`.
 - `frontend/public/robots.txt` and `sitemap.xml` name the production domain.
-  Change them with the domain.
+  Change them with the domain, and with `lib/seo.ts`.
 - `SpaController` serves the app only for the routes in `App.tsx` (`/`,
   `/login`, `/plans`). Any other page path is a real 404 with
   `public/404.html`, so search engines never index copies of the app. A new
   route goes in both places.
+- **Caching.** `index.html` is sent with `Cache-Control: no-cache`, since it
+  names the bundle by content hash; the hashed files under `/assets/` are
+  sent as immutable for a year (`WebConfig`).
+
+Not done yet: one URL per language with `hreflang` links (the catalogues
+exist, but every language shares `/`), and an Open Graph image.
 
 ## Known simplifications
 

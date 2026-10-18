@@ -1,7 +1,10 @@
 package com.betonhistory.web;
 
+import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
+import org.springframework.http.CacheControl;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
@@ -22,8 +25,14 @@ public class SpaController {
 
   private static final Resource NOT_FOUND = new ClassPathResource("META-INF/resources/404.html");
 
+  /* The page names the bundle by its content hash, so a copy kept past a
+     deploy would point at files that are gone. Revalidate it every time;
+     WebConfig lets the hashed files themselves be kept for a year. */
   @GetMapping({"/", "/login", "/reset", "/plans", "/terms", "/privacy"})
-  String index() { return "forward:/index.html"; }
+  String index(HttpServletResponse response) {
+    response.setHeader(HttpHeaders.CACHE_CONTROL, CacheControl.noCache().getHeaderValue());
+    return "forward:/index.html";
+  }
 
   /* The first segment decides: api and actuator keep their JSON errors, and
      assets holds the built bundle, served by the static handler. */

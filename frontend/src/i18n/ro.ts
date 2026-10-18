@@ -144,6 +144,31 @@ export const ro: Messages = {
     errTerms: 'Confirmă că ai înțeles că acesta este un demo.'
   },
 
+  landing: {
+    whatTitle: 'Ce este PastPitch',
+    whatText: 'PastPitch rejoacă sezoane de fotbal trecute ca să poți testa o idee de pariere pe rezultate care s-au consumat deja. Alegi o ligă și un sezon, stabilești o miză și joci meciurile în ordine, doar cu ce știa un parior înainte de start: forma, clasamentul, zilele de pauză și cotele dinaintea meciului. Nu sunt implicați bani reali și nimic de pe site nu este un sfat de pariere.',
+    waysTitle: 'Trei moduri de joc',
+    manualText: 'Fă-ți singur pronosticul la fiecare meci. Citește forma, alege o piață, pariază sau sari peste, apoi vezi rezultatul și soldul curent.',
+    autoText: 'Descrii un tipar o singură dată, de exemplu „după două victorii la rând, mizează pe echipă”, iar simulatorul îl joacă pe toate sezoanele alese și îți arată cum a mers.',
+    liveText: 'Iei un tipar în sezonul curent și primești un avertisment înaintea oricărui meci pe care îl alege, cu aceeași regulă fără informații din viitor.',
+    honestTitle: 'Sincer cu privire la rezultat',
+    honestText: 'Un simulator care arată doar o linie în creștere îi învață pe oameni să se păcălească singuri, așa că fiecare rezultat arată și:',
+    honestPoints: [
+      'Un test „pricepere sau noroc?” care arată dacă randamentul poate fi doar zgomot.',
+      'Un avertisment când eșantionul e prea mic ca să însemne ceva.',
+      'Un avertisment când banca s-a terminat înainte de finalul sezonului.',
+      'Fără informații din viitor: un meci vede doar meciurile care au început înaintea lui.'
+    ],
+    faqTitle: 'Întrebări',
+    faq: [
+      { q: 'Sunt implicați bani reali?', a: 'Nu. Mizele și soldurile sunt cifre ale simulatorului. PastPitch nu primește pariuri și nu plasează niciunul.' },
+      { q: 'De unde vin rezultatele și cotele?', a: 'Fiecare sezon este încărcat dintr-un fișier de rezultate cu scorurile finale și cotele dinaintea fiecărui meci. Cât timp site-ul rulează pe un set de date sintetic, o etichetă în antet o spune: fiecare meci, scor și cotă din el este generat dintr-o sămânță fixă, iar numele cluburilor sunt reale doar ca ecranele să se citească natural.' },
+      { q: 'Îmi spune PastPitch pe ce să pariez?', a: 'Nu. Îți arată cum ar fi mers o idee pe sezoanele alese, inclusiv seriile care au mers prost. Ce faci cu asta depinde de tine.' },
+      { q: 'Cât costă?', a: 'Crearea unui cont este gratuită. Planurile plătite adaugă mai multe competiții.' }
+    ],
+    cta: 'Creează un cont gratuit'
+  },
+
   sim: {
     loadFailed: 'Simulatorul nu și-a putut încărca datele de referință. Verifică dacă serverul rulează, apoi reîncarcă pagina.',
     noData: 'Nu sunt încă încărcate date de fotbal. Încarcă fișierele de sezon cu instrumentul load-data, apoi reîncarcă pagina.',

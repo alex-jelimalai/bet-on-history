@@ -142,6 +142,9 @@ never trust the UI to have done it.
   product is PastPitch at pastpitch.com; internal names keep `betonhistory`
   and `boh`. A new route goes in `App.tsx` and in `SpaController`, which
   404s every other page path (README, "Search engines").
+- `prerender/` renders the signed-out front page into `dist/index.html` at
+  build time, so the front page (`LoginPage`, `Landing.tsx`) must render
+  without `window` or `document`; touch them only in effects.
 - The CSS in `src/styles` is the mockup's, reused unchanged. Keep class names
   stable.
 - `i18n/` holds the UI text in eight languages (English, the default, plus

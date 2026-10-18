@@ -140,6 +140,31 @@ export const pt: Messages = {
     errTerms: 'Confirma que compreendes que isto é uma demonstração.'
   },
 
+  landing: {
+    whatTitle: 'O que é o PastPitch',
+    whatText: 'O PastPitch volta a jogar épocas de futebol passadas para poderes testar uma ideia de aposta em resultados que já aconteceram. Escolhe uma liga e uma época, define uma aposta e joga os jogos por ordem apenas com o que um apostador sabia antes do apito inicial: a forma, a classificação, os dias de descanso e as cotas pré-jogo. Não há dinheiro real envolvido e nada no site é um conselho de apostas.',
+    waysTitle: 'Três formas de jogar',
+    manualText: 'Prevê cada jogo tu mesmo. Lê a forma, escolhe um mercado, aposta ou salta, e depois vê o resultado e o saldo acumulado.',
+    autoText: 'Descreve um padrão uma só vez, por exemplo "após duas vitórias seguidas, aposta na equipa", e o simulador joga-o em todas as épocas que escolheres e mostra como correu.',
+    liveText: 'Leva um padrão para a época atual e recebe um aviso antes de cada jogo que ele escolher, com a mesma regra de não olhar para o futuro.',
+    honestTitle: 'Honesto sobre o resultado',
+    honestText: 'Um simulador que só mostra uma linha a subir ensina as pessoas a enganarem-se a si próprias, por isso cada resultado mostra também:',
+    honestPoints: [
+      'Um teste "perícia ou sorte?" que indica se o retorno pode ser apenas ruído.',
+      'Um aviso quando a amostra é demasiado pequena para significar algo.',
+      'Um aviso quando a banca acabou antes do fim da época.',
+      'Sem olhar para o futuro: um jogo só vê os jogos que começaram antes dele.'
+    ],
+    faqTitle: 'Perguntas',
+    faq: [
+      { q: 'Há dinheiro real envolvido?', a: 'Não. As apostas e os saldos são números do simulador. O PastPitch não aceita apostas nem as faz.' },
+      { q: 'De onde vêm os resultados e as cotas?', a: 'Cada época é carregada a partir de um ficheiro de resultados com os resultados finais e as cotas pré-jogo de cada jogo. Enquanto o site correr com um conjunto de dados sintético, um distintivo no cabeçalho indica-o: cada jogo, resultado e cota é gerado a partir de uma semente fixa, e os nomes dos clubes só são reais para que os ecrãs se leiam com naturalidade.' },
+      { q: 'O PastPitch diz-me em que apostar?', a: 'Não. Mostra como uma ideia teria corrido nas épocas escolhidas, incluindo as séries que correram mal. O que fazes com isso é contigo.' },
+      { q: 'Quanto custa?', a: 'Criar uma conta é grátis. Os planos pagos acrescentam mais competições.' }
+    ],
+    cta: 'Criar uma conta grátis'
+  },
+
   sim: {
     loadFailed: 'O simulador não conseguiu carregar os dados de referência. Verifica se o servidor está a correr e recarrega a página.',
     noData: 'Ainda não há dados de futebol carregados. Carrega ficheiros de época com a ferramenta load-data e recarrega esta página.',

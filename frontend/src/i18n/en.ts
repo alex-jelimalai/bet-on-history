@@ -142,6 +142,33 @@ export const en = {
     errTerms: 'Please confirm you understand this is a demo.'
   },
 
+  /* The public front page below the sign-in: the one page search engines
+     index, so it says in plain words what the product is and is not. */
+  landing: {
+    whatTitle: 'What PastPitch is',
+    whatText: 'PastPitch replays past football seasons so you can test a betting idea against results that have already happened. Pick a league and a season, set a stake, and play the games in order with only what a punter knew before kick-off: the form guide, the table, the rest days and the pre-match prices. No real money is involved, and nothing on the site is betting advice.',
+    waysTitle: 'Three ways to play',
+    manualText: 'Call each game yourself. Read the form, pick a market, stake or skip, then see the result and the running balance.',
+    autoText: 'Describe a pattern once, such as "after two wins in a row, back the team", and the simulator bets it across every season you choose and reports how it went.',
+    liveText: 'Take a pattern into the current season and get a heads-up before any game it picks, under the same no-lookahead rule.',
+    honestTitle: 'Honest about the result',
+    honestText: 'A simulator that only shows a rising line teaches people to fool themselves, so every result also shows:',
+    honestPoints: [
+      'A "skill or luck?" test of whether the return could be noise.',
+      'A notice when the sample is too thin to mean much.',
+      'A notice when the bankroll ran out before the season did.',
+      'No lookahead: a game only ever sees the games that kicked off before it.'
+    ],
+    faqTitle: 'Questions',
+    faq: [
+      { q: 'Is real money involved?', a: 'No. Stakes and balances are simulator figures. PastPitch takes no bets and places none.' },
+      { q: 'Where do the results and prices come from?', a: 'Each season is loaded as a results file with the final scores and the pre-match prices of every game. While the site runs on a synthetic dataset, a badge in the header says so: every fixture, score and price in it is generated from a fixed seed, and club names are real only so the screens read naturally.' },
+      { q: 'Does PastPitch tell me what to bet?', a: 'No. It shows how an idea would have gone over the seasons you chose, including the runs that went wrong. What you make of that is up to you.' },
+      { q: 'What does it cost?', a: 'Creating an account is free. Paid plans add more competitions.' }
+    ],
+    cta: 'Create a free account'
+  },
+
   sim: {
     loadFailed: 'The simulator could not load its reference data. Check that the server is running, then reload.',
     noData: 'No football data is loaded yet. Load season files with the load-data tool, then reload this page.',
