@@ -520,6 +520,8 @@ button { cursor: pointer; }
 }
 .match-top .pill { padding: 2px 8px; border-radius: 99px; background: var(--accent-wash); color: var(--accent-text); font-weight: 650; font-size: 12px; }
 .match-top .spacer { flex: 1; }
+.match-top .bal-mini { display: none; white-space: nowrap; }
+.match-top .bal-mini b { color: var(--text-primary); font-variant-numeric: tabular-nums; }
 .progress { height: 4px; background: var(--surface-3); }
 .progress > span { display: block; height: 100%; background: linear-gradient(90deg, var(--blue-450), var(--blue-400)); border-radius: 0 4px 4px 0; transition: width 0.3s; }
 
@@ -744,7 +746,7 @@ button { cursor: pointer; }
 .bar-row .v small { display: block; font-weight: 500; color: var(--text-muted); font-size: 11.5px; }
 .lowflag { display: inline-block; margin-left: 6px; font-size: 10.5px; font-weight: 700; padding: 0 6px; border-radius: 99px; background: var(--warn-wash); color: var(--text-secondary); vertical-align: 1px; }
 
-.table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 12px; }
+.table-wrap { overflow-x: auto; overscroll-behavior-x: contain; -webkit-overflow-scrolling: touch; border: 1px solid var(--border); border-radius: 12px; }
 table { border-collapse: collapse; width: 100%; font-size: 13px; }
 th, td { padding: 9px 12px; text-align: left; white-space: nowrap; border-bottom: 1px solid var(--border); }
 th { font-size: 12px; font-weight: 650; color: var(--text-muted); background: var(--surface-2); position: sticky; top: 0; }
@@ -953,15 +955,26 @@ tbody tr.lost td, tbody tr.lost td .muted { color: var(--loss-text); }
   .sticky { position: static; }
   .hero-result { grid-template-columns: minmax(0, 1fr); }
 }
+@media (max-width: 1080px) {
+  /* The wallet sits below the match card once the columns stack, so the
+     balance rides in the match header while a game is being called. */
+  .match-top .bal-mini { display: inline; }
+}
 @media (max-width: 640px) {
   .hero-row { height: auto; padding: 6px 0; flex-wrap: wrap; }
   .user-name { display: none; }
   .user-btn { padding: 0 4px; }
   .badge { order: 3; }
+  /* Anchored to the viewport, not the avatar: hanging off the avatar it ran
+     off the left edge of a phone. */
+  .user-panel, .notif-panel { position: fixed; top: calc(var(--hero-h, 92px) + 6px); left: 12px; right: 12px; width: auto; }
   .modes { gap: 4px; }
   .mode { flex: 1 1 0; justify-content: center; padding: 10px 6px 12px; gap: 0; }
   .mode-icon, .mode-text small { display: none; }
   .mode-text strong { font-size: 13px; }
+  .main { padding-top: 16px; }
+  .panel, .stack { gap: 14px; }
+  .intro p { font-size: 13.5px; }
   .form-grid { grid-template-columns: minmax(0, 1fr); }
   .fixture { padding: 18px 14px 14px; gap: 8px; }
   .side .name { font-size: 15px; }
@@ -969,6 +982,15 @@ tbody tr.lost td, tbody tr.lost td .muted { color: var(--loss-text); }
   .vs .score { font-size: 26px; }
   .mkt .key { display: none; }
   .mkt .odds { position: static; }
+  .betbar { padding: 14px 14px 16px; }
+  .betbar .acts { flex: 1 1 100%; }
+  .betbar .acts .btn { flex: 1; }
+  .reveal { margin: 0 14px 14px; }
+  .reveal .btn-lg { width: 100%; }
+  .markets, .match-top { padding-left: 14px; padding-right: 14px; }
+  .form-grid { padding: 0 14px 14px; }
+  .start-bar { padding: 12px 14px; }
+  .start-bar .btn-lg { width: 100%; }
   .grid-2 { grid-template-columns: minmax(0, 1fr); }
   .signal { grid-template-columns: 52px minmax(0, 1fr); }
   .sig-acts { grid-column: 1 / -1; justify-content: flex-start; }
@@ -976,6 +998,65 @@ tbody tr.lost td, tbody tr.lost td .muted { color: var(--loss-text); }
   .headline .big { font-size: 36px; }
   .card { padding: 14px; }
   .match { padding: 0; }
+  th, td { padding: 8px 9px; font-size: 12.5px; }
+  .modal-head { padding: 16px 16px 6px; }
+  .modal-body { padding: 8px 16px 4px; }
+  .modal-foot { padding: 12px 16px 16px; }
+  .modal-foot .btn { flex: 1; }
+  /* iOS Safari zooms the page into any field whose text is under 16px. */
+  .input, .select, .team-search input, .lang-select { font-size: 16px; }
+  .sentence .input.n { width: 62px; }
+  .sentence .money .input { width: 92px; }
+}
+/* A phone's dynamic toolbars shrink the visible height: size overlays to
+   what is actually visible, where the browser can say. */
+@supports (height: 100dvh) {
+  .modal { max-height: calc(100dvh - 32px); }
+  .notif-panel { max-height: min(520px, calc(100dvh - 90px)); }
+}
+/* Notched phones: keep the chrome and content clear of the rounded corners
+   and the home indicator. */
+.hero { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); }
+.main { padding-left: max(16px, env(safe-area-inset-left)); padding-right: max(16px, env(safe-area-inset-right)); padding-bottom: calc(64px + env(safe-area-inset-bottom)); }
+.toasts { bottom: calc(16px + env(safe-area-inset-bottom)); right: max(16px, env(safe-area-inset-right)); }
+.notif-panel { right: max(16px, env(safe-area-inset-right)); }
+
+/* Touch screens: larger targets, no keyboard hints, and no hover state left
+   behind by a tap, which otherwise sticks until the next tap elsewhere. */
+@media (hover: none) {
+  .kbd, .kbd-note { display: none; }
+  .btn:not(.btn-primary):hover { background: var(--surface-1); border-color: var(--border-strong); }
+  .btn-primary:hover { background: var(--accent); border-color: var(--accent); }
+  .btn-ghost:hover { background: transparent; border-color: transparent; }
+  .clock .btn:hover { background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.22); }
+  .clock .btn-primary:hover { background: #fff; border-color: #fff; }
+  .mkt:hover:not(:disabled) { border-color: var(--border-strong); background: var(--surface-1); }
+  .chip:hover { border-color: var(--border-strong); }
+  .chip[aria-pressed="true"]:hover { border-color: var(--accent); }
+  .team-opt:hover { background: transparent; }
+  .quick button:hover:not([aria-pressed="true"]) { border-color: var(--border-strong); color: var(--text-secondary); background: var(--surface-1); }
+  .preset:hover { border-style: dashed; border-color: var(--border-strong); background: var(--surface-2); }
+  .np-item:hover, tbody tr:hover td { background: transparent; }
+  .icon-sm:hover { background: transparent; color: var(--text-muted); }
+  .form-info:hover { color: var(--text-muted); background: transparent; }
+  .form-info[aria-expanded="true"] { color: var(--accent-text); background: var(--accent-wash); }
+}
+@media (hover: none) and (pointer: coarse) {
+  .btn-sm { height: 36px; padding: 0 12px; }
+  .seg button { height: 36px; }
+  .quick button { height: 34px; padding: 0 12px; }
+  .tag { height: 32px; }
+  .tag button { width: 28px; height: 28px; }
+  .strat-scope .tag { height: 26px; }
+  .icon-sm, .form-info { width: 36px; height: 36px; }
+  .form-info { vertical-align: middle; margin: -8px 0; }
+  .team-opt { padding: 10px 8px; }
+  .team-group button { padding: 6px 8px; }
+  .switch { width: 44px; height: 26px; }
+  .switch::after { width: 20px; height: 20px; }
+  .switch[aria-checked="true"]::after { transform: translateX(18px); }
+  .np-item { padding: 13px 14px; }
+  .table-foot .btn-sm { height: 36px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -90,7 +90,7 @@ function ManualSetup({ M, setM, onStart }: Props & { onStart: () => void }) {
               <div className="field">
                 <label htmlFor="m-bankroll">{T.startingBankroll}</label>
                 <div className="money"><span>$</span>
-                  <input className="input num" id="m-bankroll" type="number" min="10" step="10" value={bankrollText}
+                  <input className="input num" id="m-bankroll" type="number" inputMode="decimal" min="10" step="10" value={bankrollText}
                     onChange={(e) => setBankrollText(e.target.value)}
                     onBlur={() => setM((m) => ({ ...m, bankroll: Math.max(0, Math.round(Number(bankrollText) || 0)) }))} />
                 </div>
@@ -103,7 +103,7 @@ function ManualSetup({ M, setM, onStart }: Props & { onStart: () => void }) {
               <div className="field">
                 <label htmlFor="m-stake">{T.defaultStake}</label>
                 <div className="money"><span>$</span>
-                  <input className="input num" id="m-stake" type="number" min="1" step="1" value={stakeText}
+                  <input className="input num" id="m-stake" type="number" inputMode="decimal" min="1" step="1" value={stakeText}
                     onChange={(e) => setStakeText(e.target.value)}
                     onBlur={() => setM((m) => ({ ...m, stake: Math.max(0, Math.round((Number(stakeText) || 0) * 100) / 100) }))} />
                 </div>
@@ -132,7 +132,7 @@ function ManualSetup({ M, setM, onStart }: Props & { onStart: () => void }) {
             <Howto icon={<CheckIcon />} title={T.howStake} text={T.howStakeText} />
             <Howto icon={<ChartIcon />} title={T.howEnd} text={T.howEndText} />
           </div>
-          <div className="notice info" style={{ marginTop: 16 }}>
+          <div className="notice info kbd-note" style={{ marginTop: 16 }}>
             <span className="ic">i</span>
             <div>{T.keyboard} <b>1</b>, <b>X</b>, <b>2</b>, <b>O</b>, <b>U</b> {T.keyboardPick} <b>S</b> {T.keyboardSkip} <b>Enter</b> {T.keyboardEnter}</div>
           </div>
@@ -278,6 +278,7 @@ function ManualPlay({ M, setM }: Props) {
             <span className="pill">{compName(f.competition)}</span><span>{fixtureRound(f)}</span><span>{dayUTC(f.kickoff)}</span>
             {p?.firstLeg && <span>{firstLegText(p.firstLeg)}</span>}
             <span className="spacer"></span><span className="num"><b>{T.gameN(M.idx + 1)}</b>{T.ofTotal(total)}</span>
+            <span className="bal-mini">{T.balance} <b>{money(M.balance)}</b></span>
           </div>
           <div className="progress"><span style={{ width: ((M.idx + (rv ? 1 : 0)) / total * 100).toFixed(1) + '%' }}></span></div>
           {!p ? <div className="empty-note" style={{ padding: 24 }}>{preview.isError ? T.loadFailed : T.loadingGame}</div> : (
@@ -327,7 +328,7 @@ function ManualPlay({ M, setM }: Props) {
               <div className="field">
                 <label htmlFor="m-now">{T.stakeNow}</label>
                 <div className="money"><span>$</span>
-                  <input className="input num" id="m-now" type="number" min="1" step="1" value={M.current}
+                  <input className="input num" id="m-now" type="number" inputMode="decimal" min="1" step="1" value={M.current}
                     onChange={(e) => { const v = e.target.value; setM((m) => ({ ...m, current: v })); }} />
                 </div>
                 <div className="quick">

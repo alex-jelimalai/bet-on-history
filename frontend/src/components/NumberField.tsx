@@ -15,7 +15,7 @@ export function NumberField({ value, onCommit, clean, ...rest }: {
     if (v !== value) onCommit(v);
   };
   return (
-    <input type="number" {...rest} value={text} onChange={(e) => setText(e.target.value)} onBlur={commit}
+    <input type="number" inputMode="decimal" {...rest} value={text} onChange={(e) => setText(e.target.value)} onBlur={commit}
       onKeyDown={(e) => { if (e.key === 'Enter') commit(); }} />
   );
 }
