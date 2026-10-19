@@ -336,6 +336,16 @@ class ApiIT {
     assertThat(a.get("/api/strategies").body()).hasSize(1);
     assertThat(a.delete("/api/strategies/" + id).status()).isEqualTo(204);
 
+    /* Two chosen clubs meeting is one bet, from the side the scope follows; home unless said otherwise. */
+    Map<String, Object> awaySide = new java.util.HashMap<>(scope) {{ put("meeting", "away"); }};
+    JsonNode away = a.post("/api/backtest", Map.of("scope", awaySide, "patterns", PATTERNS, "bankroll", 1000)).body();
+    assertThat(away.get("summary").get("n").asInt()).isEqualTo(Backtester.run(catalogue.current().book(),
+        new Scope(List.of("EPL"), SeasonFiles.PAST, SeasonFiles.CODES, "away"), patterns).size());
+    for (JsonNode b : run.get("bets")) assertThat(b.get("home").asBoolean()).isTrue();
+    for (JsonNode b : away.get("bets")) assertThat(b.get("home").asBoolean()).isFalse();
+    Map<String, Object> badSide = new java.util.HashMap<>(scope) {{ put("meeting", "both"); }};
+    assertThat(a.post("/api/backtest", Map.of("scope", badSide, "patterns", PATTERNS, "bankroll", 1000)).status()).isEqualTo(400);
+
     var tooMany = a.post("/api/backtest", Map.of("scope", scope, "patterns", List.of(Map.of("id", "x", "on", true, "n", 99,
         "trigger", "W", "venue", "any", "bet", "win", "stake", 10)), "bankroll", 1000));
     assertThat(tooMany.status()).isEqualTo(400);
@@ -373,6 +383,13 @@ class ApiIT {
         "teams", SeasonFiles.CODES, "patterns", PATTERNS));
     assertThat(created.status()).as(created.raw()).isEqualTo(201);
     long sid = created.body().get("id").asLong();
+    /* Every club is followed, so each game is a meeting: the home side raises
+       the signal unless the strategy is told to follow the away side. */
+    assertThat(created.body().get("meeting").asString()).isEqualTo("home");
+    assertThat(a.patch("/api/live/strategies/" + sid, Map.of("meeting", "both")).status()).isEqualTo(400);
+    assertThat(a.patch("/api/live/strategies/" + sid, Map.of("meeting", "away")).body().get("meeting").asString()).isEqualTo("away");
+    assertThat(a.get("/api/live/strategies").body().get(0).get("meeting").asString()).isEqualTo("away");
+    assertThat(a.patch("/api/live/strategies/" + sid, Map.of("meeting", "home")).body().get("meeting").asString()).isEqualTo("home");
 
     /* Real data runs on the server's clock, so a client clock is ignored and
        nothing unplayed can be seen early. Northfield has won its last two, and

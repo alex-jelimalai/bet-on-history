@@ -19,6 +19,7 @@ import { ManualPanel } from './manual/ManualPanel';
 import { SimCtx, type GoLiveSource, type Sim, type Tab } from './SimContext';
 import { useT } from '../i18n';
 import { pathForTab, sharedToken, tabFromPath } from '../lib/routes';
+import { meetingOf } from '../lib/scope';
 import { useDocumentTitle } from '../lib/title';
 
 const AUTO_DEFAULT = ['arsenal', 'liverpool', 'man-city', 'newcastle', 'tottenham'];
@@ -143,10 +144,11 @@ function Inner({ catalogue, meta, entrants, user, tab, setTab, gotoRef }: {
     live,
     openGoLive: (src: GoLiveSource) => setModal({
       kind: 'golive', savedId: src.savedId ?? null, name: src.name,
-      competitions: src.scope.competitions.slice(), teams: src.scope.teams.slice(), patterns: clonePatterns(src.patterns)
+      competitions: src.scope.competitions.slice(), teams: src.scope.teams.slice(), meeting: meetingOf(src.scope), patterns: clonePatterns(src.patterns)
     }),
     openEditLive: (st: LiveStrategy) => setModal({
-      kind: 'edit', stratId: st.id, name: st.name, competitions: st.competitions.slice(), teams: st.teams.slice(), patterns: st.patterns
+      kind: 'edit', stratId: st.id, name: st.name, competitions: st.competitions.slice(), teams: st.teams.slice(), meeting: meetingOf(st),
+      patterns: st.patterns
     }),
     gotoSignal,
     modalOpen: !!modal

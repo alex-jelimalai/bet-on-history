@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Which side a live strategy follows when two of its clubs meet: 'home' or
+     'away'. One game takes one bet, so following both clubs would back
+     opposite outcomes of the same match. Saved strategies carry the same
+     choice inside their scope JSON, where an absent value also means home. -->
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+  <changeSet id="012-live-strategy-meeting" author="bet-on-history">
+    <sql>
+      ALTER TABLE live_strategy ADD COLUMN meeting VARCHAR(4) NOT NULL DEFAULT 'home';
+    </sql>
+  </changeSet>
+</databaseChangeLog>

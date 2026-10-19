@@ -57,6 +57,6 @@ final class Views {
 
   static Dto.RadarRowDto radar(LiveEngine.RadarRow r, Instant clock) {
     return new Dto.RadarRowDto(team(r.team()), liveGame(r.next(), clock), liveGame(r.waits(), clock), r.fires(),
-        r.closest() == null ? null : new Dto.Closest(r.closest().pattern(), r.closest().need()));
+        r.closest() == null ? null : new Dto.Closest(r.closest().pattern(), r.closest().need()), r.otherSide());
   }
 }

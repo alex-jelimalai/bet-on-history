@@ -296,6 +296,7 @@ function StrategyCard({ st, sigs, marks, clock, rows, onToggle, onEdit, onRemove
             let status;
             if (!r.next) status = <span className="status muted">{T.seasonOver}</span>;
             else if (r.waits) status = <span className="status muted" title={T.waitsTitle}>{T.waitsOn(compShort(r.waits.competition), shortDay(r.waits.kickoff))}</span>;
+            else if (r.otherSide) status = <span className="status muted" title={T.otherSideTitle}>{T.otherSide}</span>;
             else if (r.fires.length) status = <span className="status fire"><BoltIcon /> {T.fires}</span>;
             else if (r.closest) {
               const p = st.patterns[r.closest.pattern];

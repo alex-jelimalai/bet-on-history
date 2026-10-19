@@ -228,16 +228,24 @@
   /* ------------------------------------------------------------- backtest */
 
   /* The history a trigger reads is every game the team played this season in
-     any competition; a bet is only placed when the next game is in scope. */
+     any competition; a bet is only placed when the next game is in scope.
+     When two chosen teams meet, only the side scope.meeting names ('home'
+     unless set to 'away') is bet on; the game still counts in both runs. */
+  function followsSide(meeting, home, opponentChosen) {
+    return !opponentChosen || home === (meeting !== 'away');
+  }
   function runPatterns(scope, patterns) {
-    var bets = [], betOn = {};
+    var bets = [], betOn = {}, chosen = {};
     scope.leagues.forEach(function (c) { betOn[c] = true; });
-    scopeTeams(scope).forEach(function (team) {
+    var teams = scopeTeams(scope);
+    teams.forEach(function (t) { chosen[t] = true; });
+    teams.forEach(function (team) {
       var hist = [];
       (BY_TEAM[team] || []).forEach(function (f) {
         if (f.season !== scope.season) return;
         var home = f.home === team;
-        if (betOn[f.league]) patterns.forEach(function (p, pi) {
+        var opponent = home ? f.away : f.home;
+        if (betOn[f.league] && followsSide(scope.meeting, home, chosen[opponent])) patterns.forEach(function (p, pi) {
           if (!p.on || !patternFires(p, hist, home, f.neutral)) return;
           var bet = settle(f, find(BETS, p.bet).market(home), p.stake);
           bet.f = f; bet.ts = f.ts; bet.team = team; bet.home = home;
@@ -341,14 +349,16 @@
      knowable when all of that team's earlier games are over, in every
      competition, which is the live-mode version of the no-lookahead rule. */
   function liveSignals(strat, season, clock, lead) {
-    var out = [];
+    var out = [], chosen = {};
     if (!strat.active) return out;
-    liveTeams(strat).forEach(function (team) {
+    var teams = liveTeams(strat);
+    teams.forEach(function (t) { chosen[t] = true; });
+    teams.forEach(function (team) {
       var hist = [];
       var games = season.byTeam[team] || [];
       for (var i = 0; i < games.length; i++) {
-        var g = games[i], home = g.home === team;
-        if (g.kickoff > strat.since && strat.leagues.indexOf(g.league) >= 0) {
+        var g = games[i], home = g.home === team, opponent = home ? g.away : g.home;
+        if (g.kickoff > strat.since && strat.leagues.indexOf(g.league) >= 0 && followsSide(strat.meeting, home, chosen[opponent])) {
           strat.patterns.forEach(function (p) {
             if (!p.on || !patternFires(p, hist, home, g.neutral)) return;
             var mk = find(BETS, p.bet).market(home);

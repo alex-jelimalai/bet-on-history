@@ -1,4 +1,4 @@
-import type { Catalogue, Entrants, Scope } from '../api/types';
+import type { Catalogue, Entrants, Meeting, Scope } from '../api/types';
 
 /* Scope edits as pure functions, mirroring the mockup's onScopeAction. The
    entrants passed in are those of the scope's season. */
@@ -51,5 +51,10 @@ export function fitSeason(scope: Scope, catalogue: Catalogue): Scope {
 }
 
 export function copyScope(scope: Scope, entrants: Entrants | undefined): Scope {
-  return { competitions: scope.competitions.slice(), season: scope.season, teams: scopeTeams(scope, entrants) };
+  return { competitions: scope.competitions.slice(), season: scope.season, teams: scopeTeams(scope, entrants), meeting: meetingOf(scope) };
+}
+
+/** The side followed when two chosen clubs meet; a scope saved before the choice existed means home. */
+export function meetingOf(scope: Pick<Scope, 'meeting'>): Meeting {
+  return scope.meeting === 'away' ? 'away' : 'home';
 }

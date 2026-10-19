@@ -11,7 +11,8 @@ import java.util.Set;
  * Runs patterns over a season. A trigger reads every game the team played that
  * season in any competition; a bet is only placed when the next game is in one
  * of the scope's competitions. A game with no result or no price for the
- * market is never bet on.
+ * market is never bet on. When two chosen teams meet, only the side the scope's
+ * `meeting` names is bet on; the other side's run still counts the game.
  */
 public final class Backtester {
 
@@ -21,14 +22,17 @@ public final class Backtester {
 
   public static List<PlacedBet> run(FixtureBook book, Scope scope, List<Pattern> patterns) {
     Set<String> betOn = Set.copyOf(scope.competitions());
+    List<String> teams = book.scopeTeams(scope);
+    Set<String> chosen = Set.copyOf(teams);
+    Meeting meeting = scope.meetingSide();
     List<PlacedBet> bets = new ArrayList<>();
-    for (String code : book.scopeTeams(scope)) {
+    for (String code : teams) {
       List<Outcome> hist = new ArrayList<>();
       for (Fixture f : book.teamFixtures(code)) {
         if (!f.season().equals(scope.season()) || !f.played()) continue;
         boolean home = f.home().code().equals(code);
         String opponent = home ? f.away().code() : f.home().code();
-        if (betOn.contains(f.competition())) {
+        if (betOn.contains(f.competition()) && meeting.follows(home, chosen.contains(opponent))) {
           for (int pi = 0; pi < patterns.size(); pi++) {
             Pattern p = patterns.get(pi);
             if (!p.on() || !p.fires(hist, home, f.neutral(), opponent)) continue;

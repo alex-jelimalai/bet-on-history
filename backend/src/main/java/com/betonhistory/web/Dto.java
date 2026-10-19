@@ -118,15 +118,15 @@ public final class Dto {
                               boolean demoClock, Instant serverNow) {}
 
   public record LiveStrategyInput(Long savedStrategyId, String name, List<String> competitions, List<String> teams,
-                                  List<Pattern> patterns, Instant clock) {}
+                                  String meeting, List<Pattern> patterns, Instant clock) {}
 
-  public record LiveStrategyPatch(String name, List<String> competitions, List<String> teams, Boolean active) {}
+  public record LiveStrategyPatch(String name, List<String> competitions, List<String> teams, String meeting, Boolean active) {}
 
   /** `locked` as for saved strategies; a locked live strategy raises no alerts. */
   public record LiveStrategyDto(long id, Long savedStrategyId, String name, List<String> competitions, List<String> teams,
-                                List<Pattern> patterns, boolean active, Instant since, boolean locked) {
+                                String meeting, List<Pattern> patterns, boolean active, Instant since, boolean locked) {
     static LiveStrategyDto of(LiveStrategyRecord r, boolean locked) {
-      return new LiveStrategyDto(r.id(), r.savedStrategyId(), r.name(), r.competitions(), r.teams(), r.patterns(),
+      return new LiveStrategyDto(r.id(), r.savedStrategyId(), r.name(), r.competitions(), r.teams(), r.meeting(), r.patterns(),
           r.active(), r.since(), locked);
     }
   }
@@ -141,7 +141,8 @@ public final class Dto {
 
   public record Closest(int pattern, int need) {}
 
-  public record RadarRowDto(TeamRef team, LiveGameDto next, LiveGameDto waits, List<Integer> fires, Closest closest) {}
+  public record RadarRowDto(TeamRef team, LiveGameDto next, LiveGameDto waits, List<Integer> fires, Closest closest,
+                            boolean otherSide) {}
 
   public record LiveBoard(Instant clock, int seasonWeek, List<SignalDto> signals, Map<String, List<RadarRowDto>> radar,
                           Map<String, String> marks) {}

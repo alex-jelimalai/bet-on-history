@@ -2,14 +2,14 @@ import { useEffect, useState } from 'react';
 import { api } from '../../api/endpoints';
 import { useEntrants } from '../../api/queries';
 import { teamName } from '../../api/teams';
-import type { Pattern, Scope } from '../../api/types';
+import type { Meeting, Pattern, Scope } from '../../api/types';
 import { RadioIcon, XIcon } from '../../components/Icons';
 import { useReference } from '../../components/Reference';
 import { Notice, Step } from '../../components/Results';
-import { CompetitionChips, TeamPicker } from '../../components/ScopePicker';
+import { CompetitionChips, MeetingPick, TeamPicker } from '../../components/ScopePicker';
 import { useToast } from '../../components/Toasts';
 import { money } from '../../lib/format';
-import { scopeTeams } from '../../lib/scope';
+import { meetingOf, scopeTeams } from '../../lib/scope';
 import { freeName, sameName } from '../../lib/names';
 import { describePattern, leadLabel, teamsSummary } from '../../lib/text';
 import type { LiveController } from './useLive';
@@ -22,6 +22,7 @@ export interface ModalState {
   name: string;
   competitions: string[];
   teams: string[];
+  meeting: Meeting;
   patterns: Pattern[];
 }
 
@@ -41,7 +42,7 @@ export function GoLiveModal({ state, live, onClose, onDone }: {
      twice gets a numbered name rather than a second copy of the first. */
   const others = live.strategies.filter((s) => s.id !== state.stratId).map((s) => s.name);
   const [name, setName] = useState(() => (state.kind === 'golive' ? freeName(state.name, others) : state.name));
-  const [scope, setScope] = useState<Scope>({ competitions: state.competitions, season: source, teams: state.teams });
+  const [scope, setScope] = useState<Scope>({ competitions: state.competitions, season: source, teams: state.teams, meeting: state.meeting });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const golive = state.kind === 'golive';
@@ -62,11 +63,11 @@ export function GoLiveModal({ state, live, onClose, onDone }: {
       if (golive) {
         const st = await api.createLive({
           savedStrategyId: state.savedId ?? null, name: finalName,
-          competitions: scope.competitions, teams, patterns: state.patterns, clock: new Date(live.clock).toISOString()
+          competitions: scope.competitions, teams, meeting: meetingOf(scope), patterns: state.patterns, clock: new Date(live.clock).toISOString()
         });
         toast({ title: T.isLive(st.name), body: T.watching(teamsSummary(teams.map(teamName)), leadLabel(live.lead)) });
       } else if (state.stratId != null) {
-        await api.patchLive(state.stratId, { name: finalName, competitions: scope.competitions, teams });
+        await api.patchLive(state.stratId, { name: finalName, competitions: scope.competitions, teams, meeting: meetingOf(scope) });
         toast({ title: T.updated, body: T.nowFollowing(teamsSummary(teams.map(teamName))) });
       }
       live.refresh();
@@ -99,6 +100,7 @@ export function GoLiveModal({ state, live, onClose, onDone }: {
           </Step>
           <Step n={2} done={teams.length > 0} title={T.teamsToFollow} hint={teams.length ? t.scope.clubs(teams.length) : t.scope.pickOneOrMore}>
             <TeamPicker scope={scope} entrants={entrants.data} onChange={setScope} seasonLabel={label} />
+            {teams.length > 1 && <MeetingPick scope={scope} onChange={setScope} />}
           </Step>
           <Step n={3} done title={T.patterns} hint={T.patternsHint}>
             <div className="strat-rules">

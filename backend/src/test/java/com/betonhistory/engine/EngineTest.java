@@ -183,9 +183,11 @@ class EngineTest {
 
     @Test
     void anEmptyRunBetsEveryGameFromTheFirstWhateverTheTrigger() {
+      /* A meeting of two chosen clubs is one game, bet on from the home side. */
       Set<String> comps = Set.copyOf(scope.competitions());
       long games = scope.teams().stream().flatMap(t -> book.teamFixtures(t).stream()
           .filter(f -> f.season().equals(scope.season()) && f.played() && comps.contains(f.competition())
+              && (f.home().code().equals(t) || !scope.teams().contains(f.home().code()))
               && BetType.LOSE_OR_DRAW.market(f.home().code().equals(t)).price(f) != null)).count();
       for (String trigger : List.of("W", "L", "O")) {
         List<PlacedBet> bets = Backtester.run(book, scope, List.of(new Pattern("x", true, 0, trigger, "any", "losedraw", 10)));
@@ -215,6 +217,50 @@ class EngineTest {
         assertThat(Backtester.run(book, scope, List.of(shut)).stream().map(b -> b.fixture().id()).toList())
             .as(pr.name()).isEqualTo(expected);
       }
+    }
+
+    @Test
+    void whenTwoChosenClubsMeetOnlyTheFollowedSideIsBetOn() {
+      Pattern every = new Pattern("x", true, 0, "W", "any", "win", 10);
+      List<String> pair = List.of("arsenal", "liverpool");
+      Scope home = new Scope(List.of("EPL"), "2023/24", pair);
+      assertThat(home.meeting()).isEqualTo("home");
+      List<PlacedBet> bets = Backtester.run(book, home, List.of(every));
+      List<PlacedBet> meetings = bets.stream().filter(b -> pair.contains(opponent(b))).toList();
+      assertThat(meetings).isNotEmpty().allMatch(PlacedBet::home);
+      assertThat(meetings.stream().map(b -> b.fixture().id()).distinct()).hasSize(meetings.size());
+
+      Scope away = new Scope(List.of("EPL"), "2023/24", pair, "away");
+      List<PlacedBet> awayBets = Backtester.run(book, away, List.of(every));
+      assertThat(awayBets).hasSameSizeAs(bets);
+      assertThat(awayBets.stream().filter(b -> pair.contains(opponent(b)))).isNotEmpty().noneMatch(PlacedBet::home);
+
+      /* Each club's bets are its solo bets minus the meetings seen from the
+         other side: the skipped game is not moved anywhere else. */
+      for (String club : pair) {
+        List<Long> alone = Backtester.run(book, new Scope(List.of("EPL"), "2023/24", List.of(club)), List.of(every)).stream()
+            .filter(b -> b.home() || !pair.contains(opponent(b))).map(b -> b.fixture().id()).toList();
+        assertThat(bets.stream().filter(b -> b.team().code().equals(club)).map(b -> b.fixture().id()).toList()).isEqualTo(alone);
+      }
+    }
+
+    @Test
+    void aMeetingSkippedForTheBetStillCountsTowardsTheRun() {
+      List<String> pair = List.of("arsenal", "liverpool");
+      for (Pattern.Preset pr : Pattern.PRESETS) {
+        Pattern p = new Pattern("x", true, pr.n(), pr.trigger(), pr.venue(), pr.bet(), 10);
+        List<PlacedBet> together = Backtester.run(book, new Scope(List.of("EPL"), "2023/24", pair), List.of(p));
+        for (String club : pair) {
+          List<Long> alone = Backtester.run(book, new Scope(List.of("EPL"), "2023/24", List.of(club)), List.of(p)).stream()
+              .filter(b -> b.home() || !pair.contains(opponent(b))).map(b -> b.fixture().id()).toList();
+          assertThat(together.stream().filter(b -> b.team().code().equals(club)).map(b -> b.fixture().id()).toList())
+              .as(pr.name() + " " + club).isEqualTo(alone);
+        }
+      }
+      assertThat(Meeting.HOME.follows(true, true)).isTrue();
+      assertThat(Meeting.HOME.follows(false, true)).isFalse();
+      assertThat(Meeting.AWAY.follows(false, true)).isTrue();
+      assertThat(Meeting.AWAY.follows(true, false)).isTrue();
     }
 
     @Test
@@ -280,6 +326,32 @@ class EngineTest {
       assertThat(seen).isPositive();
       var paused = new LiveEngine.Strategy(1, strat.competitions(), strat.teams(), strat.patterns(), false, strat.since());
       assertThat(LiveEngine.signals(book, season, paused, now.plus(DAY.multipliedBy(30)), lead)).isEmpty();
+    }
+
+    @Test
+    void aMeetingOfTwoFollowedClubsRaisesOneSignalFromTheFollowedSide() {
+      Instant later = now.plus(DAY.multipliedBy(90));
+      List<Pattern> every = List.of(new Pattern("x", true, 0, "W", "any", "win", 10));
+      Set<String> followed = Set.copyOf(strat.teams());
+      for (Meeting side : Meeting.values()) {
+        var st = new LiveEngine.Strategy(4, strat.competitions(), strat.teams(), every, true, strat.since(), side);
+        List<LiveEngine.Signal> meetings = LiveEngine.signals(book, season, st, later, HOUR).stream()
+            .filter(s -> followed.contains((s.home() ? s.game().away() : s.game().home()).code())).toList();
+        assertThat(meetings).as(side.name()).isNotEmpty().allMatch(s -> s.home() == (side == Meeting.HOME));
+        assertThat(meetings.stream().map(s -> s.game().id()).distinct()).as(side.name()).hasSize(meetings.size());
+        boolean otherSide = false;
+        for (Instant clock = now; clock.isBefore(later); clock = clock.plus(HOUR.multipliedBy(13))) {
+          for (LiveEngine.RadarRow r : LiveEngine.radar(book, season, st, clock)) {
+            if (!r.otherSide()) continue;
+            otherSide = true;
+            boolean home = r.next().home().code().equals(r.team().code());
+            assertThat(home).isNotEqualTo(side == Meeting.HOME);
+            assertThat(followed).contains((home ? r.next().away() : r.next().home()).code());
+            assertThat(r.fires()).isEmpty();
+          }
+        }
+        assertThat(otherSide).as(side.name()).isTrue();
+      }
     }
 
     @Test

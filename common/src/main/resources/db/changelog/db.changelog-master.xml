@@ -18,4 +18,5 @@
   <include file="db/changelog/009-last-login.xml"/>
   <include file="db/changelog/010-signup-ref.xml"/>
   <include file="db/changelog/011-strategy-share.xml"/>
+  <include file="db/changelog/012-live-strategy-meeting.xml"/>
 </databaseChangeLog>

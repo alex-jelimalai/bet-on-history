@@ -10,7 +10,7 @@ import { NumberField } from '../../components/NumberField';
 import { FormInfo } from '../../components/FormInfo';
 import { CompTag, useReference } from '../../components/Reference';
 import { Bars, EmptyState, Notice, Notices, Step, Tiles } from '../../components/Results';
-import { CompetitionChips, SeasonSeg, TeamPicker } from '../../components/ScopePicker';
+import { CompetitionChips, MeetingPick, SeasonSeg, TeamPicker } from '../../components/ScopePicker';
 import { useConfirm } from '../../components/Confirm';
 import { useToast } from '../../components/Toasts';
 import { useUpgradePrompt } from '../../components/Upgrade';
@@ -254,6 +254,7 @@ export function AutoPanel({ initialScope, shared = null }: { initialScope: Scope
             <Step n={2} done title={t.scope.season}><SeasonSeg scope={scope} onChange={setScope} /></Step>
             <Step n={3} done={teams.length > 0} title={t.scope.teams} hint={teams.length ? t.scope.clubsPicked(teams.length) : t.scope.pickOneOrMore}>
               <TeamPicker scope={scope} entrants={entrants.data} onChange={setScope} seasonLabel={scope.season} />
+              {teams.length > 1 && <MeetingPick scope={scope} onChange={setScope} />}
             </Step>
             <Step n={4} done={bankroll > 0} title={A.startingBankroll}>
               <div className="money" style={{ maxWidth: 200 }}><span>$</span>
@@ -427,19 +428,26 @@ function Ledger({ result, ran, filter, setFilter, page, setPage }: ResultsProps)
       </div>
       <div className="table-wrap">
         <table>
-          <thead><tr><th>{R.date}</th><th>{R.fixture}</th><th>{R.score}</th><th>{A.why}</th><th>{A.pick}</th><th className="r">{R.odds}</th><th className="r">{R.stake}</th><th>{R.result}</th><th className="r">{R.profit}</th><th className="r">{R.balance}</th></tr></thead>
+          <thead><tr><th>{R.date}</th><th>{R.fixture}</th><th>{R.score}</th><th>{A.pick}</th><th className="r">{R.odds}</th><th className="r">{R.stake}</th><th>{R.result}</th><th className="r">{R.profit}</th><th className="r">{R.balance}</th></tr></thead>
           <tbody>
             {slice.map((b, i) => {
               const p = ran.patterns[b.pattern];
               return (
                 <tr key={pg * PAGE + i} className={b.won ? 'won' : 'lost'}>
                   <td>{dateUTC(b.fixture.kickoff)}</td>
-                  <td>{R.vs(b.fixture.home.name, b.fixture.away.name)} <CompTag code={b.fixture.competition} />{' '}
+                  {/* The club the bet was placed for is marked, since a meeting of two chosen clubs reads the same either way. */}
+                  <td><span className="fx">{b.home
+                    ? <><em title={A.backed(b.team.name)}>{b.fixture.home.name}</em>{R.vs('', b.fixture.away.name)}</>
+                    : <>{R.vs(b.fixture.home.name, '')}<em title={A.backed(b.team.name)}>{b.fixture.away.name}</em></>}</span>{' '}
+                    <CompTag code={b.fixture.competition} />{' '}
                     <FormInfo home={b.fixture.home.name} away={b.fixture.away.name} date={dateUTC}
                       queryKey={['ledger-form', b.fixture.id]} load={() => ledgerForm(b.fixture.id)} /></td>
                   <td className="num">{b.homeGoals + '-' + b.awayGoals}</td>
-                  <td><span className="muted">{'P' + (b.pattern + 1)}</span> {triggerText(meta, b.team.name, p)}</td>
-                  <td>{teamPick(b.team.name, p.bet) + ' '}<span className="muted">{'(' + marketLabel(meta, b.market) + ')'}</span></td>
+                  {/* The reason sits under the pick: one cell reads as "what, and why". */}
+                  <td className="wrap">
+                    <div>{teamPick(b.team.name, p.bet) + ' '}<span className="muted">{'(' + marketLabel(meta, b.market) + ')'}</span></div>
+                    <div className="sub">{A.whyLine(b.pattern + 1, triggerText(meta, b.team.name, p))}</div>
+                  </td>
                   <td className="r">{odds(b.odds)}</td><td className="r">{money(b.stake)}</td>
                   <td><span className={'res ' + (b.won ? 'win' : 'lose')}>{b.won ? R.won : R.lost}</span></td>
                   <td className={'r ' + plClass(b.pl)}>{signed(b.pl)}</td><td className="r">{money(b.balance)}</td>

@@ -53,8 +53,12 @@ interface Competition {
 interface TeamRef { code: string; name: string; countryCode: string }
 
 /* What to bet on. `competitions` limits where bets go and nothing else:
-   form and pattern triggers read every competition a team plays in. */
-interface Scope { competitions: string[]; season: string; teams: string[] }
+   form and pattern triggers read every competition a team plays in.
+   `meeting` is the side followed when two chosen teams play each other:
+   one game takes one bet, so the other side's patterns are not bet on,
+   though the game still counts in that team's runs. Absent means 'home'. */
+type Meeting = 'home' | 'away';
+interface Scope { competitions: string[]; season: string; teams: string[]; meeting?: Meeting }
 
 interface FixtureCard {
   id: number; competition: string; stage: Stage;
@@ -243,16 +247,16 @@ interface LiveSeason {
 ```ts
 interface LiveStrategy {
   id: number; savedStrategyId: number | null; name: string;
-  competitions: string[]; teams: string[]; patterns: Pattern[];
+  competitions: string[]; teams: string[]; meeting: Meeting; patterns: Pattern[];
   active: boolean; since: string;   // only games kicking off after this are signalled
   locked: boolean;                  // as for saved strategies: raises no signals until the plan covers it again
 }
 interface LiveStrategyInput {
   savedStrategyId?: number | null; name: string;
-  competitions: string[]; teams: string[]; patterns: Pattern[];
+  competitions: string[]; teams: string[]; meeting?: Meeting; patterns: Pattern[];
   clock?: string;                   // becomes `since`; demo clock only
 }
-interface LiveStrategyPatch { name?: string; competitions?: string[]; teams?: string[]; active?: boolean }
+interface LiveStrategyPatch { name?: string; competitions?: string[]; teams?: string[]; meeting?: Meeting; active?: boolean }
 ```
 
 `GET /api/live/board?clock=...&lead=10800000` (`lead` in milliseconds): every
@@ -283,6 +287,7 @@ interface RadarRow {
   waits: LiveGame | null;      // an earlier game elsewhere that must finish first
   fires: number[];             // pattern indexes that fire for `next`
   closest: { pattern: number; need: number } | null;
+  otherSide: boolean;          // `next` is against another followed club, followed from that club's side
 }
 interface LiveBoard {
   clock: string; seasonWeek: number;

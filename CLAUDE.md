@@ -182,7 +182,10 @@ the generator also changes `mock-reference.json`, which the parity test reads.
 before it, so games sharing a kick-off time never see each other. A live signal
 exists only once all of that team's earlier games have finished, in every
 competition. A backtest trigger reads the team's games in any competition, but
-bets go only on the scope's competitions. All of this is tested. Keep it.
+bets go only on the scope's competitions. When two chosen clubs meet, one game
+takes one bet: only the side the scope's `meeting` names (home unless set) is
+bet on, in backtests and live alike, and the game still counts in both clubs'
+runs. All of this is tested. Keep it.
 
 ## Two things to preserve
 

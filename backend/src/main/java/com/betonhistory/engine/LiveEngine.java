@@ -21,8 +21,13 @@ public final class LiveEngine {
 
   public enum State { UPCOMING, DUE, INPLAY, SETTLED }
 
+  /** `meeting` is the side followed when two followed clubs meet, as for a backtest scope. */
   public record Strategy(long id, List<String> competitions, List<String> teams, List<Pattern> patterns,
-                         boolean active, Instant since) {}
+                         boolean active, Instant since, Meeting meeting) {
+    public Strategy(long id, List<String> competitions, List<String> teams, List<Pattern> patterns, boolean active, Instant since) {
+      this(id, competitions, teams, patterns, active, since, Meeting.HOME);
+    }
+  }
 
   public record Signal(String id, long strategyId, int patternIndex, Pattern pattern, Team team, boolean home,
                        LiveGame game, Market market, double odds, double stake, Instant notifyAt, State state,
@@ -30,7 +35,8 @@ public final class LiveEngine {
 
   public record Closest(int pattern, int need) {}
 
-  public record RadarRow(Team team, LiveGame next, LiveGame waits, List<Integer> fires, Closest closest) {}
+  /** `otherSide` when the next game is against another followed club and the strategy follows that club's side. */
+  public record RadarRow(Team team, LiveGame next, LiveGame waits, List<Integer> fires, Closest closest, boolean otherSide) {}
 
   /** A past result, dated as the live calendar shows it. */
   public record FormLine(Outcome outcome, Instant kickoff) {}
@@ -49,12 +55,15 @@ public final class LiveEngine {
     List<Signal> out = new ArrayList<>();
     if (!st.active()) return out;
     Set<String> followed = Set.copyOf(st.competitions());
-    for (String code : liveTeams(book, season, st)) {
+    List<String> teams = liveTeams(book, season, st);
+    Set<String> chosen = Set.copyOf(teams);
+    for (String code : teams) {
       List<Outcome> hist = new ArrayList<>();
       for (LiveGame g : season.teamGames(code)) {
         boolean home = g.home().code().equals(code);
         String opponent = home ? g.away().code() : g.home().code();
-        if (g.kickoff().isAfter(st.since()) && followed.contains(g.competition())) {
+        if (g.kickoff().isAfter(st.since()) && followed.contains(g.competition())
+            && st.meeting().follows(home, chosen.contains(opponent))) {
           for (int pi = 0; pi < st.patterns().size(); pi++) {
             Pattern p = st.patterns().get(pi);
             if (!p.on() || !p.fires(hist, home, g.neutral(), opponent)) continue;
@@ -91,8 +100,10 @@ public final class LiveEngine {
    */
   public static List<RadarRow> radar(FixtureBook book, LiveSeason season, Strategy st, Instant clock) {
     Set<String> followed = Set.copyOf(st.competitions());
+    List<String> teams = liveTeams(book, season, st);
+    Set<String> chosen = Set.copyOf(teams);
     List<RadarRow> rows = new ArrayList<>();
-    for (String code : liveTeams(book, season, st)) {
+    for (String code : teams) {
       List<Outcome> hist = new ArrayList<>();
       LiveGame next = null, waits = null;
       for (LiveGame g : season.teamGames(code)) {
@@ -108,11 +119,15 @@ public final class LiveEngine {
       }
       Team team = book.team(code);
       if (next == null || waits != null) {
-        rows.add(new RadarRow(team, next, next == null ? null : waits, List.of(), null));
+        rows.add(new RadarRow(team, next, next == null ? null : waits, List.of(), null, false));
         continue;
       }
       boolean home = next.home().code().equals(code);
       String opponent = home ? next.away().code() : next.home().code();
+      if (!st.meeting().follows(home, chosen.contains(opponent))) {
+        rows.add(new RadarRow(team, next, null, List.of(), null, true));
+        continue;
+      }
       List<Integer> fires = new ArrayList<>();
       Closest closest = null;
       for (int pi = 0; pi < st.patterns().size(); pi++) {
@@ -126,7 +141,7 @@ public final class LiveEngine {
         int need = p.n() - Math.min(p.n(), p.streak(hist));
         if (closest == null || need < closest.need()) closest = new Closest(pi, need);
       }
-      rows.add(new RadarRow(team, next, null, fires, closest));
+      rows.add(new RadarRow(team, next, null, fires, closest, false));
     }
     return rows;
   }

@@ -35,10 +35,28 @@ describe('auto patterns', () => {
     }
 
     const run = calls.find((c) => c.method === 'POST' && c.path === '/api/backtest');
-    const body = run?.body as { scope: { competitions: string[]; teams: string[] }; bankroll: number };
+    const body = run?.body as { scope: { competitions: string[]; teams: string[]; meeting: string }; bankroll: number };
     expect(body.scope.competitions).toEqual(['EPL']);
     expect(body.scope.teams).toEqual(['arsenal', 'liverpool', 'man-city', 'newcastle', 'tottenham']);
+    expect(body.scope.meeting).toBe('home');
     expect(body.bankroll).toBe(1000);
+    /* Each ledger row marks the club the bet was placed for. */
+    const marked = Array.from(document.querySelectorAll('#a-ledger td .fx em'));
+    expect(marked.map((e) => e.textContent)).toEqual(['Arsenal', 'Arsenal']);
+    expect(marked[0]).toHaveAttribute('title', 'Bet placed for Arsenal');
+  });
+
+  it('lets the user pick which side to follow when two chosen clubs meet', async () => {
+    const { calls } = mockApi();
+    renderApp();
+    await openWithTwoPatterns();
+    const side = screen.getByRole('combobox', { name: 'Side followed when two chosen clubs meet' });
+    expect(side).toHaveValue('home');
+    fireEvent.change(side, { target: { value: 'away' } });
+    fireEvent.click(screen.getByRole('button', { name: /Run simulation/ }));
+    await screen.findByText('Every bet');
+    const run = calls.find((c) => c.method === 'POST' && c.path === '/api/backtest');
+    expect((run?.body as { scope: { meeting: string } }).scope.meeting).toBe('away');
   });
 
   it('shows both sides\' last five behind each ledger row\'s info icon, fetched on first hover', async () => {

@@ -25,7 +25,9 @@ export interface Competition {
 }
 export interface TeamRef { code: string; name: string; countryCode: string }
 
-export interface Scope { competitions: string[]; season: string; teams: string[] }
+/** The side followed when two chosen clubs meet. Absent means home. */
+export type Meeting = 'home' | 'away';
+export interface Scope { competitions: string[]; season: string; teams: string[]; meeting?: Meeting }
 
 export interface FixtureCard {
   id: number;
@@ -204,6 +206,7 @@ export interface LiveStrategy {
   name: string;
   competitions: string[];
   teams: string[];
+  meeting: Meeting;
   patterns: Pattern[];
   active: boolean;
   since: string;
@@ -214,10 +217,11 @@ export interface LiveStrategyInput {
   name: string;
   competitions: string[];
   teams: string[];
+  meeting?: Meeting;
   patterns: Pattern[];
   clock?: string;
 }
-export interface LiveStrategyPatch { name?: string; competitions?: string[]; teams?: string[]; active?: boolean }
+export interface LiveStrategyPatch { name?: string; competitions?: string[]; teams?: string[]; meeting?: Meeting; active?: boolean }
 
 export type SignalState = 'upcoming' | 'due' | 'inplay' | 'settled';
 export interface LiveGame {
@@ -258,6 +262,8 @@ export interface RadarRow {
   waits: LiveGame | null;
   fires: number[];
   closest: { pattern: number; need: number } | null;
+  /** The next game is against another followed club, followed from that club's side. */
+  otherSide: boolean;
 }
 export interface LiveForm { home: FormGame[]; away: FormGame[] }
 export type Mark = 'PLACED' | 'DISMISSED';

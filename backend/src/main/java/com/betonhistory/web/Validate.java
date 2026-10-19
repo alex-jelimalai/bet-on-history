@@ -3,6 +3,7 @@ package com.betonhistory.web;
 import com.betonhistory.billing.Entitlement;
 import com.betonhistory.data.Catalogue;
 import com.betonhistory.engine.BetType;
+import com.betonhistory.engine.Meeting;
 import com.betonhistory.engine.Pattern;
 import com.betonhistory.engine.Scope;
 import com.betonhistory.engine.Trigger;
@@ -35,7 +36,18 @@ final class Validate {
     if (s.teams().size() > MAX_TEAMS) throw ApiException.badRequest("scope.teams", MAX_TEAMS);
     for (String code : s.competitions()) if (c.competition(code).isEmpty()) throw ApiException.badRequest("competition.unknown", code);
     if (!c.book().seasons().contains(s.season())) throw ApiException.badRequest("season.unknown");
-    return new Scope(List.copyOf(new LinkedHashSet<>(s.competitions())), s.season(), List.copyOf(new LinkedHashSet<>(s.teams())));
+    return new Scope(List.copyOf(new LinkedHashSet<>(s.competitions())), s.season(), List.copyOf(new LinkedHashSet<>(s.teams())),
+        meeting(s.meeting()).id());
+  }
+
+  /** The side followed when two chosen clubs meet; absent means home. */
+  static Meeting meeting(String id) {
+    if (id == null) return Meeting.HOME;
+    try {
+      return Meeting.byId(id);
+    } catch (IllegalArgumentException e) {
+      throw ApiException.badRequest("scope.meeting");
+    }
   }
 
   /** As {@link #scope(Catalogue, Scope)}, and every competition must be on the account's plan. */

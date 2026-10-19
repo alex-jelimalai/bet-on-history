@@ -123,7 +123,7 @@ export const savedStrategy: SavedStrategy = {
 };
 
 export const liveStrategy: LiveStrategy = {
-  id: 7, savedStrategyId: null, name: 'Big six streaks', competitions: ['EPL', 'UCL'], teams: ['arsenal', 'liverpool'],
+  id: 7, savedStrategyId: null, name: 'Big six streaks', competitions: ['EPL', 'UCL'], teams: ['arsenal', 'liverpool'], meeting: 'home',
   patterns: [{ id: 'p1', on: true, n: 2, trigger: 'W', venue: 'any', bet: 'win', stake: 10, exclude: [] }],
   active: true, since: '2026-09-01T00:00:00Z', locked: false
 };
@@ -148,12 +148,12 @@ export function board(clock: number): LiveBoard {
     }],
     radar: {
       '7': [
-        { team: ARS, next: { id: 'L401', competition: 'EPL', stage: 'LEAGUE', round: 7, roundLabel: 'Matchweek 7', groupLabel: null, leg: null, kickoff, finish: kickoff, neutral: false, home: ARS, away: LIV, homeGoals: null, awayGoals: null }, waits: null, fires: [0], closest: null },
+        { team: ARS, next: { id: 'L401', competition: 'EPL', stage: 'LEAGUE', round: 7, roundLabel: 'Matchweek 7', groupLabel: null, leg: null, kickoff, finish: kickoff, neutral: false, home: ARS, away: LIV, homeGoals: null, awayGoals: null }, waits: null, fires: [0], closest: null, otherSide: false },
         {
           team: LIV,
           next: { id: 'L402', competition: 'EPL', stage: 'LEAGUE', round: 8, roundLabel: 'Matchweek 8', groupLabel: null, leg: null, kickoff, finish: kickoff, neutral: false, home: LIV, away: ARS, homeGoals: null, awayGoals: null },
           waits: { id: 'L399', competition: 'UCL', stage: 'GROUP', round: 2, roundLabel: 'Group A, matchday 2', groupLabel: 'A', leg: null, kickoff, finish: kickoff, neutral: false, home: LIV, away: BAY, homeGoals: null, awayGoals: null },
-          fires: [], closest: null
+          fires: [], closest: null, otherSide: false
         }
       ]
     },

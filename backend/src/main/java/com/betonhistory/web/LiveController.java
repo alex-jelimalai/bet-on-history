@@ -78,11 +78,12 @@ public class LiveController {
     List<String> comps = competitions(c, body.competitions());
     Validate.plan(c, entitlements.of(me.id()), comps);
     List<String> teams = teams(body.teams());
+    String meeting = Validate.meeting(body.meeting()).id();
     List<Pattern> patterns = Validate.patterns(body.patterns());
     String name = freeName(me, Validate.name(body.name()), null);
     long id;
     try {
-      id = live.create(me.id(), body.savedStrategyId(), name, comps, teams, patterns, clockFor(season(c), body.clock()));
+      id = live.create(me.id(), body.savedStrategyId(), name, comps, teams, meeting, patterns, clockFor(season(c), body.clock()));
     } catch (DuplicateKeyException e) {
       throw nameTaken(name);
     }
@@ -99,6 +100,7 @@ public class LiveController {
         body.name() == null ? r.name() : freeName(me, Validate.name(body.name()), r.id()),
         body.competitions() == null ? r.competitions() : planned(c, plan, competitions(c, body.competitions())),
         body.teams() == null ? r.teams() : teams(body.teams()),
+        body.meeting() == null ? r.meeting() : Validate.meeting(body.meeting()).id(),
         r.patterns(), body.active() == null ? r.active() : body.active(), r.since());
     try {
       live.update(me.id(), next);

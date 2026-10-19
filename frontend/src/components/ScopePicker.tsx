@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import type { Competition, Entrants, Scope } from '../api/types';
+import type { Competition, Entrants, Meeting, Scope } from '../api/types';
 import { teamName } from '../api/teams';
-import { fitSeason, inScope, participants, seasonsFor, toggleAll, toggleCompetition, toggleTeam } from '../lib/scope';
+import { fitSeason, inScope, meetingOf, participants, seasonsFor, toggleAll, toggleCompetition, toggleTeam } from '../lib/scope';
 import { LockIcon, SearchIcon } from './Icons';
 import { useReference } from './Reference';
 import { useUpgradePrompt } from './Upgrade';
@@ -61,6 +61,26 @@ export function SeasonSeg({ scope, onChange }: { scope: Scope; onChange: (s: Sco
       {seasonsFor(catalogue, scope.competitions).map((s) => (
         <button key={s} type="button" aria-pressed={scope.season === s} onClick={() => onChange({ ...scope, season: s })}>{s}</button>
       ))}
+    </div>
+  );
+}
+
+/* Which side the patterns follow when two chosen clubs meet. One game takes
+   one bet, so the engine never backs both sides of the same match; callers
+   show this only once two or more clubs are picked. */
+export function MeetingPick({ scope, onChange }: { scope: Scope; onChange: (s: Scope) => void }) {
+  const t = useT();
+  return (
+    <div className="meeting">
+      <div className="sentence">
+        <span>{t.scope.meeting}</span>
+        <select className="select" aria-label={t.scope.meetingAria} value={meetingOf(scope)}
+          onChange={(e) => onChange({ ...scope, meeting: e.target.value as Meeting })}>
+          <option value="home">{t.scope.meetingHome}</option>
+          <option value="away">{t.scope.meetingAway}</option>
+        </select>
+      </div>
+      <p className="muted meeting-hint">{t.scope.meetingHint}</p>
     </div>
   );
 }

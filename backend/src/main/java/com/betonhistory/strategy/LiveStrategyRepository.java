@@ -48,14 +48,14 @@ public class LiveStrategyRepository {
   }
 
   public long create(long userId, Long savedStrategyId, String name, List<String> competitions, List<String> teams,
-                     List<Pattern> patterns, Instant since) {
+                     String meeting, List<Pattern> patterns, Instant since) {
     var keys = new GeneratedKeyHolder();
     jdbc.sql("""
-            INSERT INTO live_strategy (user_id, saved_strategy_id, name, competitions, teams, patterns, active, since)
-            SELECT :u, s.id, :name, CAST(:comps AS jsonb), CAST(:teams AS jsonb), CAST(:patterns AS jsonb), true, :since
+            INSERT INTO live_strategy (user_id, saved_strategy_id, name, competitions, teams, meeting, patterns, active, since)
+            SELECT :u, s.id, :name, CAST(:comps AS jsonb), CAST(:teams AS jsonb), :meeting, CAST(:patterns AS jsonb), true, :since
             FROM (SELECT 1) one LEFT JOIN strategy s ON s.id = :saved AND s.user_id = :u""")
         .param("u", userId).param("saved", savedStrategyId).param("name", name)
-        .param("comps", json.write(competitions)).param("teams", json.write(teams))
+        .param("comps", json.write(competitions)).param("teams", json.write(teams)).param("meeting", meeting)
         .param("patterns", json.write(patterns)).param("since", Timestamp.from(since))
         .update(keys, "id");
     return keys.getKey().longValue();
@@ -64,10 +64,10 @@ public class LiveStrategyRepository {
   public void update(long userId, LiveStrategyRecord r) {
     jdbc.sql("""
             UPDATE live_strategy SET name = :name, competitions = CAST(:comps AS jsonb), teams = CAST(:teams AS jsonb),
-                                     active = :active
+                                     meeting = :meeting, active = :active
             WHERE user_id = :u AND id = :id""")
         .param("u", userId).param("id", r.id()).param("name", r.name()).param("comps", json.write(r.competitions()))
-        .param("teams", json.write(r.teams())).param("active", r.active()).update();
+        .param("teams", json.write(r.teams())).param("meeting", r.meeting()).param("active", r.active()).update();
   }
 
   public boolean delete(long userId, long id) {
@@ -101,7 +101,7 @@ public class LiveStrategyRepository {
 
   private LiveStrategyRecord row(ResultSet rs, int i) throws SQLException {
     return new LiveStrategyRecord(rs.getLong("id"), rs.getObject("saved_strategy_id", Long.class), rs.getString("name"),
-        json.read(rs.getString("competitions"), CODES), json.read(rs.getString("teams"), CODES),
+        json.read(rs.getString("competitions"), CODES), json.read(rs.getString("teams"), CODES), rs.getString("meeting"),
         json.read(rs.getString("patterns"), PATTERNS), rs.getBoolean("active"), rs.getTimestamp("since").toInstant());
   }
 }
