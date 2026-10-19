@@ -42,6 +42,8 @@ console except the account, the Identity Center user and the budget.
     --parameters '{"portNumber":["8081"],"localPortNumber":["8888"]}'
   ```
 
+  `scripts/admin-tunnel.sh` runs this for you: it signs in when the SSO
+  token has expired and reads the instance id from the `boh-server` stack.
   The session ends after 20 idle minutes. Sign in with a site account that
   holds the admin flag (see "Admin flag").
 - **The database**: never from outside the VPC. For `psql`, forward through
