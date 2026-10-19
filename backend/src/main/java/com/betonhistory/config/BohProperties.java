@@ -23,8 +23,9 @@ public record BohProperties(Data data, Demo demo, Auth auth, App app, Mail mail,
   /**
    * @param provider none (send nothing), log (write the mail to the log, for development) or ses
    * @param from     the sender, as "Name <address>"; SES must have verified its domain
+   * @param signupsTo an address told of every registration (see SignupNotifier); blank tells nobody
    */
-  public record Mail(String provider, String from) {}
+  public record Mail(String provider, String from, String signupsTo) {}
 
   /**
    * @param lifetime how long a reset link works

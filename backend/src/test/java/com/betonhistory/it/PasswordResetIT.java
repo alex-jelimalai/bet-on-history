@@ -16,7 +16,7 @@ import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.test.web.servlet.MockMvc;
 
 /** Password reset against a real PostgreSQL, with the mail kept in memory. */
-@SpringBootTest(properties = {"boh.demo.enabled=true", "boh.app.url=https://example.test"})
+@SpringBootTest(properties = {"boh.demo.enabled=true", "boh.app.url=https://example.test", "boh.mail.signups-to=owner@example.test"})
 @AutoConfigureMockMvc
 @Import({PostgresContainer.class, TestMail.class})
 class PasswordResetIT {

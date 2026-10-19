@@ -108,6 +108,7 @@ Everything the apps need is in Parameter Store under `/boh/prod/`:
 | BOH_APP_URL | String | `https://pastpitch.com`, used in email links |
 | BOH_MAIL_PROVIDER | String | `ses`; `none` sends nothing |
 | BOH_MAIL_FROM | String | `PastPitch <no-reply@pastpitch.com>` |
+| BOH_MAIL_NOTIFY | String | the address told of every new account; leave unset for none |
 | BOH_BILLING_RETURN_URL | String | `https://pastpitch.com/plans?checkout=done` |
 | BOH_FEED_ENABLED | String | `true`: the daily import at 07:00 UK time |
 | BOH_BILLING_PROVIDER, BOH_LEMONSQUEEZY_* | | not set until payments go live |

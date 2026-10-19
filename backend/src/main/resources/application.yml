@@ -78,6 +78,8 @@ boh:
   mail:
     provider: ${BOH_MAIL_PROVIDER:none}
     from: ${BOH_MAIL_FROM:}
+    # Who hears of each new account. Blank means nobody.
+    signups-to: ${BOH_MAIL_NOTIFY:}
   # Password reset links (see PasswordResetService).
   reset:
     lifetime: 1h

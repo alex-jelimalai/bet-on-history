@@ -36,6 +36,7 @@ services:
       BOH_APP_URL: ${BOH_APP_URL:-https://pastpitch.com}
       BOH_MAIL_PROVIDER: ${BOH_MAIL_PROVIDER:-none}
       BOH_MAIL_FROM: ${BOH_MAIL_FROM:-}
+      BOH_MAIL_NOTIFY: ${BOH_MAIL_NOTIFY:-}
       # The AWS SDK (SES) takes the region from here and the credentials from
       # the instance role through the metadata service.
       AWS_REGION: ${AWS_REGION:?}

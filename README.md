@@ -307,8 +307,9 @@ The web app:
 | `BOH_LEMONSQUEEZY_VARIANT_MONTHLY` | blank | The variant sold as the monthly plan |
 | `BOH_LEMONSQUEEZY_VARIANT_YEARLY` | blank | The variant sold as the yearly plan |
 | `BOH_APP_URL` | `https://pastpitch.com` (`http://localhost:8080` in `local`) | Where the site is reached. Links in email start with it |
-| `BOH_MAIL_PROVIDER` | `none` (`log` in `local`) | `ses` sends password reset email through Amazon SES, `log` writes it to the log, `none` sends nothing |
+| `BOH_MAIL_PROVIDER` | `none` (`log` in `local`) | `ses` sends email (password resets, sign-up notices) through Amazon SES, `log` writes it to the log, `none` sends nothing |
 | `BOH_MAIL_FROM` | blank | The sender, as `PastPitch <no-reply@pastpitch.com>`. Required with `ses`, and SES must have verified the domain |
+| `BOH_MAIL_NOTIFY` | blank | An address that gets a short email for every new account. Blank sends none |
 
 With `BOH_BILLING_PROVIDER=lemonsqueezy` the web app refuses to start until
 every `BOH_LEMONSQUEEZY_*` setting and the return URL are set. The prices the

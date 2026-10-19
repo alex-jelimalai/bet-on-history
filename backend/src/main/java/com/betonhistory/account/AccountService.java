@@ -55,17 +55,19 @@ public class AccountService {
   private final PasswordEncoder encoder;
   private final BohProperties props;
   private final CatalogueService catalogue;
+  private final SignupNotifier notifier;
   private final Clock clock;
   /** Compared against when the email is unknown, so both paths cost one hash. */
   private final String dummyHash;
 
   public AccountService(UserRepository users, LoginAttempts attempts, PasswordEncoder encoder, BohProperties props,
-                        CatalogueService catalogue, Clock clock) {
+                        CatalogueService catalogue, SignupNotifier notifier, Clock clock) {
     this.users = users;
     this.attempts = attempts;
     this.encoder = encoder;
     this.props = props;
     this.catalogue = catalogue;
+    this.notifier = notifier;
     this.clock = clock;
     this.dummyHash = encoder.encode("not-a-real-password-" + System.nanoTime());
   }
@@ -117,8 +119,12 @@ public class AccountService {
     }
     if (!errors.isEmpty()) throw ApiException.invalid(errors);
     try {
-      long id = users.create(email, name, encoder.encode(r.password()), comp, team, false, clock.instant(), signupRef(r.ref()));
-      return users.byId(id).orElseThrow();
+      String ref = signupRef(r.ref());
+      Instant now = clock.instant();
+      long id = users.create(email, name, encoder.encode(r.password()), comp, team, false, now, ref);
+      UserAccount created = users.byId(id).orElseThrow();
+      notifier.registered(created, ref, now);
+      return created;
     } catch (DuplicateKeyException e) {
       throw ApiException.invalid(Map.of("email", "reg.email.taken"));
     }
