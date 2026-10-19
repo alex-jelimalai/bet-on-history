@@ -3,7 +3,7 @@ import { registerTeams } from './teams';
 import type {
   BacktestPreview, BacktestResult, Catalogue, Entrants, FixturePreview, LiveBoard, LiveForm, LiveSeason,
   LiveStrategy, LiveStrategyInput, LiveStrategyPatch, MarketId, Mark, Me, Meta, Pattern, Plan, PlanOffer, Plans, RegisterInput,
-  Reveal, SavedStrategy, Scope, ScopeFixtures, StrategyInput, Summary, User
+  Reveal, SavedStrategy, Scope, ScopeFixtures, Share, SharedStrategy, StrategyInput, Summary, User
 } from './types';
 
 export const api = {
@@ -29,6 +29,8 @@ export const api = {
   strategies: () => get<SavedStrategy[]>('/api/strategies'),
   saveStrategy: (input: StrategyInput) => post<SavedStrategy>('/api/strategies', input),
   deleteStrategy: (id: number) => del<void>('/api/strategies/' + id),
+  shareStrategy: (id: number) => post<Share>('/api/strategies/' + id + '/share'),
+  sharedStrategy: (token: string) => get<SharedStrategy>('/api/strategies/shared/' + encodeURIComponent(token)),
 
   liveSeason: () => get<LiveSeason>('/api/live/season'),
   liveStrategies: () => get<LiveStrategy[]>('/api/live/strategies'),

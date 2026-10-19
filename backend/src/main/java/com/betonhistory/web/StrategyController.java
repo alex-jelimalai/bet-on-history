@@ -25,6 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class StrategyController {
 
   private static final int MAX_SAVED = 200;
+  private static final java.util.regex.Pattern TOKEN = java.util.regex.Pattern.compile("[A-Za-z0-9_-]{22}");
 
   private final StrategyRepository strategies;
   private final CatalogueService catalogue;
@@ -58,6 +59,22 @@ public class StrategyController {
     var r = backtests.run(c, scope, patterns, bankroll).summary();
     long id = strategies.create(me.id(), name, scope, patterns, bankroll, r.profit(), r.roi(), r.n());
     return ResponseEntity.status(HttpStatus.CREATED).body(Dto.SavedStrategyDto.of(strategies.find(me.id(), id).orElseThrow(), false));
+  }
+
+  /* Sharing hands out the definition only; the recipient runs it under their own plan. */
+  @PostMapping("/{id}/share")
+  Dto.ShareDto share(@AuthenticationPrincipal SessionUser me, @PathVariable long id) {
+    return new Dto.ShareDto(strategies.shareToken(me.id(), id).orElseThrow(() -> ApiException.notFound("strategy.missing")));
+  }
+
+  /* Any signed-in account may open a shared link. The plan is not checked
+     here: reading a definition costs nothing, and running it goes through
+     the backtest endpoint, which does check. */
+  @GetMapping("/shared/{token}")
+  Dto.SharedStrategyDto shared(@PathVariable String token) {
+    if (!TOKEN.matcher(token).matches()) throw ApiException.notFound("strategy.shared.missing");
+    return strategies.findShared(token).map(Dto.SharedStrategyDto::of)
+        .orElseThrow(() -> ApiException.notFound("strategy.shared.missing"));
   }
 
   @DeleteMapping("/{id}")

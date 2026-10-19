@@ -113,13 +113,13 @@ class ApiIT {
 
   @Test
   void onlyTheAppsOwnPagesServeTheApp() throws Exception {
-    for (String page : List.of("/", "/login", "/plans")) {
+    for (String page : List.of("/", "/manual", "/auto", "/live", "/s/AbC123-_xyz", "/login", "/plans")) {
       var res = mvc.perform(get(page)).andReturn().getResponse();
       assertThat(res.getForwardedUrl()).as(page).isEqualTo("/index.html");
       assertThat(res.getHeader("Cache-Control")).as(page).isEqualTo("no-cache");
     }
     /* Anything else is a real 404, so search engines see no copies of the app. */
-    for (String page : List.of("/no-such-page", "/plans/extra")) {
+    for (String page : List.of("/no-such-page", "/plans/extra", "/s/", "/auto/extra")) {
       assertThat(mvc.perform(get(page)).andReturn().getResponse().getStatus()).as(page).isEqualTo(404);
     }
   }
@@ -282,6 +282,36 @@ class ApiIT {
         Map.of("stake", 10, "odds", 2.0, "won", true, "pl", 10), Map.of("stake", 10, "odds", 2.0, "won", false, "pl", -10)))).body();
     assertThat(summary.get("final").asDouble()).isEqualTo(1000);
     assertThat(summary.get("equity")).hasSize(3);
+  }
+
+  @Test
+  void aSavedStrategyCanBeSharedByLink() {
+    Browser a = signedIn(), other = signedIn();
+    Map<String, Object> scope = Map.of("competitions", List.of("EPL"), "season", SeasonFiles.PAST, "teams", SeasonFiles.CODES);
+    long id = a.post("/api/strategies", Map.of("name", "Streaks", "scope", scope, "patterns", PATTERNS, "bankroll", 1000)).body().get("id").asLong();
+
+    /* Only the owner can mint the link, and it is the same link every time. */
+    assertThat(other.post("/api/strategies/" + id + "/share", Map.of()).status()).isEqualTo(404);
+    String token = a.post("/api/strategies/" + id + "/share", Map.of()).body().get("token").asString();
+    assertThat(token).matches("[A-Za-z0-9_-]{22}");
+    assertThat(a.post("/api/strategies/" + id + "/share", Map.of()).body().get("token").asString()).isEqualTo(token);
+
+    /* Another account opens the definition and nothing else: no id, no owner. */
+    JsonNode shared = other.get("/api/strategies/shared/" + token).body();
+    assertThat(shared.get("name").asString()).isEqualTo("Streaks");
+    assertThat(shared.get("bankroll").asDouble()).isEqualTo(1000);
+    assertThat(shared.get("patterns")).hasSize(2);
+    assertThat(shared.get("scope").get("teams")).hasSize(SeasonFiles.CODES.size());
+    assertThat(shared.has("id")).isFalse();
+    assertThat(shared.has("profit")).isFalse();
+    assertThat(other.get("/api/strategies").body()).isEmpty();
+
+    /* A link needs a session, a wrong token is a plain 404, and a deleted strategy takes its link with it. */
+    assertThat(new Browser(mvc).get("/api/strategies/shared/" + token).status()).isEqualTo(401);
+    assertThat(other.get("/api/strategies/shared/" + token.substring(1) + "A").status()).isEqualTo(404);
+    assertThat(other.get("/api/strategies/shared/not-a-token").status()).isEqualTo(404);
+    assertThat(a.delete("/api/strategies/" + id).status()).isEqualTo(204);
+    assertThat(other.get("/api/strategies/shared/" + token).status()).isEqualTo(404);
   }
 
   @Test

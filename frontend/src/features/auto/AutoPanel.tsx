@@ -1,9 +1,9 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { api } from '../../api/endpoints';
 import { useEntrants } from '../../api/queries';
 import { teamName } from '../../api/teams';
-import type { BacktestResult, Pattern, SavedStrategy, Scope } from '../../api/types';
+import type { BacktestResult, Pattern, SavedStrategy, Scope, StrategyInput } from '../../api/types';
 import { BoltIcon, ChartIcon, CopyIcon, EyeIcon, LockIcon, PlusIcon, RadioIcon, TrashIcon } from '../../components/Icons';
 import { BalanceChart } from '../../components/LineChart';
 import { NumberField } from '../../components/NumberField';
@@ -15,6 +15,7 @@ import { useConfirm } from '../../components/Confirm';
 import { useToast } from '../../components/Toasts';
 import { useUpgradePrompt } from '../../components/Upgrade';
 import { dateUTC, money, odds, plClass, signed } from '../../lib/format';
+import { sharedPath } from '../../lib/routes';
 import { copyScope, scopeTeams } from '../../lib/scope';
 import { betLabel, describePattern, findBet, marketLabel, presetText, teamPick, teamsSummary, triggerLabel, triggerText, venueLabel } from '../../lib/text';
 import { msgs, useT } from '../../i18n';
@@ -34,7 +35,9 @@ export const clonePatterns = (list: Pattern[]) => list.map((p) => makePattern(p)
 
 interface Snapshot { name: string; scope: Scope; patterns: Pattern[]; bankroll: number }
 
-export function AutoPanel({ initialScope }: { initialScope: Scope }) {
+/* `shared` is the token of a strategy opened from someone's link: it is
+   fetched, loaded into the form and run, as if the owner had pressed Load. */
+export function AutoPanel({ initialScope, shared = null }: { initialScope: Scope; shared?: string | null }) {
   const { meta, catalogue, isLocked } = useReference();
   const upgrade = useUpgradePrompt();
   const P = useT().plans;
@@ -82,6 +85,16 @@ export function AutoPanel({ initialScope }: { initialScope: Scope }) {
   });
   const saved = useQuery({ queryKey: ['strategies'], queryFn: api.strategies });
 
+  const sharedQ = useQuery({ queryKey: ['shared', shared], queryFn: () => api.sharedStrategy(shared as string), enabled: !!shared, retry: false });
+  const [sharedName, setSharedName] = useState<string | null>(null);
+  const opened = useRef<string | null>(null);
+  useEffect(() => {
+    if (!shared || !sharedQ.data || opened.current === shared) return;
+    opened.current = shared;
+    setSharedName(sharedQ.data.name);
+    load(sharedQ.data);
+  });
+
   async function run(snap: Snapshot) {
     setRunning(true); setError(null);
     try {
@@ -122,12 +135,32 @@ export function AutoPanel({ initialScope }: { initialScope: Scope }) {
     if (ok) updatePatterns(patterns.filter((x) => x.id !== p.id));
   }
 
-  function load(sv: SavedStrategy) {
+  function load(sv: StrategyInput) {
     const snap = { name: sv.name, scope: { ...sv.scope }, patterns: clonePatterns(sv.patterns), bankroll: sv.bankroll };
     setName(snap.name); setScopeState(snap.scope); setPatterns(snap.patterns); setBankroll(snap.bankroll);
     run(snap);
   }
   const liveFor = (savedId: number) => sim.live.strategies.find((s) => s.savedStrategyId === savedId) || null;
+
+  /* The link is minted by the server once per strategy, so copying it again
+     gives the same address. The clipboard can be refused (an insecure page,
+     a denied permission), in which case the link is shown instead. */
+  async function copyLink(sv: SavedStrategy) {
+    let url: string;
+    try {
+      const share = await api.shareStrategy(sv.id);
+      url = window.location.origin + sharedPath(share.token);
+    } catch (e) {
+      toast({ title: msgs().auto.copyFailed, body: (e as Error).message });
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      toast({ title: msgs().auto.linkCopied, body: msgs().auto.linkCopiedText(sv.name) });
+    } catch {
+      toast({ title: msgs().auto.copyFailed, body: msgs().auto.copyHere(url) });
+    }
+  }
 
   function patternRow(p: Pattern, i: number) {
     const fires = preview.data?.fires[i] ?? 0;
@@ -209,6 +242,8 @@ export function AutoPanel({ initialScope }: { initialScope: Scope }) {
         <div className="eyebrow">{A.eyebrow}</div><h2>{A.title}</h2>
         <p>{A.intro}</p>
       </div></div>
+      {shared && sharedName && <Notice info><strong>{A.sharedTitle}</strong> {A.sharedText(sharedName)}</Notice>}
+      {shared && sharedQ.isError && <Notice><strong>{A.sharedFailed}</strong> {(sharedQ.error as Error).message}</Notice>}
       <div className="split-wide">
         <div className="stack">
           <div className="card">
@@ -274,6 +309,7 @@ export function AutoPanel({ initialScope }: { initialScope: Scope }) {
                           : <button type="button" className="btn btn-sm" onClick={() => load(sv)}>{A.load}</button>}
                         {live ? <button type="button" className="btn btn-sm" onClick={() => sim.setTab('live')}>{A.viewLive}</button>
                           : !lockedBy && <button type="button" className="btn btn-sm btn-primary" onClick={() => sim.openGoLive({ name: sv.name, scope: sv.scope, patterns: sv.patterns, savedId: sv.id })}><RadioIcon />{A.goLive}</button>}
+                        <button type="button" className="btn btn-sm" onClick={() => copyLink(sv)}>{A.copyLink}</button>
                         <button type="button" className="icon-sm" aria-label={A.deleteSaved} onClick={() => deleteSaved(sv)}><TrashIcon /></button>
                       </div>
                     </div>

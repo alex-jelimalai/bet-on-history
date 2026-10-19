@@ -105,6 +105,15 @@ public final class Dto {
     }
   }
 
+  public record ShareDto(String token) {}
+
+  /** What a shared link opens: the strategy's definition, nothing about its owner. */
+  public record SharedStrategyDto(String name, Scope scope, List<Pattern> patterns, double bankroll) {
+    static SharedStrategyDto of(SavedStrategy s) {
+      return new SharedStrategyDto(s.name(), s.scope(), s.patterns(), s.bankroll());
+    }
+  }
+
   public record LiveSeasonDto(String label, Instant firstKickoff, Instant lastKickoff, boolean synthetic,
                               boolean demoClock, Instant serverNow) {}
 

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- A saved strategy can be shared by link. The token is issued the first
+     time its owner copies the link and never changes; anyone signed in who
+     holds it can read the strategy's definition and run their own copy. It is
+     random and long enough that guessing one is not practical. -->
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+  <changeSet id="011-strategy-share" author="bet-on-history">
+    <sql>
+      ALTER TABLE strategy ADD COLUMN share_token VARCHAR(32);
+      CREATE UNIQUE INDEX strategy_share_idx ON strategy (share_token) WHERE share_token IS NOT NULL;
+    </sql>
+  </changeSet>
+</databaseChangeLog>

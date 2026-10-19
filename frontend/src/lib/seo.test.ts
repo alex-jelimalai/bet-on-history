@@ -15,13 +15,19 @@ describe('route meta', () => {
     expect(href()).toBe('https://pastpitch.com/');
   });
 
-  it('asks search engines to skip the plans page and nothing else', () => {
+  it('asks search engines to skip the members\' pages and nothing else', () => {
     const robots = () => document.querySelector('meta[name="robots"]')?.getAttribute('content');
     applyRouteMeta('/plans');
     expect(robots()).toBe('noindex');
     applyRouteMeta('/plans');
     expect(document.querySelectorAll('meta[name="robots"]')).toHaveLength(1);
+    for (const p of ['/manual', '/auto', '/live', '/s/AbCdEfGhIjKlMnOpQrStUv']) {
+      applyRouteMeta(p);
+      expect(robots(), p).toBe('noindex');
+    }
     applyRouteMeta('/');
+    expect(robots()).toBeUndefined();
+    applyRouteMeta('/login');
     expect(robots()).toBeUndefined();
   });
 });

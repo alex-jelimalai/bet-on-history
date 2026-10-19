@@ -140,7 +140,9 @@ never trust the UI to have done it.
 - `components/` holds the shared pieces.
 - `public/` holds robots.txt, sitemap.xml, the favicon and the 404 page. The
   product is PastPitch at pastpitch.com; internal names keep `betonhistory`
-  and `boh`. A new route goes in `App.tsx` and in `SpaController`, which
+  and `boh`. Every page has an address: the modes are `/`, `/auto` and
+  `/live`, a shared strategy is `/s/{token}`, and `lib/routes.ts` maps them.
+  A new route goes in `App.tsx`, `lib/routes.ts` and `SpaController`, which
   404s every other page path (README, "Search engines").
 - `prerender/` renders the signed-out front page into `dist/index.html` at
   build time, so the front page (`LoginPage`, `Landing.tsx`) must render
@@ -211,7 +213,9 @@ Keep these, and flag any change that weakens one:
 - **Sessions:** a fresh session id on every sign-in, and HttpOnly cookies.
 - **Page headers:** a strict CSP with no inline scripts. The theme loader is
   `frontend/public/theme-init.js` for this reason.
-- **Redirects:** the sign-in redirect allow-list (`SAFE_NEXT`) names only `/`.
+- **Redirects:** the sign-in redirect (`safeNext`) allows only `/` and the
+  app's own member pages as `lib/routes.ts` lists them (the modes, plans and
+  `/s/{token}`), never a query string or anything off the site.
 - **Secrets:** no hardcoded secrets. The database password comes from the
   environment, and `.env` is git-ignored.
 - **Admin pages:** the admin flag is set only from the command line, never by

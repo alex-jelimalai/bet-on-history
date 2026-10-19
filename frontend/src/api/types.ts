@@ -178,6 +178,8 @@ export interface BacktestResult {
 }
 
 export interface StrategyInput { name: string; scope: Scope; patterns: Pattern[]; bankroll: number }
+export interface Share { token: string }
+export type SharedStrategy = StrategyInput;
 export interface SavedStrategy extends StrategyInput {
   id: number;
   profit: number;

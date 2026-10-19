@@ -531,14 +531,19 @@ redirecting to `/login`. The rest follows from that:
 - `frontend/index.html` carries the title, description, canonical URL
   (`https://pastpitch.com/`), Open Graph tags and a `WebApplication` JSON-LD
   block. Every page sets its own title through `useDocumentTitle`, so a tab
-  reads "Plans | PastPitch". `lib/seo.ts` moves the canonical link to
-  `/terms` and `/privacy` on those pages and marks `/plans` `noindex`.
+  reads "Plans | PastPitch" or "Live alerts | PastPitch". `lib/seo.ts` moves
+  the canonical link to `/terms` and `/privacy` on those pages and marks the
+  members' pages (the modes, plans, shared strategies) `noindex`.
 - `frontend/public/robots.txt` and `sitemap.xml` name the production domain.
   Change them with the domain, and with `lib/seo.ts`.
-- `SpaController` serves the app only for the routes in `App.tsx` (`/`,
-  `/login`, `/plans`). Any other page path is a real 404 with
-  `public/404.html`, so search engines never index copies of the app. A new
-  route goes in both places.
+- Every page has an address. The three modes are `/` (manual play, and the
+  front page when signed out), `/auto` and `/live`, with `/manual` as an
+  alias; a shared strategy opens at `/s/{token}`. `lib/routes.ts` maps
+  addresses to tabs, and `SpaController` serves the app only for the routes
+  in `App.tsx`. Any other page path is a real 404 with `public/404.html`, so
+  search engines never index copies of the app. A new route goes in
+  `App.tsx`, `SpaController`, `lib/routes.ts` if members only (which marks it
+  `noindex` and lets sign-in return to it) and `robots.txt`.
 - **Caching.** `index.html` is sent with `Cache-Control: no-cache`, since it
   names the bundle by content hash; the hashed files under `/assets/` are
   sent as immutable for a year (`WebConfig`).

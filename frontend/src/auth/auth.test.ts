@@ -1,13 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import { passwordRules, strength, validEmail, validateRegistration } from './password';
-import { SAFE_NEXT, safeNext } from './safeNext';
+import { safeNext } from './safeNext';
 
 describe('redirect allow-list', () => {
-  it('names only the simulator', () => expect(SAFE_NEXT).toEqual(['/']));
+  it('names only the app\'s own pages', () => {
+    ['/', '/manual', '/auto', '/live', '/plans', '/s/AbCdEfGhIjKlMnOpQrStUv'].forEach((n) => expect(safeNext(n)).toBe(n));
+  });
   it('never sends a user off the site', () => {
-    ['https://evil.example', '//evil.example', '/\\evil.example', 'javascript:alert(1)', '/admin', '', null, undefined]
+    ['https://evil.example', '//evil.example', '/\\evil.example', 'javascript:alert(1)', '/admin', '/auto/x', '/s/', '/s/a.b', '/live?x=1', '', null, undefined]
       .forEach((n) => expect(safeNext(n)).toBe('/'));
-    expect(safeNext('/')).toBe('/');
   });
 });
 

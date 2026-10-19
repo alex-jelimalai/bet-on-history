@@ -28,7 +28,7 @@ public class SpaController {
   /* The page names the bundle by its content hash, so a copy kept past a
      deploy would point at files that are gone. Revalidate it every time;
      WebConfig lets the hashed files themselves be kept for a year. */
-  @GetMapping({"/", "/login", "/reset", "/plans", "/terms", "/privacy"})
+  @GetMapping({"/", "/manual", "/auto", "/live", "/s/{token:[A-Za-z0-9_-]+}", "/login", "/reset", "/plans", "/terms", "/privacy"})
   String index(HttpServletResponse response) {
     response.setHeader(HttpHeaders.CACHE_CONTROL, CacheControl.noCache().getHeaderValue());
     return "forward:/index.html";

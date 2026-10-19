@@ -208,6 +208,19 @@ interface SavedStrategy extends StrategyInput {
 }
 ```
 
+**Sharing.** `POST /api/strategies/{id}/share` returns the strategy's link
+token, minting it on the first call and returning the same one after that;
+only the owner can call it (`404` otherwise). The client builds the link as
+`/s/{token}`. `GET /api/strategies/shared/{token}` returns the definition to
+any signed-in account, with nothing about the owner. It does not check the
+caller's plan: running the strategy goes through `/api/backtest`, which does.
+Deleting the strategy ends the link; a token that matches nothing is `404`.
+
+```ts
+interface Share { token: string }          // 22 URL-safe characters
+interface SharedStrategy { name: string; scope: Scope; patterns: Pattern[]; bankroll: number }
+```
+
 ## Live alerts
 
 The live season is either real upcoming fixtures or, for a synthetic dataset, the

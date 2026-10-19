@@ -2,8 +2,10 @@ package com.betonhistory.strategy;
 
 import com.betonhistory.engine.Pattern;
 import com.betonhistory.engine.Scope;
+import java.security.SecureRandom;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.Base64;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.jdbc.core.simple.JdbcClient;
@@ -16,6 +18,7 @@ import tools.jackson.core.type.TypeReference;
 public class StrategyRepository {
 
   private static final TypeReference<List<Pattern>> PATTERNS = new TypeReference<>() {};
+  private static final SecureRandom RANDOM = new SecureRandom();
 
   private final JdbcClient jdbc;
   private final Json json;
@@ -45,6 +48,28 @@ public class StrategyRepository {
         .param("bankroll", bankroll).param("profit", profit).param("roi", roi).param("bets", bets)
         .update(keys, "id");
     return keys.getKey().longValue();
+  }
+
+  /* The link token is minted the first time the owner asks for it and kept,
+     so a link that was sent keeps working however often it is copied again.
+     128 random bits, as 22 URL-safe characters. */
+  public Optional<String> shareToken(long userId, long id) {
+    var existing = jdbc.sql("SELECT share_token FROM strategy WHERE user_id = :u AND id = :id")
+        .param("u", userId).param("id", id).query(String.class).optional();
+    if (existing.isPresent()) return existing;
+    if (!find(userId, id).isPresent()) return Optional.empty();
+    byte[] bytes = new byte[16];
+    RANDOM.nextBytes(bytes);
+    String token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+    jdbc.sql("UPDATE strategy SET share_token = :t WHERE user_id = :u AND id = :id AND share_token IS NULL")
+        .param("t", token).param("u", userId).param("id", id).update();
+    return jdbc.sql("SELECT share_token FROM strategy WHERE user_id = :u AND id = :id")
+        .param("u", userId).param("id", id).query(String.class).optional();
+  }
+
+  /* The one read not scoped by user: the token is the permission. */
+  public Optional<SavedStrategy> findShared(String token) {
+    return jdbc.sql("SELECT * FROM strategy WHERE share_token = :t").param("t", token).query(this::row).optional();
   }
 
   public boolean delete(long userId, long id) {

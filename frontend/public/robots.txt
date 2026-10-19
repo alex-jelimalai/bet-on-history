@@ -3,5 +3,9 @@ Allow: /
 Disallow: /api/
 Disallow: /actuator/
 Disallow: /plans
+Disallow: /manual
+Disallow: /auto
+Disallow: /live
+Disallow: /s/
 
 Sitemap: https://pastpitch.com/sitemap.xml

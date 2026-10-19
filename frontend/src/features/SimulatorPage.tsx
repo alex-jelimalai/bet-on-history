@@ -18,6 +18,7 @@ import { useLive } from './live/useLive';
 import { ManualPanel } from './manual/ManualPanel';
 import { SimCtx, type GoLiveSource, type Sim, type Tab } from './SimContext';
 import { useT } from '../i18n';
+import { pathForTab, sharedToken, tabFromPath } from '../lib/routes';
 import { useDocumentTitle } from '../lib/title';
 
 const AUTO_DEFAULT = ['arsenal', 'liverpool', 'man-city', 'newcastle', 'tottenham'];
@@ -63,7 +64,9 @@ export function SimulatorPage() {
   const entrants = useEntrants(opening);
   const failed = catalogue.isError || meta.isError || entrants.isError;
   const t = useT();
-  useDocumentTitle();
+  const location = useLocation();
+  const tab = tabFromPath(location.pathname);
+  useDocumentTitle(tab === 'manual' ? t.sim.tabManual : tab === 'auto' ? t.sim.tabAuto : t.sim.tabLive);
 
   if (failed) {
     return <div className="main"><div className="notice"><span className="ic">!</span><div>{t.sim.loadFailed}</div></div></div>;
@@ -83,8 +86,12 @@ export function SimulatorPage() {
   );
 }
 
+/* The mode comes from the address, so each tab has a link of its own. */
 function Shell(props: { catalogue: Catalogue; meta: Meta; entrants: Entrants; user: User | null }) {
-  const [tab, setTab] = useState<Tab>('manual');
+  const location = useLocation();
+  const navigate = useNavigate();
+  const tab = tabFromPath(location.pathname);
+  const setTab = useCallback((t: Tab) => navigate(pathForTab(t)), [navigate]);
   const gotoRef = useRef<(id: string) => void>(() => undefined);
   const onViewSignal = useCallback((id: string) => gotoRef.current(id), []);
   return (
@@ -110,6 +117,7 @@ function Inner({ catalogue, meta, entrants, user, tab, setTab, gotoRef }: {
   const [modal, setModal] = useState<ModalState | null>(null);
   const [bellOpen, setBellOpen] = useState(false);
   const scopes = useMemo(() => initialScopes(catalogue, entrants, user), [catalogue, entrants, user]);
+  const shared = sharedToken(location.pathname);
 
   const gotoSignal = useCallback((id: string) => {
     setTab('live');
@@ -126,7 +134,7 @@ function Inner({ catalogue, meta, entrants, user, tab, setTab, gotoRef }: {
     const flash = (location.state as { flash?: string } | null)?.flash;
     if (flash) {
       toast({ title: flash, body: user?.favTeam ? t.sim.favStart(teamName(user.favTeam)) : t.sim.pickMode });
-      navigate('.', { replace: true, state: null });
+      navigate(location.pathname + location.search, { replace: true, state: null });
     }
   }, [location.state, navigate, toast, user, t]);
 
@@ -180,7 +188,7 @@ function Inner({ catalogue, meta, entrants, user, tab, setTab, gotoRef }: {
           <ManualPanel initialScope={scopes.manual} />
         </section>
         <section className="panel" id="panel-auto" role="tabpanel" aria-labelledby="tab-auto" hidden={tab !== 'auto'}>
-          <AutoPanel initialScope={scopes.auto} />
+          <AutoPanel initialScope={scopes.auto} shared={shared} />
         </section>
         <section className="panel" id="panel-live" role="tabpanel" aria-labelledby="tab-live" hidden={tab !== 'live'}>
           <LivePanel />
