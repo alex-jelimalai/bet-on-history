@@ -155,6 +155,16 @@ export const de: Messages = {
       'Einen Hinweis, wenn die Bankroll vor dem Saisonende aufgebraucht war.',
       'Kein Blick in die Zukunft: Ein Spiel sieht nur die Spiele, die vor ihm angepfiffen wurden.'
     ],
+    proofTitle: 'Was Spieler sagen',
+    proofText: 'Ein paar Worte von Leuten, die ihre eigenen Ideen durch den Simulator geschickt haben.',
+    testimonials: [
+      { quote: 'Ich hatte eine Theorie über Teams nach einem Europapokalspiel unter der Woche. Zwanzig Minuten in den automatischen Mustern, und ich sah, dass sie nur in zwei von sechs Saisons hielt. Besser, das an vergangenen Saisons zu lernen als mit meinem eigenen Geld.', role: 'Testet Muster in der Premier League' },
+      { quote: 'Die Kachel "Können oder Glück?" ist das, worauf ich immer wieder zurückkomme. Einer steigenden Linie glaubt man leicht. Mit einer t-Statistik lässt sich schwerer streiten.', role: 'Spielt fast jedes Wochenende im manuellen Modus' },
+      { quote: 'Ich habe die Regel aus meinem Backtest in die Live-Hinweise übernommen und wurde am Morgen des Spiels gewarnt, nach derselben Regel ohne Blick in die Zukunft. Dieselbe Idee, nur vorwärts in der Zeit.', role: 'Nutzt Live-Hinweise zur Serie A' },
+      { quote: 'Der Hinweis auf die zu kleine Stichprobe hat meiner besten Idee den Wind aus den Segeln genommen. Elf Wetten in drei Saisons sind kein Ergebnis, sondern eine Anekdote. Das höre ich lieber von einem Simulator.', role: 'Testet Muster für Pokalwochen' },
+      { quote: 'Im manuellen Modus habe ich gemerkt, wie viel ich einfach geraten habe. Nur mit Form und Quoten vor mir ging die Hälfte meiner Tipps in die andere Richtung als erwartet.', role: 'Spielt die Bundesliga Saison für Saison' },
+      { quote: 'Ich teile einen Strategie-Link mit zwei Freunden, und wir streiten das ganze Wochenende darüber. Dieselben Saisons, dieselben Zahlen, keine Tabellen.', role: 'Vergleicht Muster mit Freunden' }
+    ],
     faqTitle: 'Fragen',
     faq: [
       { q: 'Geht es um echtes Geld?', a: 'Nein. Einsätze und Kontostände sind Zahlen des Simulators. PastPitch nimmt keine Wetten an und platziert keine.' },

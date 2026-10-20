@@ -8,6 +8,7 @@ describe('prerendered front page', () => {
     expect(html).toContain('<h1>' + en.auth.pitchTitle + '</h1>');
     expect(html).toContain(en.landing.whatTitle);
     expect(html).toContain(en.landing.faq[0].q);
+    expect(html).toContain(en.landing.testimonials[0].quote);
     expect(html).toContain('href="/terms"');
     expect(html).toContain('href="/login#register"');
     /* No form yet: the session check is pending until the app runs. */

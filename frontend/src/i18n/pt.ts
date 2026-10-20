@@ -155,6 +155,16 @@ export const pt: Messages = {
       'Um aviso quando a banca acabou antes do fim da época.',
       'Sem olhar para o futuro: um jogo só vê os jogos que começaram antes dele.'
     ],
+    proofTitle: 'O que dizem os jogadores',
+    proofText: 'Algumas palavras de quem passou as suas próprias ideias pelo simulador.',
+    testimonials: [
+      { quote: 'Tinha uma teoria sobre equipas que vêm de um jogo europeu a meio da semana. Vinte minutos nos padrões automáticos e vi que só se confirmava em duas épocas em seis. Antes aprender isso em épocas passadas do que com o meu dinheiro.', role: 'Testa padrões na Premier League' },
+      { quote: 'O cartão "perícia ou sorte?" é aquilo a que volto sempre. Numa linha a subir é fácil acreditar. Com uma estatística t é mais difícil discutir.', role: 'Joga em modo manual quase todos os fins de semana' },
+      { quote: 'Levei a regra que tinha testado no passado para os alertas ao vivo e recebi o aviso na manhã do jogo, com a mesma regra de não olhar para o futuro. A mesma ideia, só que para a frente no tempo.', role: 'Tem alertas ao vivo na Serie A' },
+      { quote: 'O aviso de amostra demasiado pequena esvaziou a minha melhor ideia. Onze apostas em três épocas não são um resultado, são uma anedota. Prefiro ouvir isso de um simulador.', role: 'Testa padrões nas semanas de taça' },
+      { quote: 'O modo manual mostrou-me quanto eu estava a adivinhar. Só com a forma e as cotas à frente, metade das minhas escolhas saíram ao contrário do que esperava.', role: 'Joga a Bundesliga época a época' },
+      { quote: 'Partilho um link de estratégia com dois amigos e discutimos sobre ele o fim de semana inteiro. As mesmas épocas, os mesmos números, sem folhas de cálculo.', role: 'Compara padrões com amigos' }
+    ],
     faqTitle: 'Perguntas',
     faq: [
       { q: 'Há dinheiro real envolvido?', a: 'Não. As apostas e os saldos são números do simulador. O PastPitch não aceita apostas nem as faz.' },

@@ -153,6 +153,16 @@ export const es: Messages = {
       'Un aviso cuando el bankroll se agotó antes de terminar la temporada.',
       'Sin mirar al futuro: un partido solo ve los partidos que empezaron antes que él.'
     ],
+    proofTitle: 'Lo que dicen los jugadores',
+    proofText: 'Unas palabras de gente que ha pasado sus propias ideas por el simulador.',
+    testimonials: [
+      { quote: 'Tenía una teoría sobre los equipos que vienen de un partido europeo entre semana. Veinte minutos en patrones automáticos y vi que solo se cumplía en dos temporadas de seis. Mejor aprenderlo con temporadas pasadas que con mi dinero.', role: 'Prueba patrones en la Premier League' },
+      { quote: 'La tarjeta de "¿habilidad o suerte?" es a lo que siempre vuelvo. Una línea que sube es fácil de creer. Un estadístico t es más difícil de discutir.', role: 'Juega en modo manual casi todos los fines de semana' },
+      { quote: 'Llevé la regla que había probado sobre el pasado a las alertas en vivo y recibí el aviso la mañana del partido, con la misma regla de no mirar al futuro. La misma idea, solo que hacia delante en el tiempo.', role: 'Tiene alertas en vivo en la Serie A' },
+      { quote: 'El aviso de muestra demasiado pequeña desinfló mi mejor idea. Once apuestas en tres temporadas no son un resultado, son una anécdota. Prefiero oírlo de un simulador.', role: 'Prueba patrones en semanas de copa' },
+      { quote: 'El modo manual me enseñó cuánto estaba adivinando. Con solo la forma y las cuotas delante, la mitad de mis decisiones salieron al revés de lo que esperaba.', role: 'Juega la Bundesliga temporada a temporada' },
+      { quote: 'Comparto un enlace de estrategia con dos amigos y discutimos sobre él todo el fin de semana. Mismas temporadas, mismos números, sin hojas de cálculo.', role: 'Compara patrones con amigos' }
+    ],
     faqTitle: 'Preguntas',
     faq: [
       { q: '¿Hay dinero real en juego?', a: 'No. Las apuestas y los saldos son cifras del simulador. PastPitch no acepta apuestas ni las realiza.' },

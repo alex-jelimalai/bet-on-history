@@ -153,6 +153,16 @@ export const it: Messages = {
       'Un avviso quando il bankroll è finito prima della stagione.',
       'Nessuno sguardo al futuro: una partita vede solo le partite iniziate prima di lei.'
     ],
+    proofTitle: 'Cosa dicono i giocatori',
+    proofText: 'Qualche parola da chi ha messo le proprie idee alla prova nel simulatore.',
+    testimonials: [
+      { quote: 'Avevo una teoria sulle squadre reduci da una partita europea infrasettimanale. Venti minuti negli schemi automatici e ho visto che reggeva solo in due stagioni su sei. Meglio scoprirlo sulle stagioni passate che con i miei soldi.', role: 'Prova schemi sulla Premier League' },
+      { quote: 'Il riquadro "abilità o fortuna?" è quello su cui torno sempre. A una linea che sale è facile credere. Con una statistica t è più difficile discutere.', role: 'Gioca in modalità manuale quasi ogni weekend' },
+      { quote: 'Ho portato la regola che avevo testato sul passato negli avvisi live e ho ricevuto l\'avviso la mattina della partita, con la stessa regola senza sguardi al futuro. Stessa idea, solo avanti nel tempo.', role: 'Usa gli avvisi live sulla Serie A' },
+      { quote: 'L\'avviso sul campione troppo piccolo ha smontato la mia idea migliore. Undici scommesse in tre stagioni non sono un risultato, sono un aneddoto. Meglio sentirselo dire da un simulatore.', role: 'Prova schemi sulle settimane di coppa' },
+      { quote: 'La modalità manuale mi ha fatto capire quanto tirassi a indovinare. Con solo la forma e le quote davanti, metà delle mie scelte sono andate al contrario di come mi aspettavo.', role: 'Gioca la Bundesliga stagione per stagione' },
+      { quote: 'Condivido un link alla strategia con due amici e ci discutiamo sopra tutto il weekend. Stesse stagioni, stessi numeri, niente fogli di calcolo.', role: 'Confronta schemi con gli amici' }
+    ],
     faqTitle: 'Domande',
     faq: [
       { q: 'Ci sono soldi veri in gioco?', a: 'No. Puntate e saldi sono cifre del simulatore. PastPitch non accetta scommesse e non ne piazza.' },

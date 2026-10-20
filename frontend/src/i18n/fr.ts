@@ -155,6 +155,16 @@ export const fr: Messages = {
       'Un avertissement quand la banque a été épuisée avant la fin de la saison.',
       "Pas de regard sur l'avenir : un match ne voit que les matchs qui ont commencé avant lui."
     ],
+    proofTitle: 'Ce qu\'en disent les joueurs',
+    proofText: 'Quelques mots de personnes qui ont passé leurs propres idées au simulateur.',
+    testimonials: [
+      { quote: "J'avais une théorie sur les équipes qui sortent d'un match européen en semaine. Vingt minutes en schémas automatiques et j'ai vu qu'elle ne tenait que deux saisons sur six. Mieux vaut l'apprendre sur des saisons passées qu'avec mon propre argent.", role: 'Teste des schémas sur la Premier League' },
+      { quote: "La tuile « talent ou chance ? », c'est ce à quoi je reviens toujours. Une courbe qui monte est facile à croire. Une statistique t est plus difficile à contester.", role: 'Joue en mode manuel presque chaque week-end' },
+      { quote: "J'ai emmené la règle que j'avais testée dans les alertes en direct et j'ai été prévenu le matin du match, avec la même règle sans regard sur l'avenir. Même idée, simplement plus loin dans le temps.", role: 'Suit des alertes en direct sur la Serie A' },
+      { quote: "L'avertissement sur l'échantillon trop mince a douché ma meilleure idée. Onze paris sur trois saisons, ce n'est pas un résultat, c'est une anecdote. Je préfère l'entendre d'un simulateur.", role: 'Teste des schémas sur les semaines de coupe' },
+      { quote: "Le mode manuel m'a montré à quel point je devinais. Avec seulement la forme et les cotes sous les yeux, la moitié de mes choix sont partis à l'inverse de ce que j'attendais.", role: 'Joue la Bundesliga saison par saison' },
+      { quote: "Je partage un lien de stratégie avec deux amis et on en débat tout le week-end. Mêmes saisons, mêmes chiffres, pas de tableur.", role: 'Compare des schémas entre amis' }
+    ],
     faqTitle: 'Questions fréquentes',
     faq: [
       { q: "De l'argent réel est-il en jeu ?", a: "Non. Les mises et les soldes sont des chiffres du simulateur. PastPitch ne prend aucun pari et n'en place aucun." },

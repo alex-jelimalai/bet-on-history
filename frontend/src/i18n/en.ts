@@ -159,6 +159,20 @@ export const en = {
       'A notice when the bankroll ran out before the season did.',
       'No lookahead: a game only ever sees the games that kicked off before it.'
     ],
+    /* PLACEHOLDER COPY: these quotes and the names in Landing.tsx are
+       invented to show the layout. Replace them with real, consented quotes
+       before the page goes public, or leave the array empty to hide the
+       section. */
+    proofTitle: 'What players say',
+    proofText: 'A few words from people who have put their own ideas through the simulator.',
+    testimonials: [
+      { quote: 'I had a theory about teams coming off a midweek European game. Twenty minutes in auto patterns and I could see it only held in two seasons out of six. Better to learn that on past seasons than on my own money.', role: 'Tests patterns on the Premier League' },
+      { quote: 'The "skill or luck?" tile is the bit I keep coming back to. A rising line is easy to believe. A t-statistic is harder to argue with.', role: 'Plays manual mode most weekends' },
+      { quote: 'I took the rule I had backtested into live alerts and got the heads-up on the morning of the game, under the same no-lookahead rule. Same idea, just forward in time.', role: 'Runs live alerts on Serie A' },
+      { quote: 'The thin-sample notice took the wind out of my best idea. Eleven bets over three seasons is not a result, it is an anecdote. I would rather hear that from a simulator.', role: 'Backtests cup-week patterns' },
+      { quote: 'Manual play is how I found out how much I was guessing. With only the form guide and the prices in front of me, half my calls went the other way from what I expected.', role: 'Plays the Bundesliga season by season' },
+      { quote: 'I share a strategy link with two mates and we argue about it over the weekend. Same seasons, same numbers, no spreadsheets.', role: 'Compares patterns with friends' }
+    ],
     faqTitle: 'Questions',
     faq: [
       { q: 'Is real money involved?', a: 'No. Stakes and balances are simulator figures. PastPitch takes no bets and places none.' },

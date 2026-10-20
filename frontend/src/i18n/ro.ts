@@ -149,8 +149,8 @@ export const ro: Messages = {
     whatText: 'PastPitch rejoacă sezoane de fotbal trecute ca să poți testa o idee de pariere pe rezultate care s-au consumat deja. Alegi o ligă și un sezon, stabilești o miză și joci meciurile în ordine, doar cu ce știa un parior înainte de start: forma, clasamentul, zilele de pauză și cotele dinaintea meciului. Nu sunt implicați bani reali și nimic de pe site nu este un sfat de pariere.',
     waysTitle: 'Trei moduri de joc',
     manualText: 'Fă-ți singur pronosticul la fiecare meci. Citește forma, alege o piață, pariază sau sari peste, apoi vezi rezultatul și soldul curent.',
-    autoText: 'Descrii un tipar o singură dată, de exemplu „după două victorii la rând, mizează pe echipă”, iar simulatorul îl joacă pe toate sezoanele alese și îți arată cum a mers.',
-    liveText: 'Iei un tipar în sezonul curent și primești un avertisment înaintea oricărui meci pe care îl alege, cu aceeași regulă fără informații din viitor.',
+    autoText: 'Descrie un tipar o singură dată, de exemplu „după două victorii la rând, mizează pe echipă”, iar simulatorul îl joacă pe toate sezoanele alese și îți arată cum a mers.',
+    liveText: 'Ia un tipar în sezonul curent și primește un avertisment înaintea oricărui meci pe care îl alege, cu aceeași regulă fără informații din viitor.',
     honestTitle: 'Sincer cu privire la rezultat',
     honestText: 'Un simulator care arată doar o linie în creștere îi învață pe oameni să se păcălească singuri, așa că fiecare rezultat arată și:',
     honestPoints: [
@@ -158,6 +158,16 @@ export const ro: Messages = {
       'Un avertisment când eșantionul e prea mic ca să însemne ceva.',
       'Un avertisment când banca s-a terminat înainte de finalul sezonului.',
       'Fără informații din viitor: un meci vede doar meciurile care au început înaintea lui.'
+    ],
+    proofTitle: 'Ce spun jucătorii',
+    proofText: 'Câteva cuvinte de la oameni care și-au trecut propriile idei prin simulator.',
+    testimonials: [
+      { quote: 'Aveam o teorie despre echipele care vin după un meci european din timpul săptămânii. Douăzeci de minute în tiparele automate și am văzut că se ținea doar în două sezoane din șase. Mai bine aflu asta pe sezoane trecute decât pe banii mei.', role: 'Testează tipare pe Premier League' },
+      { quote: 'Caseta „pricepere sau noroc?” e cea la care mă întorc mereu. O linie care urcă e ușor de crezut. O statistică t e mai greu de contrazis.', role: 'Joacă în modul manual aproape în fiecare weekend' },
+      { quote: 'Am dus regula pe care o testasem în alertele live și am primit avertismentul în dimineața meciului, cu aceeași regulă fără informații din viitor. Aceeași idee, doar mai departe în timp.', role: 'Rulează alerte live pe Serie A' },
+      { quote: 'Avertismentul despre eșantionul prea mic mi-a tăiat elanul cu cea mai bună idee a mea. Unsprezece pariuri în trei sezoane nu sunt un rezultat, sunt o anecdotă. Prefer să aud asta de la un simulator.', role: 'Testează tipare din săptămânile de cupă' },
+      { quote: 'Modul manual m-a făcut să văd cât de mult ghiceam. Doar cu forma și cotele în față, jumătate din alegerile mele au ieșit invers față de ce mă așteptam.', role: 'Joacă Bundesliga sezon cu sezon' },
+      { quote: 'Trimit un link de strategie la doi prieteni și ne contrazicem pe el tot weekendul. Aceleași sezoane, aceleași cifre, fără tabele Excel.', role: 'Compară tipare cu prietenii' }
     ],
     faqTitle: 'Întrebări',
     faq: [
