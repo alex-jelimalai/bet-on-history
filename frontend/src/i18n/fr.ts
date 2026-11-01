@@ -170,7 +170,7 @@ export const fr: Messages = {
       { q: "De l'argent réel est-il en jeu ?", a: "Non. Les mises et les soldes sont des chiffres du simulateur. PastPitch ne prend aucun pari et n'en place aucun." },
       { q: "D'où viennent les résultats et les cotes ?", a: "Chaque saison est chargée depuis un fichier de résultats avec les scores finaux et les cotes d'avant-match de chaque rencontre. Tant que le site tourne sur un jeu de données synthétique, un badge dans l'en-tête l'indique : chaque match, score et cote y est généré à partir d'une graine fixe, et les noms des clubs ne sont réels que pour que les écrans se lisent naturellement." },
       { q: 'PastPitch me dit-il sur quoi parier ?', a: 'Non. Il montre comment une idée se serait comportée sur les saisons choisies, y compris les séries qui ont mal tourné. Ce que vous en faites vous appartient.' },
-      { q: 'Combien ça coûte ?', a: "Créer un compte est gratuit. Les formules payantes ajoutent d'autres compétitions." }
+      { q: 'Combien ça coûte ?', a: "Rien. Créer un compte est gratuit et, pour le moment, toutes les compétitions du simulateur sont ouvertes à chaque compte." }
     ],
     cta: 'Créer un compte gratuit'
   },
@@ -600,6 +600,7 @@ export const fr: Messages = {
     choose: 'Choisir',
     manage: 'Gérer la facturation',
     unavailable: 'Les formules payantes ne sont pas encore disponibles.',
+    allFree: "Pour le moment, toutes les compétitions du simulateur sont gratuites : il n'y a donc rien à acheter.",
     demo: 'Le compte de démonstration reste en formule gratuite. Créez votre propre compte pour passer à une formule payante.',
     taxNote: 'Les prix sont en dollars américains. Une taxe peut s\'ajouter au paiement selon votre lieu de résidence. Le paiement et la facturation se font sur les pages de notre prestataire de paiement : vos données de carte n\'arrivent jamais sur ce site.',
     waiting: 'Paiement reçu. En attente de la confirmation du prestataire de paiement.',

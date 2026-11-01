@@ -7,7 +7,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
  * @param provider          which BillingProvider takes payments: `lemonsqueezy`, or `none` to offer no checkout
- * @param freeCompetitions  competition codes the free plan covers
+ * @param freeCompetitions  competition codes the free plan covers, or null for every competition (set `*`)
  * @param returnUrl         where checkout sends the buyer back to. Configured, never taken from the request's
  *                          Host header, so a forged header cannot send a buyer elsewhere
  * @param currency          shown next to the prices
@@ -22,7 +22,12 @@ public record BillingProperties(String provider, List<String> freeCompetitions, 
 
   public record Prices(BigDecimal monthly, BigDecimal yearly) {}
 
+  /** The free-competitions value that opens every competition. */
+  public static final String ALL = "*";
+
   public BillingProperties {
-    freeCompetitions = freeCompetitions == null ? List.of() : List.copyOf(freeCompetitions);
+    freeCompetitions = freeCompetitions == null ? List.of()
+        : freeCompetitions.stream().anyMatch(c -> ALL.equals(c.trim())) ? null
+        : List.copyOf(freeCompetitions);
   }
 }

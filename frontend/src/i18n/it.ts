@@ -168,7 +168,7 @@ export const it: Messages = {
       { q: 'Ci sono soldi veri in gioco?', a: 'No. Puntate e saldi sono cifre del simulatore. PastPitch non accetta scommesse e non ne piazza.' },
       { q: 'Da dove vengono risultati e quote?', a: "Ogni stagione viene caricata da un file di risultati con i punteggi finali e le quote pre-partita di ogni gara. Finché il sito gira su un set di dati sintetico, un badge nell'intestazione lo segnala: ogni partita, punteggio e quota è generato da un seme fisso, e i nomi dei club sono reali solo perché le schermate si leggano in modo naturale." },
       { q: 'PastPitch mi dice su cosa scommettere?', a: "No. Mostra come sarebbe andata un'idea sulle stagioni scelte, comprese le serie andate male. Cosa farne dipende da te." },
-      { q: 'Quanto costa?', a: 'Creare un account è gratis. I piani a pagamento aggiungono altre competizioni.' }
+      { q: 'Quanto costa?', a: 'Niente. Creare un account è gratis e, per ora, tutte le competizioni del simulatore sono aperte a ogni account.' }
     ],
     cta: 'Crea un account gratuito'
   },
@@ -599,6 +599,7 @@ export const it: Messages = {
     choose: 'Scegli',
     manage: 'Gestisci pagamenti',
     unavailable: 'I piani a pagamento non sono ancora disponibili.',
+    allFree: "Per ora tutte le competizioni del simulatore sono gratuite, quindi non c'è nulla da acquistare.",
     demo: 'L\'account demo resta sul piano gratuito. Crea un tuo account per passare a un piano a pagamento.',
     taxNote: 'I prezzi sono in dollari statunitensi. Al pagamento potrebbero aggiungersi tasse, in base a dove vivi. Pagamento e fatturazione avvengono sulle pagine del nostro fornitore di pagamenti, quindi i dati della carta non arrivano mai su questo sito.',
     waiting: 'Pagamento ricevuto. In attesa della conferma del fornitore di pagamenti.',

@@ -370,8 +370,8 @@ the server runs with `boh.demo.enabled=true`.
 ## Plans and billing
 
 Three plans: `FREE` covers the competitions in `boh.billing.free-competitions`
-(the Premier League by default); `MONTHLY` and `YEARLY` cover every
-competition. Payment runs on the provider's hosted pages, so no card detail
+(every competition by default, the Premier League once payments go live);
+`MONTHLY` and `YEARLY` cover every competition. Payment runs on the provider's hosted pages, so no card detail
 reaches this API. A plan changes only when the provider tells the server, by
 a signed webhook or by the server asking it (`sync`).
 
@@ -381,7 +381,7 @@ a signed webhook or by the server asking it (`sync`).
 interface Plans {
   available: boolean;          // false when the server takes no payments: hide the upgrade buttons
   currency: string;            // 'USD'
-  freeCompetitions: string[];
+  freeCompetitions: string[] | null;   // null: the free plan covers every competition, so there is nothing to buy
   plans: { id: 'MONTHLY' | 'YEARLY'; price: number; interval: 'month' | 'year' }[];
 }
 ```

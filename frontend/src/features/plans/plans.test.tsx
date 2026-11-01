@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { freePlan, monthlyPlan, savedStrategy } from '../../test/fixtures';
+import { freePlan, monthlyPlan, plans, savedStrategy } from '../../test/fixtures';
 import { mockApi } from '../../test/mockApi';
 import { renderApp } from '../../test/render';
 
@@ -88,6 +88,29 @@ describe('plans', () => {
     expect(within(item).queryByRole('button', { name: /Go live/ })).toBeNull();
     fireEvent.click(within(item).getByRole('button', { name: 'See plans' }));
     expect(await screen.findByRole('alertdialog')).toBeInTheDocument();
+  });
+
+  it('offers the free plan alone when it covers every competition and nothing is for sale', async () => {
+    mockApi({
+      'GET /api/auth/me': member({ ...freePlan, competitions: null }),
+      'GET /api/billing/plans': { ...plans, available: false, freeCompetitions: null }
+    });
+    renderApp('/plans');
+    expect(await screen.findByText('Every competition the simulator holds is free for now, so there is nothing to buy.')).toBeInTheDocument();
+    expect(screen.getByText('Every competition the simulator holds')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Your plan/ })).toBeDisabled();
+    expect(screen.queryByText('$70')).toBeNull();
+    expect(screen.queryByText('Paid plans are not available yet.')).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Choose' })).toBeNull();
+
+    /* Nothing is locked, and the account menu offers no upgrade. */
+    fireEvent.click(screen.getByRole('link', { name: 'Back to the simulator' }));
+    const chip = (await screen.findAllByRole('button', { name: /Champions League/ }))[0];
+    expect(chip).not.toHaveAttribute('aria-disabled');
+    fireEvent.click(screen.getByRole('button', { name: 'Account' }));
+    expect(screen.getByText('Free plan')).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Upgrade' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Plans and billing' })).toBeInTheDocument();
   });
 
   it('shows the plan and the way to upgrade in the account menu', async () => {

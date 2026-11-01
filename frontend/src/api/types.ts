@@ -298,7 +298,7 @@ export interface PlanOffer { id: 'MONTHLY' | 'YEARLY'; price: number; interval: 
 export interface Plans {
   available: boolean;
   currency: string;
-  freeCompetitions: string[];
+  freeCompetitions: string[] | null;   // null: the free plan covers every competition
   plans: PlanOffer[];
 }
 

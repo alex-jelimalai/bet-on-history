@@ -178,7 +178,7 @@ export const en = {
       { q: 'Is real money involved?', a: 'No. Stakes and balances are simulator figures. PastPitch takes no bets and places none.' },
       { q: 'Where do the results and prices come from?', a: 'Each season is loaded as a results file with the final scores and the pre-match prices of every game. While the site runs on a synthetic dataset, a badge in the header says so: every fixture, score and price in it is generated from a fixed seed, and club names are real only so the screens read naturally.' },
       { q: 'Does PastPitch tell me what to bet?', a: 'No. It shows how an idea would have gone over the seasons you chose, including the runs that went wrong. What you make of that is up to you.' },
-      { q: 'What does it cost?', a: 'Creating an account is free. Paid plans add more competitions.' }
+      { q: 'What does it cost?', a: 'Nothing. Creating an account is free, and for now every competition the simulator holds is open to every account.' }
     ],
     cta: 'Create a free account'
   },
@@ -609,6 +609,7 @@ export const en = {
     choose: 'Choose',
     manage: 'Manage billing',
     unavailable: 'Paid plans are not available yet.',
+    allFree: 'Every competition the simulator holds is free for now, so there is nothing to buy.',
     demo: 'The demo account stays on the free plan. Create your own account to upgrade.',
     taxNote: 'Prices are in US dollars. Tax may be added at checkout, depending on where you live. Payment and billing run on our payment provider\'s pages, so card details never reach this site.',
     waiting: 'Payment received. Waiting for the payment provider to confirm it.',

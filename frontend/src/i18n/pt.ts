@@ -170,7 +170,7 @@ export const pt: Messages = {
       { q: 'Há dinheiro real envolvido?', a: 'Não. As apostas e os saldos são números do simulador. O PastPitch não aceita apostas nem as faz.' },
       { q: 'De onde vêm os resultados e as cotas?', a: 'Cada época é carregada a partir de um ficheiro de resultados com os resultados finais e as cotas pré-jogo de cada jogo. Enquanto o site correr com um conjunto de dados sintético, um distintivo no cabeçalho indica-o: cada jogo, resultado e cota é gerado a partir de uma semente fixa, e os nomes dos clubes só são reais para que os ecrãs se leiam com naturalidade.' },
       { q: 'O PastPitch diz-me em que apostar?', a: 'Não. Mostra como uma ideia teria corrido nas épocas escolhidas, incluindo as séries que correram mal. O que fazes com isso é contigo.' },
-      { q: 'Quanto custa?', a: 'Criar uma conta é grátis. Os planos pagos acrescentam mais competições.' }
+      { q: 'Quanto custa?', a: 'Nada. Criar uma conta é grátis e, por agora, todas as competições do simulador estão abertas a qualquer conta.' }
     ],
     cta: 'Criar uma conta grátis'
   },
@@ -600,6 +600,7 @@ export const pt: Messages = {
     choose: 'Escolher',
     manage: 'Gerir pagamentos',
     unavailable: 'Os planos pagos ainda não estão disponíveis.',
+    allFree: 'Por agora todas as competições do simulador são gratuitas, por isso não há nada para comprar.',
     demo: 'A conta de demonstração fica no plano gratuito. Cria a tua própria conta para mudar de plano.',
     taxNote: 'Os preços estão em dólares americanos. Podem ser acrescentados impostos no pagamento, conforme o local onde vives. O pagamento e a faturação são feitos nas páginas do nosso fornecedor de pagamentos, por isso os dados do cartão nunca chegam a este site.',
     waiting: 'Pagamento recebido. À espera da confirmação do fornecedor de pagamentos.',

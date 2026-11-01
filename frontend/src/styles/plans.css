@@ -22,9 +22,12 @@
   .plans { grid-template-columns: minmax(0, 1fr); }
 }
 
-.user-panel .plan-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 10px; border-radius: 9px; background: var(--surface-2); }
+/* Stacked, not side by side: the plan label and its button are long in some
+   languages, and a no-wrap button beside them pushed the row past the panel. */
+.user-panel .plan-row { display: grid; gap: 8px; min-width: 0; padding: 10px; border-radius: 9px; background: var(--surface-2); }
 .user-panel .plan-row strong { display: block; font-size: 13px; }
-.user-panel .plan-row span { display: block; font-size: 12px; color: var(--text-muted); }
+.user-panel .plan-row span { display: block; font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+.user-panel .plan-row .btn { width: 100%; }
 
 /* A competition outside the plan: still listed, never pressed. */
 .chip.locked { color: var(--text-muted); border-style: dashed; }

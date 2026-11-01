@@ -88,8 +88,9 @@ boh:
   # every account is on the free plan. Secrets come from the environment only.
   billing:
     provider: ${BOH_BILLING_PROVIDER:none}
-    # Competition codes the free plan covers.
-    free-competitions: ${BOH_BILLING_FREE_COMPETITIONS:EPL}
+    # Competition codes the free plan covers, or `*` for every competition.
+    # Everything is free until payments go live; set EPL when they do.
+    free-competitions: ${BOH_BILLING_FREE_COMPETITIONS:*}
     # Where checkout returns the buyer: the app's own /plans page.
     return-url: ${BOH_BILLING_RETURN_URL:}
     # Whether test-mode purchases unlock a plan. Never in production.

@@ -12,8 +12,9 @@ import java.util.List;
  */
 public record Entitlement(Plan plan, String status, Instant renewsAt, Instant endsAt, List<String> competitions) {
 
+  /** The free plan: limited to `competitions`, or every competition when that is null. */
   public static Entitlement free(List<String> competitions) {
-    return new Entitlement(Plan.FREE, null, null, null, List.copyOf(competitions));
+    return new Entitlement(Plan.FREE, null, null, null, competitions == null ? null : List.copyOf(competitions));
   }
 
   public boolean allows(String competition) { return competitions == null || competitions.contains(competition); }

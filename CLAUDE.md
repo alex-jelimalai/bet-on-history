@@ -115,7 +115,8 @@ is the one place that decides what an account may use, read from the
 `subscription` rows on every request. `BillingService` runs checkout, the
 portal, sync and webhooks; `BillingProvider` is provider-neutral, with
 Lemon Squeezy in `lemonsqueezy/` and `NoBilling` for `boh.billing.provider=none`.
-The free plan covers `boh.billing.free-competitions` (`EPL`). Plans limit only
+The free plan covers `boh.billing.free-competitions`: `*` (every competition)
+until payments go live, `EPL` after. Plans limit only
 the scope's competitions: triggers and form still read every competition.
 Every endpoint that takes a competition, fixture or live game checks the plan
 through `Validate.scope(c, s, entitlement)` or `Validate.plan`; a new one must

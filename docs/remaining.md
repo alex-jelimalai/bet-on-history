@@ -5,8 +5,15 @@ Remove an item when it is done.
 
 ## Before taking payments (plan Phase 8)
 
-- Lemon Squeezy store approval, and the open items listed in the README
-  under "Open items before taking payments".
+Everything is free for now: `BOH_BILLING_FREE_COMPETITIONS` defaults to `*`,
+so the free plan covers every competition and the plans page sells nothing.
+Lemon Squeezy declined the store on 20/10/2026, so the provider is still open
+(Paddle or a local bank are the candidates).
+
+- A merchant of record that accepts the business, and the open items listed in
+  the README under "Open items before taking payments".
+- Set `BOH_BILLING_FREE_COMPETITIONS=EPL` in Parameter Store when the paid
+  plans go on sale, so the free plan narrows at the same deploy.
 - Create the monthly (USD 10) and yearly (USD 70) variants, matching
   `boh.billing.prices`.
 - Create the webhook to `https://pastpitch.com/api/billing/webhook` with a

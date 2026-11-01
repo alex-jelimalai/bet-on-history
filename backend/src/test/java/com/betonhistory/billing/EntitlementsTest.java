@@ -29,6 +29,18 @@ class EntitlementsTest {
   }
 
   @Test
+  void aStarOpensEveryCompetitionToTheFreePlan() {
+    BillingProperties props = new BillingProperties("none", List.of("*"), null, "USD", null, false);
+    assertThat(props.freeCompetitions()).isNull();
+    Entitlement e = Entitlements.decide(List.of(), props.freeCompetitions(), NOW);
+    assertThat(e.plan()).isEqualTo(Plan.FREE);
+    assertThat(e.competitions()).isNull();
+    assertThat(e.allowsAll(List.of("EPL", "LIGA", "UCL"))).isTrue();
+    assertThat(new BillingProperties("none", List.of("EPL", "LIGA"), null, "USD", null, false).freeCompetitions())
+        .containsExactly("EPL", "LIGA");
+  }
+
+  @Test
   void activeTrialAndPastDueGrantEveryCompetition() {
     for (String status : List.of("active", "on_trial", "past_due")) {
       Entitlement e = decide(sub("1", Plan.MONTHLY, status, NOW.plus(Duration.ofDays(20)), null));

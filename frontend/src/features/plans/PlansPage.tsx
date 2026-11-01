@@ -78,6 +78,8 @@ export function PlansPage() {
   const saving = (o: PlanOffer) => o.interval === 'year' && monthly && monthly.price > 0
     ? Math.round((1 - o.price / (12 * monthly.price)) * 100) : 0;
   const canBuy = !!plans.data?.available && !!user && !user.demo;
+  /* With nothing to pay for, the free card is the only one. */
+  const freeAll = plans.data?.freeCompetitions === null;
   const free = (plans.data?.freeCompetitions ?? []).map(compName).join(', ');
 
   function action(id: PlanId) {
@@ -107,7 +109,7 @@ export function PlansPage() {
         <div><Link to="/" className="btn btn-sm">{P.back}</Link></div>
         <div className="plans-intro">
           <h1>{P.title}</h1>
-          <p>{P.intro}</p>
+          <p>{freeAll ? P.allFree : P.intro}</p>
         </div>
 
         {phase === 'waiting' && <Note info>{P.waiting}</Note>}
@@ -116,8 +118,8 @@ export function PlansPage() {
         {plan?.status === 'past_due' && <Note>{P.pastDue}</Note>}
         {plan?.status === 'cancelled' && plan.endsAt && <Note info>{P.cancelled(dateLocal(plan.endsAt))}</Note>}
         {paid && plan?.status !== 'cancelled' && plan?.renewsAt && phase !== 'waiting' && <Note info>{P.renewsOn(dateLocal(plan.renewsAt))}</Note>}
-        {user?.demo && <Note>{P.demo}</Note>}
-        {plans.data && !plans.data.available && <Note>{P.unavailable}</Note>}
+        {user?.demo && !freeAll && <Note>{P.demo}</Note>}
+        {plans.data && !plans.data.available && !freeAll && <Note>{P.unavailable}</Note>}
         {error && <Note><strong>{error.title}.</strong> {error.body}</Note>}
 
         {plans.isPending ? <p className="muted">{P.loading}</p> : plans.isError ? <Note>{t.common.genericError}</Note> : (
@@ -125,10 +127,10 @@ export function PlansPage() {
             <section className={'card plan-card' + (plan?.id === 'FREE' ? ' current' : '')}>
               <h2>{P.free}</h2>
               <div className="plan-price">{money0(0)}</div>
-              <ul><li>{P.covers(free)}</li><li>{P.allModes}</li></ul>
+              <ul><li>{freeAll ? P.everyCompetition : P.covers(free)}</li><li>{P.allModes}</li></ul>
               {action('FREE')}
             </section>
-            {offers.map((o) => (
+            {!freeAll && offers.map((o) => (
               <section key={o.id} className={'card plan-card' + (plan?.id === o.id ? ' current' : '')}>
                 <h2>{o.id === 'YEARLY' ? P.yearly : P.monthly}</h2>
                 <div className="plan-price">{money0(o.price)}<small>{o.interval === 'year' ? P.perYear : P.perMonth}</small></div>
@@ -140,10 +142,12 @@ export function PlansPage() {
           </div>
         )}
 
-        <div className="plans-foot">
-          <p>{P.honest}</p>
-          <p>{P.taxNote}</p>
-        </div>
+        {!freeAll && (
+          <div className="plans-foot">
+            <p>{P.honest}</p>
+            <p>{P.taxNote}</p>
+          </div>
+        )}
       </main>
     </>
   );

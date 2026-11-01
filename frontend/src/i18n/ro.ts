@@ -174,7 +174,7 @@ export const ro: Messages = {
       { q: 'Sunt implicați bani reali?', a: 'Nu. Mizele și soldurile sunt cifre ale simulatorului. PastPitch nu primește pariuri și nu plasează niciunul.' },
       { q: 'De unde vin rezultatele și cotele?', a: 'Fiecare sezon este încărcat dintr-un fișier de rezultate cu scorurile finale și cotele dinaintea fiecărui meci. Cât timp site-ul rulează pe un set de date sintetic, o etichetă în antet o spune: fiecare meci, scor și cotă din el este generat dintr-o sămânță fixă, iar numele cluburilor sunt reale doar ca ecranele să se citească natural.' },
       { q: 'Îmi spune PastPitch pe ce să pariez?', a: 'Nu. Îți arată cum ar fi mers o idee pe sezoanele alese, inclusiv seriile care au mers prost. Ce faci cu asta depinde de tine.' },
-      { q: 'Cât costă?', a: 'Crearea unui cont este gratuită. Planurile plătite adaugă mai multe competiții.' }
+      { q: 'Cât costă?', a: 'Nimic. Crearea unui cont este gratuită, iar deocamdată toate competițiile din simulator sunt deschise oricărui cont.' }
     ],
     cta: 'Creează un cont gratuit'
   },
@@ -604,6 +604,7 @@ export const ro: Messages = {
     choose: 'Alege',
     manage: 'Gestionează plata',
     unavailable: 'Abonamentele plătite nu sunt încă disponibile.',
+    allFree: 'Deocamdată toate competițiile din simulator sunt gratuite, așa că nu este nimic de cumpărat.',
     demo: 'Contul demo rămâne pe abonamentul gratuit. Creează-ți propriul cont ca să treci la plătit.',
     taxNote: 'Prețurile sunt în dolari americani. La plată se poate adăuga o taxă, în funcție de locul în care locuiești. Plata și facturarea se fac pe paginile furnizorului nostru de plăți, așa că datele cardului nu ajung niciodată pe acest site.',
     waiting: 'Plata a fost primită. Așteptăm confirmarea furnizorului de plăți.',

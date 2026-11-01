@@ -131,7 +131,7 @@ function PlanRow({ user, onPlans }: { user: User; onPlans: () => void }) {
   return (
     <div className="plan-row">
       <div><strong>{label}</strong>{when && <span>{when}</span>}</div>
-      {plan.id === 'FREE' && !user.demo
+      {plan.id === 'FREE' && !user.demo && plan.competitions !== null
         ? <button type="button" className="btn btn-sm btn-primary" onClick={onPlans}>{t.header.upgrade}</button>
         : <button type="button" className="btn btn-sm" onClick={onPlans}>{t.header.plans}</button>}
     </div>

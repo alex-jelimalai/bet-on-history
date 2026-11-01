@@ -170,7 +170,7 @@ export const de: Messages = {
       { q: 'Geht es um echtes Geld?', a: 'Nein. Einsätze und Kontostände sind Zahlen des Simulators. PastPitch nimmt keine Wetten an und platziert keine.' },
       { q: 'Woher kommen Ergebnisse und Quoten?', a: 'Jede Saison wird aus einer Ergebnisdatei mit den Endständen und den Quoten vor jedem Spiel geladen. Solange die Seite mit einem synthetischen Datensatz läuft, zeigt das ein Abzeichen in der Kopfzeile an: Jede Partie, jeder Spielstand und jede Quote darin wird aus einem festen Startwert erzeugt, und die Vereinsnamen sind nur echt, damit die Seiten natürlich lesbar sind.' },
       { q: 'Sagt mir PastPitch, worauf ich wetten soll?', a: 'Nein. Es zeigt, wie eine Idee über die gewählten Saisons gelaufen wäre, auch die Phasen, die schiefgingen. Was du daraus machst, liegt bei dir.' },
-      { q: 'Was kostet es?', a: 'Ein Konto anzulegen ist kostenlos. Bezahlte Pläne fügen weitere Wettbewerbe hinzu.' }
+      { q: 'Was kostet es?', a: 'Nichts. Ein Konto anzulegen ist kostenlos, und vorerst stehen alle Wettbewerbe des Simulators jedem Konto offen.' }
     ],
     cta: 'Kostenloses Konto erstellen'
   },
@@ -603,6 +603,7 @@ export const de: Messages = {
     choose: 'Auswählen',
     manage: 'Zahlung verwalten',
     unavailable: 'Kostenpflichtige Tarife sind noch nicht verfügbar.',
+    allFree: 'Vorerst sind alle Wettbewerbe des Simulators kostenlos, es gibt also nichts zu kaufen.',
     demo: 'Das Demokonto bleibt im kostenlosen Tarif. Lege ein eigenes Konto an, um zu wechseln.',
     taxNote: 'Die Preise sind in US-Dollar. Je nach Wohnort kann beim Bezahlen Steuer hinzukommen. Bezahlung und Abrechnung laufen über die Seiten unseres Zahlungsanbieters, deine Kartendaten erreichen diese Seite also nie.',
     waiting: 'Zahlung eingegangen. Wir warten auf die Bestätigung des Zahlungsanbieters.',

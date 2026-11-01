@@ -50,6 +50,7 @@ import tools.jackson.databind.json.JsonMapper;
 @SpringBootTest(properties = {
     "boh.demo.enabled=true",
     "boh.billing.provider=lemonsqueezy",
+    "boh.billing.free-competitions=EPL",
     "boh.billing.return-url=https://app.example.test/plans?checkout=done",
     "boh.billing.lemonsqueezy.api-url=https://api.example.test/v1/",
     "boh.billing.lemonsqueezy.api-key=test-key",

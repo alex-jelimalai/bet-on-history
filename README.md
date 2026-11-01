@@ -298,7 +298,7 @@ The web app:
 | `BOH_DEMO_ENABLED` | `false` | Offer the passwordless shared demo account |
 | `BOH_COOKIE_SECURE` | `true` | Session cookie only over HTTPS |
 | `BOH_BILLING_PROVIDER` | `none` | `lemonsqueezy` to take payments. `none` keeps every account on the free plan |
-| `BOH_BILLING_FREE_COMPETITIONS` | `EPL` | Competition codes the free plan covers, comma separated |
+| `BOH_BILLING_FREE_COMPETITIONS` | `*` | Competition codes the free plan covers, comma separated, or `*` for every competition |
 | `BOH_BILLING_RETURN_URL` | blank (`http://localhost:8080/plans?checkout=done` in `local`) | Where checkout returns the buyer. Required with a provider; https only, except `http://localhost` |
 | `BOH_BILLING_ACCEPT_TEST_MODE` | `false` (`true` in `local`) | Whether test-mode purchases unlock a plan. Never `true` in production |
 | `BOH_LEMONSQUEEZY_API_KEY` | blank | Lemon Squeezy API key. Never commit it |
@@ -332,8 +332,11 @@ The admin app:
 
 ## Plans and payments
 
-There are three plans. Free covers the Premier League (`BOH_BILLING_FREE_COMPETITIONS`).
-Monthly and yearly cover every competition. Every plan has all three modes.
+There are three plans. Free covers the competitions in
+`BOH_BILLING_FREE_COMPETITIONS`, which is `*` (every competition) until payments
+go live and becomes `EPL` then. Monthly and yearly cover every competition.
+Every plan has all three modes. While the free plan covers everything, the
+plans page shows it alone and the account menu offers no upgrade.
 The plan limits only where bets go: form and pattern triggers still read every
 competition a team plays in. Strategies outside a plan, for example after a
 downgrade, are kept and marked locked, and their live alerts pause.
