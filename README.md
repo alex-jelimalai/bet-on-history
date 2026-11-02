@@ -330,6 +330,19 @@ The admin app:
 | `BOH_FEED_PROVIDER` | `football-data` | Which feed provider the daily import uses |
 | `BOH_FEED_LEAGUES` | blank | League prefixes to import, comma separated. Blank means every registered league |
 
+## Findings
+
+`/findings` publishes common betting ideas run through the simulator over
+every league and season loaded, one page per question, with the numbers as
+the engine produced them. The questions and their prose live in
+`frontend/src/findings/findings.json`; the numbers in `results.json` beside it
+come from `node tools/export-findings.mjs`, which signs in to the local app as
+the demo account, runs each question through `POST /api/backtest` season by
+season, checks its own arithmetic against the API's summary, and writes the
+file. The pages are prerendered at build time, one HTML file each, so search
+engines read the words without running the app. Rerun the exporter after
+loading a season, and commit the result.
+
 ## Plans and payments
 
 There are three plans. Free covers the competitions in

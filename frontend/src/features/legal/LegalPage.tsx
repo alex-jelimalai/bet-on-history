@@ -61,6 +61,8 @@ export function LegalLinks() {
   const t = useT();
   return (
     <p className="auth-legal">
+      <Link to="/findings">{t.findings.title}</Link>
+      <span aria-hidden="true"> · </span>
       <Link to="/terms">{t.legal.terms.title}</Link>
       <span aria-hidden="true"> · </span>
       <Link to="/privacy">{t.legal.privacy.title}</Link>

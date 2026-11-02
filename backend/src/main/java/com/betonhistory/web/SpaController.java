@@ -1,5 +1,6 @@
 package com.betonhistory.web;
 
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.core.io.Resource;
@@ -13,7 +14,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 
 /**
  * The React app routes in the browser with history URLs, so its pages serve
- * index.html. Keep PAGES in step with the routes in App.tsx.
+ * index.html. Keep the list in step with the routes in App.tsx.
  *
  * Any other page path is a real 404 rather than the app with a 200, so search
  * engines don't index endless copies of the home page. Paths with a dot are
@@ -32,6 +33,18 @@ public class SpaController {
   String index(HttpServletResponse response) {
     response.setHeader(HttpHeaders.CACHE_CONTROL, CacheControl.noCache().getHeaderValue());
     return "forward:/index.html";
+  }
+
+  /* The findings are prerendered one file each by the frontend build
+     (frontend/src/prerender/build.ts), so a crawler reads the page's own
+     words and title. A slug with no file is a real 404, like any other
+     unknown page; the React app decides nothing here. */
+  @GetMapping({"/findings", "/findings/{slug:[a-z0-9-]+}"})
+  Object finding(HttpServletRequest request, HttpServletResponse response) {
+    String page = "META-INF/resources" + request.getRequestURI() + "/index.html";
+    if (!new ClassPathResource(page).exists()) return missing();
+    response.setHeader(HttpHeaders.CACHE_CONTROL, CacheControl.noCache().getHeaderValue());
+    return "forward:" + request.getRequestURI() + "/index.html";
   }
 
   /* The first segment decides: api and actuator keep their JSON errors, and

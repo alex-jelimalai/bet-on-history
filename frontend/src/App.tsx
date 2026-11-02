@@ -6,6 +6,8 @@ import { api } from './api/endpoints';
 import { LoginPage } from './auth/LoginPage';
 import { RequireAuth } from './auth/RequireAuth';
 import { LegalPage } from './features/legal/LegalPage';
+import { FindingPage } from './features/findings/FindingPage';
+import { FindingsPage } from './features/findings/FindingsPage';
 import { PlansPage } from './features/plans/PlansPage';
 import { SimulatorPage } from './features/SimulatorPage';
 import { applyRouteMeta } from './lib/seo';
@@ -44,6 +46,8 @@ export function App() {
       <Route path="/reset" element={<LoginPage />} />
       <Route path="/terms" element={<LegalPage kind="terms" />} />
       <Route path="/privacy" element={<LegalPage kind="privacy" />} />
+      <Route path="/findings" element={<FindingsPage />} />
+      <Route path="/findings/:slug" element={<FindingPage />} />
       {/* One layout route keeps the simulator mounted while the mode in the
           address changes, so switching tabs loses no results. */}
       <Route element={<SimRoute />}>

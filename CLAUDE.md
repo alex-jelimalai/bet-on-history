@@ -42,6 +42,7 @@ docker compose up -d --wait               # local PostgreSQL (needs .env from .e
 java -jar backend/target/boh-backend-*.jar --spring.profiles.active=local
 java -jar admin/target/boh-admin-*.jar --spring.profiles.active=local   # daily feed
 node tools/export-mock-data.js            # regenerate the engine test CSVs and the parity reference
+node tools/export-findings.mjs            # rerun the findings pages' numbers against the local app (skill: none; needs the local profile and real data)
 tools/load-data.sh <League>-<yyyy>-<yyyy>.csv ...   # load season files (skill: load-data)
 tools/admin-role.sh grant|revoke <email>            # the admin flag for the admin pages
 cd mockup && node tests/data.js           # mockup checks (also tests/simulator.js, tests/auth.js)
@@ -147,7 +148,16 @@ never trust the UI to have done it.
   404s every other page path (README, "Search engines").
 - `prerender/` renders the signed-out front page into `dist/index.html` at
   build time, so the front page (`LoginPage`, `Landing.tsx`) must render
-  without `window` or `document`; touch them only in effects.
+  without `window` or `document`; touch them only in effects. It also writes
+  each findings page to `dist/findings/<slug>/index.html` with its own head,
+  and lists them in the sitemap.
+- `findings/` holds the findings pages' content: `findings.json` is the
+  questions and their prose (English only, hand-written), `results.json` the
+  numbers, written by `tools/export-findings.mjs` from `POST /api/backtest`
+  on the running local app and never hand-edited or computed in the browser.
+  The pages (`features/findings`) are public, prerendered, and served by
+  `SpaController` one file each; an unknown slug is a 404. Add a question to
+  `findings.json`, rerun the exporter, commit both.
 - The CSS in `src/styles` is the mockup's, reused unchanged. Keep class names
   stable.
 - `i18n/` holds the UI text in eight languages (English, the default, plus

@@ -22,6 +22,20 @@ Lemon Squeezy declined the store on 20/10/2026, so the provider is still open
   parameters, leave `BOH_BILLING_ACCEPT_TEST_MODE` unset, redeploy.
 - One real purchase, confirm the plan unlocks and the portal works, refund it.
 
+## Findings pages
+
+Seven questions are published at /findings, English prose with localised
+chrome. Still to do:
+
+- Rerun `node tools/export-findings.mjs` after each season load so the
+  numbers stay current, and commit `results.json`.
+- More questions, one at a time, each answering something people actually
+  search for. The exporter and the page need no code for a new entry.
+- Translate the prose once there is a reader in another language; the
+  pages note that they are in English.
+- A way to open a finding's rule in the simulator prefilled, instead of
+  naming the preset.
+
 ## Legal pages
 
 The Terms of Service and Privacy Policy at /terms and /privacy are first

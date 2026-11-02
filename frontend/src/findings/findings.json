@@ -1,0 +1,69 @@
+{
+  "stake": 10,
+  "bankroll": 1000,
+  "competitions": ["EPL", "LIGA", "SERIEA", "BUNDES", "LIGUE1", "ERE", "POR", "BEL", "TUR", "SCO", "GRE"],
+  "seasons": ["2015/16", "2016/17", "2017/18", "2018/19", "2019/20", "2020/21", "2021/22", "2022/23", "2023/24", "2024/25", "2025/26"],
+  "findings": [
+    {
+      "slug": "every-home-team",
+      "title": "What backing every home team costs",
+      "summary": "The baseline every other pattern has to beat: a level stake on the home side in every league game.",
+      "belief": "Home advantage is real. Home sides win more often than away sides in every league on the site, and that is exactly why the prices for them are short. Backing them all, every week, is the simplest strategy there is, and it measures what the bookmaker's margin does to a punter who has no edge at all.",
+      "pattern": { "n": 0, "trigger": "W", "venue": "home", "bet": "win" },
+      "meeting": "home",
+      "preset": "Every game"
+    },
+    {
+      "slug": "home-side-after-two-defeats",
+      "title": "Does a home side bounce back after two defeats?",
+      "summary": "Backing the home team to win straight after it has lost two games in a row.",
+      "belief": "Two defeats in a row and a home crowd feel like a correction waiting to happen. The team has something to prove, the manager has had a hard week, and the price has drifted. The question is whether the market has already drifted it enough.",
+      "pattern": { "n": 2, "trigger": "L", "venue": "home", "bet": "win" },
+      "meeting": "home",
+      "preset": "Bounce back"
+    },
+    {
+      "slug": "away-side-after-two-defeats",
+      "title": "Does an away side bounce back after two defeats?",
+      "summary": "The same bounce-back idea, this time backing the away team to win after two straight losses.",
+      "belief": "If the bounce-back story holds, it should hold on the road too, where the price for a team on a bad run is longer still. If it only works at home, the home ground was doing the work, not the losing streak.",
+      "pattern": { "n": 2, "trigger": "L", "venue": "away", "bet": "win" },
+      "meeting": "away"
+    },
+    {
+      "slug": "home-side-on-a-winning-streak",
+      "title": "Does a home side keep winning after two wins?",
+      "summary": "Riding momentum: backing the home team to win after two straight wins.",
+      "belief": "Form is the first thing a punter reads. A side that has won twice is confident, settled and usually healthy, and backing it at home is the most natural bet in football. Momentum is also the first thing the market prices, which is what this page tests.",
+      "pattern": { "n": 2, "trigger": "W", "venue": "home", "bet": "win" },
+      "meeting": "home",
+      "preset": "Ride the streak"
+    },
+    {
+      "slug": "draw-after-two-draws",
+      "title": "Do draws follow draws?",
+      "summary": "Backing the draw when the home team has drawn its last two games.",
+      "belief": "Some teams seem to specialise in draws: cautious, organised, happy with a point. The draw price is rarely below 3.00, so a side that really does draw more than a third of its games would be worth following. The test is whether two draws in a row says anything about the third game.",
+      "pattern": { "n": 2, "trigger": "D", "venue": "home", "bet": "draw" },
+      "meeting": "home",
+      "preset": "Draw magnet"
+    },
+    {
+      "slug": "under-after-three-tight-games",
+      "title": "Do tight games stay tight?",
+      "summary": "Backing under 2.5 goals when the home team's last three games all had two goals or fewer.",
+      "belief": "A side whose games keep finishing 1-0 and 0-0 is usually set up that way on purpose. Low-scoring runs look like a style, not a coincidence, and the under price is often near even money. This page asks whether three tight games predict a fourth.",
+      "pattern": { "n": 3, "trigger": "S", "venue": "home", "bet": "under" },
+      "meeting": "home",
+      "preset": "Tight games"
+    },
+    {
+      "slug": "over-after-two-open-games",
+      "title": "Do goals follow goals?",
+      "summary": "Backing over 2.5 goals when the home team's last two games both had three goals or more.",
+      "belief": "The mirror of the tight-games idea. Teams that have just played two open games are either scoring freely or leaking at the back, and both make a punter reach for the over. Whether the market has already shortened the price is the question.",
+      "pattern": { "n": 2, "trigger": "O", "venue": "home", "bet": "over" },
+      "meeting": "home"
+    }
+  ]
+}

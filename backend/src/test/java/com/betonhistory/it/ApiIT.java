@@ -83,6 +83,17 @@ class ApiIT {
     for (String page : List.of("/terms", "/privacy", "/reset", "/plans")) {
       assertThat(new Browser(mvc).get(page).status()).as(page).isEqualTo(200);
     }
+    /* The findings are prerendered one file each, served on their own address. */
+    var findings = mvc.perform(get("/findings")).andReturn().getResponse();
+    assertThat(findings.getForwardedUrl()).isEqualTo("/findings/index.html");
+    assertThat(findings.getHeader("Cache-Control")).isEqualTo("no-cache");
+    String page = new ClassPathResource("META-INF/resources/findings/every-home-team/index.html").getContentAsString(StandardCharsets.UTF_8);
+    assertThat(page).contains("<link rel=\"canonical\" href=\"https://pastpitch.com/findings/every-home-team\">")
+        .contains("<title>What backing every home team costs | PastPitch</title>")
+        .contains("<h1>What backing every home team costs</h1>");
+    assertThat(new ClassPathResource("META-INF/resources/sitemap.xml").getContentAsString(StandardCharsets.UTF_8))
+        .contains("<loc>https://pastpitch.com/findings/every-home-team</loc>");
+    assertThat(new Browser(mvc).get("/findings/no-such-finding").status()).isEqualTo(404);
     assertThat(new Browser(mvc).get("/no-such-page").status()).isEqualTo(404);
     assertThat(new Browser(mvc).get("/assets/no-such-file.js").status()).isEqualTo(404);
   }
@@ -119,7 +130,7 @@ class ApiIT {
       assertThat(res.getHeader("Cache-Control")).as(page).isEqualTo("no-cache");
     }
     /* Anything else is a real 404, so search engines see no copies of the app. */
-    for (String page : List.of("/no-such-page", "/plans/extra", "/s/", "/auto/extra")) {
+    for (String page : List.of("/no-such-page", "/plans/extra", "/s/", "/auto/extra", "/findings/no-such-finding", "/findings/Bad_Slug", "/findings/a/b")) {
       assertThat(mvc.perform(get(page)).andReturn().getResponse().getStatus()).as(page).isEqualTo(404);
     }
   }

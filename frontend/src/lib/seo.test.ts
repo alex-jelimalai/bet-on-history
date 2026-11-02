@@ -11,6 +11,8 @@ describe('route meta', () => {
     expect(href()).toBe('https://pastpitch.com/');
     applyRouteMeta('/terms');
     expect(href()).toBe('https://pastpitch.com/terms');
+    applyRouteMeta('/findings/every-home-team');
+    expect(href()).toBe('https://pastpitch.com/findings/every-home-team');
     applyRouteMeta('/');
     expect(href()).toBe('https://pastpitch.com/');
   });

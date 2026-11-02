@@ -5,6 +5,7 @@ import type { Tab } from '../features/SimContext';
    out, the front page. `/s/{token}` opens a strategy someone shared, on the
    auto tab. Keep this list in step with App.tsx and SpaController. */
 const SHARED = /^\/s\/([A-Za-z0-9_-]{1,64})$/;
+const FINDING = /^\/findings\/([a-z0-9-]{1,80})$/;
 
 export function tabFromPath(pathname: string): Tab {
   if (pathname === '/auto' || SHARED.test(pathname)) return 'auto';
@@ -23,6 +24,12 @@ export function sharedToken(pathname: string): string | null {
 
 export function sharedPath(token: string): string {
   return '/s/' + token;
+}
+
+/* The findings are public pages with their own search results: the index
+   and one page per question. */
+export function isFindingsPage(pathname: string): boolean {
+  return pathname === '/findings' || FINDING.test(pathname);
 }
 
 /* Pages that only make sense signed in. Search engines are asked to skip

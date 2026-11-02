@@ -7,6 +7,7 @@ import './styles/simulator.css';
 import './styles/login.css';
 import './styles/plans.css';
 import './styles/legal.css';
+import './styles/findings.css';
 
 const queryClient = new QueryClient({
   defaultOptions: {
