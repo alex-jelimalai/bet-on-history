@@ -228,3 +228,44 @@ because its default of 127.0.0.1 is unreachable from the host; the host
 publishes it on 127.0.0.1 only. Both run read-only with a writable `/tmp`,
 all capabilities dropped and fixed heaps (640 MB web, 320 MB admin) inside
 1 GB and 512 MB limits, on a host with 2 GB and a 1 GB swap file.
+
+## Shut down
+
+Production was shut down on 08/11/2026 to stop the hosting bill. What was
+done, in order:
+
+1. Deletion protection turned off on the `boh` database.
+2. The `boh-operations` stack deleted (alarms, alert topic, patch window).
+   It must go first: it imports the server stack's instance id, and a
+   server delete issued while it exists is cancelled.
+3. Every image deleted from the `boh-backend` and `boh-admin` repositories.
+   Each tagged multi-arch image hides untagged platform images, so the
+   delete had to run again until the listing was empty.
+4. The `boh` database deleted with the final snapshot `boh-final-2026-11-08`
+   (20 GB, the only copy of the accounts, strategies and loaded seasons).
+   Deleting the instance also removed its automated backups and the
+   RDS-managed master secret.
+5. Termination protection turned off on the instance (the server template
+   sets it), then the `boh-server` stack deleted, which terminated the
+   instance and its 30 GB root volume.
+6. The `boh-database` stack deleted.
+
+What remains, and costs nothing or close to it: the snapshot (about USD 2 a
+month for 20 GB of snapshot storage), the `boh-network`, `boh-roles` and
+`boh-registry` stacks (VPC, IAM roles, the OIDC provider, two empty
+repositories, the deploy bucket and the `/boh/prod` log group, which empties
+itself after 30 days), the Parameter Store values under `/boh/prod/`, the SES
+identity and the budget. Cloudflare and the domain are untouched; the site
+answers with a Cloudflare tunnel error until a server runs cloudflared again.
+
+A push to `main` still runs the deploy workflow, which fails at the SSM step
+because the instance is gone. Disable the workflow in GitHub, or ignore the
+failures, until the site comes back.
+
+To bring it back: add `DBSnapshotIdentifier: boh-final-2026-11-08` to the
+database template and deploy `boh-database` (the `boh` role and its password
+are inside the snapshot, so the Parameter Store values still apply; the
+master secret is recreated), then `boh-server` and `boh-operations`, push to
+`main` or run `deploy.sh` through SSM, and check
+`https://pastpitch.com/actuator/health`. The snapshot can be
+deleted outright once the data is no longer wanted.
