@@ -250,8 +250,10 @@ done, in order:
    instance and its 30 GB root volume.
 6. The `boh-database` stack deleted.
 
-What remains, and costs nothing or close to it: the snapshot (about USD 2 a
-month for 20 GB of snapshot storage), the `boh-network`, `boh-roles` and
+The snapshot was deleted on 02/12/2026, when the project was frozen, so the
+production accounts, strategies and loaded seasons no longer exist anywhere.
+
+What remains, and costs nothing: the `boh-network`, `boh-roles` and
 `boh-registry` stacks (VPC, IAM roles, the OIDC provider, two empty
 repositories, the deploy bucket and the `/boh/prod` log group, which empties
 itself after 30 days), the Parameter Store values under `/boh/prod/`, the SES
@@ -262,10 +264,21 @@ A push to `main` still runs the deploy workflow, which fails at the SSM step
 because the instance is gone. Disable the workflow in GitHub, or ignore the
 failures, until the site comes back.
 
-To bring it back: add `DBSnapshotIdentifier: boh-final-2026-11-08` to the
-database template and deploy `boh-database` (the `boh` role and its password
-are inside the snapshot, so the Parameter Store values still apply; the
-master secret is recreated), then `boh-server` and `boh-operations`, push to
-`main` or run `deploy.sh` through SSM, and check
-`https://pastpitch.com/actuator/health`. The snapshot can be
-deleted outright once the data is no longer wanted.
+To bring it back: deploy `boh-database` as a new, empty database. The `boh`
+role and its password went with the snapshot, so create the role again with
+the password the Parameter Store values under `/boh/prod/` expect; this
+runbook does not record how the role was first created. Then deploy `boh-server` and `boh-operations`, push to `main` or run
+`deploy.sh` through SSM, and check `https://pastpitch.com/actuator/health`.
+Liquibase creates the schema on first start; the seasons are loaded again
+through the admin app, and accounts start from none.
+
+The November 2026 invoice (USD 10.22) was the last week of production plus
+two charges that outlived it: the final snapshot and the customer managed
+KMS key that IAM Identity Center was set up with, which is billed per region
+(eu-central-1 and a replica in us-west-2). Both were scheduled for deletion
+on 02/12/2026: the replica goes on 01/01/2027, and the eu-central-1 primary
+starts its own 30 days once the replica is gone. Identity Center was not
+switched to an AWS owned key first, so SSO sign-in to the account no longer
+works and the root user is the way in. To get SSO back before the key is
+gone, cancel the deletion, enable the key and switch Identity Center's
+encryption to the AWS owned key.
